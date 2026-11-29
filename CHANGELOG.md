@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [3.9.1] (2026-11-29)
+
 ### Fixed
 
 - Promo, discount rules: a gift rule (Gratis stepped, Gratis by SKU) can no longer be set to apply automatically, because a gift is offered only through codes. The "Automatic application" switch cannot be turned on for a gift rule (a stored automatic gift rule keeps it on so it can be switched off, with a hint), choosing a gift type turns it off with a note, and the server's refusal shows on the switch. A rule shoppers cannot get (a gift rule without a code, or an automatic gift rule) shows a warning on its page and a "Not offered" badge in the list.
