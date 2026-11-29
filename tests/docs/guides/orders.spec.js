@@ -11,29 +11,31 @@ const { ROWS } = require("./helpers");
 // every run orders with an email address of its own (plus-addressed) and searches for that.
 const { shot } = guide("orders");
 
+const { DEMO_SHOP } = require("../../fixtures/dataset");
+
 const STOREFRONT = process.env.STOREFRONT_URL || "http://localhost:3100";
-const PRODUCT = "Zero-G Recliner";
+const { text: SHOP } = DEMO_SHOP;
 const newEmail = () => `alex.reader+${Date.now().toString(36)}@example.com`;
 const SHOP_TIMEOUT_MS = 15000;
+// Address form label -> value; the storefront speaks the demo channel's language and every field is found by its exact label.
 const BILLING = {
-  "First name": "Alex",
-  "Last name": "Reader",
-  "Street and number": "Harbour Street 12",
-  "Postal code": "00-100",
-  City: "Station City",
-  "Phone number": "500100200",
+  [SHOP.firstName]: "Alex",
+  [SHOP.lastName]: "Reader",
+  [SHOP.street]: "Harbour Street 12",
+  [SHOP.postcode]: "00-100",
+  [SHOP.city]: "Station City",
+  [SHOP.phone]: "500100200",
 };
 const SEARCH = ".order-list__search";
 const DETAIL = ".order-detail";
 
 async function addToCart(shop) {
-  await shop.goto("/catalog/office-chairs").catch(() => {
+  await shop.goto(`/product/${DEMO_SHOP.productUrlKey}`).catch(() => {
     throw new Error(`INFRA: orders needs the storefront on ${STOREFRONT}`);
   });
-  await shop.getByRole("link", { name: PRODUCT }).first().click();
-  const add = shop.getByRole("button", { name: "Add to cart" });
+  const add = shop.getByRole("button", { name: SHOP.addToCart });
   await add.waitFor().catch(async (error) => {
-    if (await shop.getByRole("button", { name: "Out of stock" }).count()) {
+    if (await shop.getByRole("button", { name: SHOP.outOfStock }).count()) {
       throw new Error("INFRA: orders needs a fresh make seed");
     }
     throw error;
@@ -41,21 +43,33 @@ async function addToCart(shop) {
   await add.click();
 }
 
+// The review step asks for the channel's mandatory agreements, or shows the shop's own terms line: the order button
+// stays disabled until every one is accepted.
+async function acceptAgreements(shop) {
+  const consents = shop.locator("[data-agreement-required], [data-terms-consent]");
+  await consents.first().waitFor();
+  for (const consent of await consents.all()) await consent.getByRole("checkbox").click();
+}
+
 async function checkOut(shop, email) {
   await shop.goto("/checkout");
-  for (const [label, value] of Object.entries({ Email: email, ...BILLING })) await shop.getByLabel(label).fill(value);
-  await shop.getByRole("button", { name: "Continue to shipping" }).click();
-  await shop.getByRole("radio", { name: "Europe Standard" }).check();
-  await shop.getByRole("button", { name: "Continue to payment" }).click();
-  await shop.getByRole("radio", { name: "Bank Transfer" }).check();
-  await shop.getByRole("button", { name: "Continue to review" }).click();
-  await shop.getByRole("button", { name: "Place order" }).click();
+  for (const [label, value] of Object.entries({ [SHOP.email]: email, ...BILLING })) {
+    await shop.getByLabel(label, { exact: true }).fill(value);
+  }
+  await shop.getByRole("button", { name: SHOP.toShipping }).click();
+  await shop.getByRole("radio", { name: DEMO_SHOP.shippingMethod }).check();
+  await shop.getByRole("button", { name: SHOP.toPayment }).click();
+  await shop.getByRole("radio", { name: DEMO_SHOP.paymentMethod }).check();
+  await shop.getByRole("button", { name: SHOP.toReview }).click();
+  await acceptAgreements(shop);
+  await shop.getByRole("button", { name: SHOP.placeOrder }).click();
   await shop.waitForURL(/\/checkout\/success\?ref=\d+/);
 }
 
 // A guest order through the storefront's own pages, in a browser context of its own.
 async function placeOrder(browser, email) {
   const context = await browser.newContext({ baseURL: STOREFRONT });
+  await context.addCookies([{ name: "lg", value: DEMO_SHOP.language, url: STOREFRONT }]);
   context.setDefaultTimeout(SHOP_TIMEOUT_MS);
   try {
     const shop = await context.newPage();

@@ -63,7 +63,8 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
       await page.waitForURL(/\/blog-post\/[^/]+/);
       await page.waitForLoadState('networkidle');
 
-      await page.getByRole('button', { name: either((t) => t.builder.advanced) }).click();
+      // The toggle's name turns into "Advanced: set the document name and URL" while the document lacks them.
+      await page.getByTestId('builder-advanced-toggle').click();
       await page.locator('.builder-author-panel__header').click();
       const field = page.getByRole('combobox', { name: either((t) => t.authors.primary) });
       await field.click();

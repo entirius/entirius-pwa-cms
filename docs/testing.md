@@ -73,12 +73,29 @@ npm run test:smoke          # quick sanity (~2 min)
 
 The suite starts `npm run serve` on `:8080` unless `CMS_BASE_URL` points it at a running CMS (zeno:
 `CMS_BASE_URL=http://localhost:8180`, then no dev server starts). Against zeno also set `VUE_APP_API_URL` and
-`VOLKANOS_API_BASE` (live supplier fixtures) to `http://localhost:8100`, `VUE_APP_USERNAME=admin`, `VUE_APP_PASSWORD=admin123` and `VUE_APP_CHANNEL=default-europe`; the defaults (`admin` /
-`admin`, `default-local`) never pass the zeno login.
+`VOLKANOS_API_BASE` (live supplier fixtures) to `http://localhost:8100`. The defaults are zeno's: the superuser `admin` /
+`admin123` (`VUE_APP_USERNAME` / `VUE_APP_PASSWORD` name another), the API on `:8100`, the channel `sloik-eu`.
 
-Helpers: `tests/helpers/auth.js` (`login(page)`, `logout(page)`),
+**Test dataset.** Every live suite runs against the zeno stack seeded with Słoik Chwil (`entirius-test-package-1`):
+channels `sloik-pl` (the demo shop, Polish, PLN), `sloik-eu` (the suite's channel, EUR), `sloik-firmy` (B2B, the demo
+CRM) and the hidden `sloik-bdd`. The one module that names the dataset is `tests/fixtures/dataset.js`: channel ids,
+products (the BDD overlay's `BDD-*` SKUs and names), categories, FAQ rows, staff and the demo customer, each with the
+environment override the code already had (`VUE_APP_CHANNEL`, `VUE_APP_LEADS_CHANNEL`, `VUE_APP_USERNAME`,
+`ACCESS_<ROLE>_USERNAME` / `_PASSWORD`). Specs, helpers and the mocks of the mocked suites import from it; a spec names no
+channel, SKU or customer of its own. A change to the package's roles (`package/*/dataset.toml`) is made there once.
+
+`login(page)` opens the CMS on the suite's channel whatever channel the CMS was built for (the PIM, checkout and leads
+channel stores read their last pick from `localStorage`; a pick a test makes itself is kept). ContentDB, FAQ and the other
+panels read the build-time channel only, so the specs that read them (`p5-faq`, `p5-emails`, the content editor) want a
+CMS built for the suite: `VUE_APP_CHANNEL=sloik-eu VUE_APP_LEADS_CHANNEL=sloik-eu`. The CMS of `make cms-dev` is built
+for `sloik-pl` and `sloik-firmy`; its demo content and demo CRM differ from the suite's.
+
+The leads specs that write (`p5-leads-deals-board`, `p5-leads-shell`) create their companies, deals and drafts on the
+suite's channel, never on the demo CRM of `sloik-firmy`.
+
+Helpers: `tests/helpers/auth.js` (`login(page)`, `logout(page)`, `selectSuiteChannel(page)`),
 `error-collector.js`, `suppliers-mock.js`, `suppliers-live-fixtures.js`.
-Fixture data: `tests/fixtures/`.
+Fixture data: `tests/fixtures/` (`dataset.js`, the access catalogue snapshot, the profile schema).
 
 | npm script | Spec file(s) | Covers |
 |---|---|---|
@@ -167,6 +184,12 @@ runs the same harness in English (`lang.spec.js`, `@lang`, proves the mode that 
 | Accessibility | `a11y.spec.js` (`@a11y`) | axe on Home, a list and a detail screen at both viewports (no `serious` / `critical` violation); keyboard: skip link → `<main>`, Tab through the sidebar and Enter opens a group (desktop), the mobile menu keeps Tab inside and gives focus back to its button on Esc | gate |
 | Catalogue | `catalogue.spec.js` (`@catalogue`) | Does `/ui` show every section anchor and every `cat-*` cell with a box, without a console error? Both viewports and themes, no screenshot | gate (tier-1 plan gates run it) |
 | Components | `catalogue.spec.js` (`@components`) | Did any catalogue cell change? One screenshot per cell and interaction state, both viewports and themes | gate once the P3 close (plan 20) approved the baselines; tier-1 gates never run it |
+
+**Pixel baselines are red.** The Słoik Chwil change touched ten routes of `capture-spec.json` (the content editor twice, the
+navigation editor, product, category, FAQ group, price, pricing channel, company list and deal list), and the data on every
+list differs from the old seed, so the committed `__screenshots__` no longer match: `npm run visual:screens` (268 tests)
+fails until someone re-records them with `npm run visual:approve` (and `npm run visual:approve:components` if the cell
+baselines moved) on a fresh Słoik seed with no BDD run since. The other layers do not use baselines.
 
 ```bash
 npm run visual              # all layers
@@ -329,6 +352,11 @@ worker. Images are written to `<DOCS_SCREENS_OUT>/<guide>/NN-slug.png`; without 
 `INFRA: DOCS_SCREENS_OUT is not set`. A capture run logs in and writes records, so a `CMS_BASE_URL` or `CMS_API_URL`
 that is not loopback is refused unless `CMS_ALLOW_REMOTE=1` is set.
 
+The guides run on the Słoik Chwil seed (`tests/fixtures/dataset.js` names every record they open): the zeno CMS is built
+for the demo shop `sloik-pl`, which the guides show. Two need another build: `picture-checks` runs on the BDD overlay's
+picture checks and `leads` creates its company on the suite's channel, never in the demo CRM, so both want a CMS built
+for `sloik-eu` (`make cms-dev PWA_CHANNEL=sloik-eu CMS_LEADS_CHANNEL=sloik-eu`; `make cms-dev` alone takes you back).
+
 | File | Holds |
 |---|---|
 | `tests/docs/playwright.docs.config.js` | the project: viewport, locale, colour scheme, one `chromium` project, the `list` reporter |
@@ -374,7 +402,7 @@ flips. A capture changes the database it runs on.
 
 - Steps are `test.step(title)`.
 - Selectors come from the existing e2e specs or `data-testid` / `data-fid`, never from Polish text.
-- A list shot shows only seeded demo rows (the product list: type `ENT-` into its search field, the prefix of every
+- A list shot shows only seeded demo rows (the product list: type `SC-` into its search field, the prefix of every
   demo SKU).
 - A spec that creates a record names it `Docs …` and deletes it in the same spec, through the UI.
 - A spec that edits a seeded record restores the original value before it ends, so a guide can be re-run on the same
@@ -390,19 +418,19 @@ database, except the ones whose row says it needs a fresh seed.
 | Guide | Shots | Writes |
 |---|---|---|
 | `sign-in` | `01-login`, `02-home`, `03-sidebar-group` (crop), `04-user-menu` (crop) | nothing: the user menu is opened and closed |
-| `products` | `01-product-list`, `02-create-form` (crop), `03-product-created`, `04-edit-name` (crop) | creates the product `DOCS-CHAIR-01` (`Docs Lounge Chair`) in the default channel and deletes it at the end; the SKU record stays and the next run reuses it |
+| `products` | `01-product-list`, `02-create-form` (crop), `03-product-created`, `04-edit-name` (crop) | creates the product `DOCS-JAR-01` (`Docs Night Jar`) in the default channel and deletes it at the end; the SKU record stays and the next run reuses it |
 | `content-pages` | `01-content-list`, `02-new-page`, `03-new-section`, `04-page-draft`, `05-page-sections` | creates the static page `Docs Spring Lookbook` as a draft and deletes it at the end; nothing is published |
 | `blog-posts` | `01-authors-list`, `02-author-detail`, `03-post-authors` (crop), `04-author-picker`, `05-publish-actions` (crop) | nothing: the author picker is opened and closed |
 | `navigation` | `01-navigation-list`, `02-header-editor`, `03-add-item` (crop), `04-footer-editor`, `05-publish-actions` (crop) | nothing: the add-item dialog is filled and closed without adding |
 | `attributes` | `01-attribute-sets`, `02-attribute-set`, `03-attributes`, `04-new-attribute`, `05-attribute-options` (crop) | creates the select attribute `docs_finish` with the option `docs-matte` and deletes the attribute at the end |
-| `categories` | `01-category-tree`, `02-new-category`, `03-category-detail`, `04-category-in-tree` (crop) | creates the category `docs-reading-chairs` under Chairs and deletes it at the end |
+| `categories` | `01-category-tree`, `02-new-category`, `03-category-detail`, `04-category-in-tree` (crop) | creates the category `docs-reading-jars` under Nastroje and deletes it at the end |
 | `media` | `01-gallery`, `02-upload-dialog` (crop), `03-uploaded-photo` (crop) | uploads a copy of the first gallery image with the alt text `Docs sample photo` and deletes it at the end |
 | `duplicates` | `01-find`, `02-find-results`, `03-duplicates`, `04-merge-dialog` (crop) | nothing: the merge dialog is opened and cancelled, a merge is never confirmed. Needs a fresh seed: the duplicate group it shows is gone once it is merged |
 | `orders` | `01-orders`, `02-order-detail`, `03-order-delivery` (crop) | one guest order per run, with an email address of its own, placed on the storefront (`STOREFRONT_URL`, default `http://localhost:3100`), and one unit of that product's stock; orders cannot be deleted. Needs the storefront |
-| `leads` | `01-import`, `02-pipeline`, `03-inbox-drafts`, `04-review`, `05-thread-sent`, `06-inbox-replies`, `07-thread-reply` | imports the company Harbour Furniture (`harbour-furniture.test`) from a one-row CSV, drafts a mail to its contact, sends it and appends the contact's reply to the sandbox mailbox: one company, one thread, one sent mail and one reply stay, and the drafts that waited for review are skipped. The send policy is opened for the run and restored. Needs a fresh seed (it stops when the company exists) and the mail sandbox (`make mail`) |
+| `leads` | `01-import`, `02-pipeline`, `03-inbox-drafts`, `04-review`, `05-thread-sent`, `06-inbox-replies`, `07-thread-reply` | imports the company Harbour Furniture (`harbour-furniture.test`) into the suite's channel from a one-row CSV, drafts a mail to its contact, sends it and appends the contact's reply to the sandbox mailbox: one company, one thread, one sent mail and one reply stay, and the drafts that waited for review are skipped. The send policy is opened for the run and restored. Needs a fresh seed (it stops when the company exists) and the mail sandbox (`make mail`) |
 | `translations` | `01-translate-store-button` (crop), `02-translate-dialog` (crop), `03-translation-jobs` | translates the products of the PIM channel from English into the first other language of the channel: one finished job and the translations it wrote stay. Needs a fresh seed (it stops when the job list holds a finished job) and an AI toolbox that translates for the channel: the capture needs a translator client with a provider key configured in the toolbox for the channel, and without one it stops at **Estimate cost** with the service's answer |
 
-A list shot is guarded: when the product list (searched for `ENT-`), the static pages, the authors, the navigation
+A list shot is guarded: when the product list (searched for `SC-`), the static pages, the authors, the navigation
 list, the attribute sets or the attributes show a row the seed did not create, or the first gallery page a photo of
 the e2e upload (alt text `test-…`), the spec fails with `INFRA: <list> shows rows outside the seed (run make seed)`.
 `products`, `content-pages`, `attributes`, `categories` and `media` start by deleting what a failed run left behind.

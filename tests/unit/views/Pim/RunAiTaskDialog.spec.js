@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -23,8 +24,8 @@ vi.mock("@/views/EnrichmentReview/fieldCatalog", async (importOriginal) => ({
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => ({ spawnNotification: notify }) }));
 vi.mock("@/stores/pimChannel", () => ({
   usePimChannelStore: () => ({
-    activeChannelIdx: "default-europe",
-    activeChannel: { idx: "default-europe", default_language: "pl" },
+    activeChannelIdx: SUITE_CHANNEL,
+    activeChannel: { idx: SUITE_CHANNEL, default_language: "pl" },
     activeChannelLanguages: ["pl", "en", "de"],
   }),
 }));
@@ -259,8 +260,8 @@ describe("RunAiTaskDialog", () => {
 
     expect(mockSpawn).toHaveBeenCalledWith({
       type: "pim.translate",
-      params: { source_language: "pl", target_languages: ["en", "de"], prompt: "Formal tone", channel: "default-europe" },
-      scope_spec: { mode: "list", module: "pim", channel: "default-europe", refs: ["A", "B"] },
+      params: { source_language: "pl", target_languages: ["en", "de"], prompt: "Formal tone", channel: SUITE_CHANNEL },
+      scope_spec: { mode: "list", module: "pim", channel: SUITE_CHANNEL, refs: ["A", "B"] },
       lane: "queue",
     });
     expect(w.emitted("created")[0][0].id).toBe(42);
@@ -319,9 +320,9 @@ describe("RunAiTaskDialog", () => {
       template: "meta",
       params: {
         fields: ["meta_title", "meta_description"], languages: ["*"], prompt: "",
-        augment: ["seo_brief"], seo_scope: "subject", channel: "default-europe",
+        augment: ["seo_brief"], seo_scope: "subject", channel: SUITE_CHANNEL,
       },
-      scope_spec: { mode: "list", module: "pim", channel: "default-europe", refs: ["A", "B"] },
+      scope_spec: { mode: "list", module: "pim", channel: SUITE_CHANNEL, refs: ["A", "B"] },
       lane: "queue",
     });
   });
@@ -471,7 +472,7 @@ describe("RunAiTaskDialog", () => {
       expect(action(w, "now")).toMatchObject({ role: "primary", disabled: false });
       await w.vm.run();
       expect(mockSpawn.mock.calls[0][0]).toMatchObject({
-        lane: "now", scope_spec: { mode: "list", module: "pim", channel: "default-europe", refs: ["A"] },
+        lane: "now", scope_spec: { mode: "list", module: "pim", channel: SUITE_CHANNEL, refs: ["A"] },
       });
     });
 
@@ -492,7 +493,7 @@ describe("RunAiTaskDialog", () => {
       await w.vm.run();
       expect(mockSpawn.mock.calls[0][0]).toMatchObject({
         lane: "queue",
-        scope_spec: { mode: "filter", module: "pim", channel: "default-europe", filters: { category_idx: "sofas" } },
+        scope_spec: { mode: "filter", module: "pim", channel: SUITE_CHANNEL, filters: { category_idx: "sofas" } },
       });
       expect(mockSpawn.mock.calls[0][0].scope_spec.refs).toBeUndefined();
     });
@@ -515,14 +516,14 @@ describe("RunAiTaskDialog", () => {
     it("one product: a required picture choice that rides in the run, never in the form", async () => {
       mockSpawn.mockResolvedValue({ data: { id: 7, lane: "now", queued_ahead: 0, skipped_in_flight: [] } });
       const w = await video({ skus: ["A"] });
-      expect(picker(w).props()).toMatchObject({ subjectRef: "A", channel: "default-europe", label: "enrichment.ai.picture.video_label" });
+      expect(picker(w).props()).toMatchObject({ subjectRef: "A", channel: SUITE_CHANNEL, label: "enrichment.ai.picture.video_label" });
       expect(w.vm.fields.map((f) => f.name)).toEqual(["prompt"]);
       expect(runAction(w).disabled).toBe(true);
       picker(w).vm.$emit("update:modelValue", "12");
       await flushPromises();
       expect(runAction(w).disabled).toBe(false);
       await w.vm.run();
-      expect(mockSpawn.mock.calls[0][0].params).toEqual({ prompt: "", channel: "default-europe", picture_ref: "12" });
+      expect(mockSpawn.mock.calls[0][0].params).toEqual({ prompt: "", channel: SUITE_CHANNEL, picture_ref: "12" });
       expect(w.vm.params).not.toHaveProperty("picture_ref");
     });
 
@@ -565,7 +566,7 @@ describe("RunAiTaskDialog", () => {
       await flushPromises();
       await w.vm.run();
       expect(mockSpawn.mock.calls[0][0].params).toEqual({
-        operation: "packshot", prompt: "", n: 3, channel: "default-europe", picture_ref: "5",
+        operation: "packshot", prompt: "", n: 3, channel: SUITE_CHANNEL, picture_ref: "5",
       });
     });
 

@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const base = require("@playwright/test");
+const { ADMIN } = require("../../fixtures/dataset");
 const {
   pinPreferences,
   idle,
@@ -54,8 +55,8 @@ async function stubPolls(context) {
 // The `user` cookie lands only after profile and permissions resolve; without it the sidebar renders empty.
 async function signIn(page) {
   await page.goto("/");
-  await page.fill('input[type="text"]', process.env.CMS_USER || "admin");
-  await page.fill('input[type="password"]', process.env.CMS_PASSWORD || "admin123");
+  await page.fill('input[type="text"]', process.env.CMS_USER || ADMIN.username);
+  await page.fill('input[type="password"]', process.env.CMS_PASSWORD || ADMIN.password);
   await page.click(LOGIN_BUTTON);
   await page.waitForFunction(() => document.cookie.includes("user="), null, { timeout: 30000 });
   await idle(page);

@@ -2,7 +2,7 @@ const { test, expect, guide, goto } = require("../support/capture");
 const { idle } = require("../../visual/support/state");
 const { ROWS, assertSeedRows, toastGone } = require("./helpers");
 
-// Guide "Products": the product list, the create form, the new product and its name. Creates DOCS-CHAIR-01 in the
+// Guide "Products": the product list, the create form, the new product and its name. Creates DOCS-JAR-01 in the
 // default channel and deletes it at the end. The delete removes the product from the channel; the SKU record stays
 // and the next run reuses it. It shows in no list.
 //
@@ -11,10 +11,11 @@ const { ROWS, assertSeedRows, toastGone } = require("./helpers");
 // (04-edit-name) and the page shot (03-product-created) shows the product after that save.
 const { shot } = guide("products");
 
-const SKU = "DOCS-CHAIR-01";
-const FIRST_NAME = "Docs Chair";
-const NAME = "Docs Lounge Chair";
-const DEMO_SKU_PREFIX = "ENT-";
+const { DEMO_SKU_PREFIX, FEATURE_SET_LABEL: FEATURE_SET_OPTION } = require("../../fixtures/dataset");
+
+const SKU = "DOCS-JAR-01";
+const FIRST_NAME = "Docs Jar";
+const NAME = "Docs Night Jar";
 const SKU_COLUMN = { column: 2, isSeed: (sku) => sku.startsWith(DEMO_SKU_PREFIX) };
 const CREATE_PRODUCT = "Create product"; // pim.create_product
 const FEATURE_SET = "Feature set"; // pim.feature_set
@@ -76,7 +77,7 @@ test("products", async ({ page }) => {
     await page.click(`.floating-actions__action[aria-label="${CREATE_PRODUCT}"]`);
     await page.getByLabel("SKU").fill(SKU);
     await page.getByRole("combobox", { name: FEATURE_SET }).click();
-    await page.getByRole("option", { name: "Furniture" }).click();
+    await page.getByRole("option", { name: FEATURE_SET_OPTION, exact: true }).click();
     await shot(page, "02-create-form", {
       element: CREATE_CARD,
       callouts: [

@@ -7,8 +7,9 @@ const { ROWS, assertSeedRows, toastGone } = require("./helpers");
 const { shot } = guide("content-pages");
 
 const PAGE_NAME = "Docs Spring Lookbook";
-const SEED_PAGES = ["Home", "About Us", "Contact", "Product Showcase", "Blog Landing Page"];
-const SHOWCASE = "/pages/content/static-page/c0000020-0001-4000-8000-000000000001?lg=en";
+const { DEMO_STATIC_PAGES: SEED_PAGES, DEMO_CONTENT } = require("../../fixtures/dataset");
+
+const SHOWCASE = `/pages/content/static-page/${DEMO_CONTENT.staticPageUid}?lg=en`;
 const STATIC_PAGE = "Static page"; // config_option.static-page
 const NEW_SECTION = "New section"; // builder.new_section
 const CREATE_NEW = "Create new"; // builder.post_draw

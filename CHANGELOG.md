@@ -4,6 +4,17 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [3.9.1] (2026-11-29)
+
+### Fixed
+
+- Promo, discount rules: a gift rule (Gratis stepped, Gratis by SKU) can no longer be set to apply automatically, because a gift is offered only through codes. The "Automatic application" switch cannot be turned on for a gift rule (a stored automatic gift rule keeps it on so it can be switched off, with a hint), choosing a gift type turns it off with a note, and the server's refusal shows on the switch. A rule shoppers cannot get (a gift rule without a code, or an automatic gift rule) shows a warning on its page and a "Not offered" badge in the list.
+- Channel fallbacks: no literal channel id is left in the code. The e-mail API (`api/emails/api.js`) and the contact forms list used `default-europe` / `england` when `VUE_APP_CHANNEL` was unset, the Leads store `default-europe` after `VUE_APP_LEADS_CHANNEL` and `VUE_APP_CHANNEL`; all three now use the required `VUE_APP_CHANNEL` (the Leads panel still prefers its own `VUE_APP_LEADS_CHANNEL`), so a backend with other channel ids is no longer asked for one that does not exist. The channel-list hint of the supplier form shows generic examples.
+- Orders and Promo: the channel comes from the backend, never from a literal id. The orders grid's channel dropdown lists the channels the backend returns (it offered `default-local` and `default-europe` whatever the stack had), the selected one is `?channel=` when present, else the panel's current channel (healed to a channel the backend lists); the Promo views, the order detail and `checkoutChannel` resolve it the same way (`resolveChannelIdx`) instead of falling back to `default-local`. The grid asks for the channel list only when the user can read discounts (its route belongs to that area), otherwise it keeps the current channel and shows no dropdown.
+- CRM, deals: the deal value and the column totals are written in the UI language (`18 500,00 zł` in Polish, `PLN 18,500.00` in English) through the new `formatMoney` (Intl with the UI locale and the ISO code), in the list, the card and the board; a currency code Intl does not know falls back to the old format.
+- Phone layout of every action row (`ActionBar`): no grey "Actions" caption above the buttons, and the text buttons share the full row evenly; a row that cannot hold them wraps and every line fills the width, so a deal card reads ⋮ · Mark lost on one line and Mark won full width under it instead of ragged widths. The `labelled` prop is gone (nothing to drop any more). Deal card: the stage select gets room for its label (as on the company card) and the full width on a phone.
+- CRM boards (deals and companies, one shape in `board.scss`): compact cards (12 px padding, body-size title of at most three lines), the company name and the deal value stand out, owner and close date (type and last activity) never split mid-line, the column total is the column's headline number, and a won or lost column shows its total and values in the outcome's colour. Moving a card without dragging is one "Change stage" menu on both boards (`StageMenu.vue`; the companies board's stage select is gone, its trigger keeps `board-card-stage`, items are `board-card-move-<stage>`).
+
 ## [3.9.0] (2026-11-27)
 
 ### Added

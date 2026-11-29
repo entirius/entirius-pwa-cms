@@ -2,6 +2,8 @@ const { test, guide, goto } = require("../support/capture");
 
 // Guide "Sign in": the login form, the home screen, a sidebar group and the user menu. Writes nothing: the menu is
 // opened and closed, no item is chosen.
+const { ADMIN } = require("../../fixtures/dataset");
+
 const { shot } = guide("sign-in");
 
 const LOG_IN = 'button:has-text("Log in")'; // login.submit
@@ -15,7 +17,7 @@ test.describe("signed out", () => {
   test("sign-in: the login form", async ({ page }) => {
     await test.step("Login form with the username typed", async () => {
       await goto(page, "/", { ready: LOG_IN, noAuth: true });
-      await page.fill('input[type="text"]', "admin");
+      await page.fill('input[type="text"]', ADMIN.username);
       await shot(page, "01-login", {
         callouts: [
           { target: '.auth-layout__body .form-field:has-text("Username")', label: "1" },

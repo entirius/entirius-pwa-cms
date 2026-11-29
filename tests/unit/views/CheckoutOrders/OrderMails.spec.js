@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { ref } from "vue";
+import { createPinia } from "pinia";
 import { READONLY } from "@/composables/useReadonly";
 
 // The order's e-mail log on the order page (order e-mail plan 03): one row per kind, "Send again" behind a
@@ -101,7 +102,8 @@ function mountDetail(order = ORDER) {
   mockGetOrder.mockResolvedValue({ data: order });
   return mount(OrderDetail, {
     global: {
-      mocks: { $route: { params: { uid: "uuid-1" }, query: {} }, $router: { push: vi.fn() } },
+      plugins: [createPinia()],
+      mocks: { $route: { params: { uid: "uuid-1" }, query: { channel: "shop-a" } }, $router: { push: vi.fn() } },
       stubs: { PageHeader: true, DataTable: true, ConfirmDialog: DialogStub, OrderMails: { name: "OrderMails", props: ["mails", "hasAddress"], emits: ["resend"], template: "<div />" } },
     },
   });

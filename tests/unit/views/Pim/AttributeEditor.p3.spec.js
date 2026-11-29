@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -39,7 +40,7 @@ const page = (results, next = null) => Promise.resolve({ data: { results, next }
 
 const mountEditor = (attributes = [], props = {}) =>
   mount(AttributeEditor, {
-    props: { featureSetIdx: "outdoor", channelIdx: "default-europe", attributes, ...props },
+    props: { featureSetIdx: "outdoor", channelIdx: SUITE_CHANNEL, attributes, ...props },
     global: {
       components: { BasicSwitch: SwitchStub, BasicDatePicker: DateStub, BasicSelect: SelectStub },
       stubs: {
@@ -154,7 +155,7 @@ describe("AttributeEditor — select values load lazily", () => {
     await openSelect(wrapper, false);
     await openSelect(wrapper, false);
     expect(mockGetFeatureAttributes).toHaveBeenCalledTimes(1);
-    expect(mockGetFeatureAttributes).toHaveBeenCalledWith("colour", "default-europe", { page_size: 100, page: 1 });
+    expect(mockGetFeatureAttributes).toHaveBeenCalledWith("colour", SUITE_CHANNEL, { page_size: 100, page: 1 });
     expect(optionValues(wrapper, false)).toEqual(["red"]);
   });
 
@@ -192,7 +193,7 @@ describe("AttributeEditor — select values load lazily", () => {
     expect(hasMore(wrapper, false)).toBe(true);
 
     await more(wrapper, false);
-    expect(mockGetFeatureAttributes).toHaveBeenLastCalledWith("colour", "default-europe", { page_size: 100, page: 2 });
+    expect(mockGetFeatureAttributes).toHaveBeenLastCalledWith("colour", SUITE_CHANNEL, { page_size: 100, page: 2 });
     expect(optionValues(wrapper, false)).toEqual(["red", "blue", "legacy"]);
     expect(hasMore(wrapper, false)).toBe(false);
     expect(wrapper.emitted("update:attributes")).toBeUndefined();
@@ -302,20 +303,20 @@ describe("AttributeEditor — search, cache scope, label lookups, notices", () =
 
   it("another channel does not reuse the values of the previous one and asks its own", async () => {
     mockGetFeatureAttributes.mockImplementation((idx, channel) => page([{ idx: channel, name: channel }]));
-    const wrapper = mountEditor([{ feature_idx: "colour", attribute_idx: "default-europe" }]);
+    const wrapper = mountEditor([{ feature_idx: "colour", attribute_idx: SUITE_CHANNEL }]);
     await flushPromises();
-    expect(optionValues(wrapper)).toEqual(["default-europe"]);
+    expect(optionValues(wrapper)).toEqual([SUITE_CHANNEL]);
 
     await wrapper.setProps({ channelIdx: "b2b" });
     await flushPromises();
     expect(mockGetFeatureAttributes).toHaveBeenLastCalledWith("colour", "b2b", { page_size: 100, page: 1 });
-    expect(optionValues(wrapper)).toEqual(["b2b", "default-europe"]);
+    expect(optionValues(wrapper)).toEqual(["b2b", SUITE_CHANNEL]);
   });
 
   it("a late answer of the previous channel is never shown", async () => {
     let answerOld;
     mockGetFeatureAttributes.mockImplementation((idx, channel) =>
-      channel === "default-europe"
+      channel === SUITE_CHANNEL
         ? new Promise((resolve) => (answerOld = () => resolve({ data: { results: [{ idx: "old", name: "Old" }] } })))
         : page([{ idx: "new", name: "New" }])
     );
@@ -405,7 +406,7 @@ describe("AttributeEditor — search, cache scope, label lookups, notices", () =
     await flushPromises();
     selectOf(wrapper, false).vm.$emit("search", "v");
     await wrapper.setProps({ channelIdx: "b2b" });
-    await wrapper.setProps({ channelIdx: "default-europe" });
+    await wrapper.setProps({ channelIdx: SUITE_CHANNEL });
     await flushPromises();
     selectOf(wrapper, false).vm.$emit("search", "v");
     resolveOld();
@@ -417,7 +418,7 @@ describe("AttributeEditor — search, cache scope, label lookups, notices", () =
   it("a prefetch round of the previous channel that fails after the switch raises no notice", async () => {
     let failOld;
     mockGetFeatureAttributes.mockImplementation((idx, channel) =>
-      channel === "default-europe"
+      channel === SUITE_CHANNEL
         ? new Promise((_, reject) => (failOld = () => reject(new Error("down"))))
         : page([{ idx: "red", name: "Red" }])
     );

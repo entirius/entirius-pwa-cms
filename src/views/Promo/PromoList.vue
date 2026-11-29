@@ -123,6 +123,16 @@
             :label="row.is_active ? $t('promo.active') : $t('promo.inactive')"
             :tone="row.is_active ? 'positive' : 'negative'"
           />
+          <StatusBadge
+            v-if="notOfferableKey(row.not_offerable_reason)"
+            class="promo-list__not-offered"
+            tone="warning"
+            size="sm"
+            :dot="false"
+            :label="$t('promo.not_offered')"
+            :title="$t(notOfferableKey(row.not_offerable_reason))"
+            data-test="promo-not-offered-badge"
+          />
         </template>
         <template #cell-automatic_applications="{ row }">
           <StatusBadge
@@ -179,6 +189,7 @@ import { useNotifyStore } from "@/stores/notify";
 import { useMuninStore } from "@/stores/munin";
 import { useCheckoutChannelStore } from "@/stores/checkoutChannel";
 import { modifierShortLabel } from "./promo-modifiers";
+import { notOfferableKey } from "./promo-gift";
 import { useSearchDebounce } from "@/composables/useSearchDebounce";
 import { GET_DiscountRules, GET_DiscountMeta, POST_BulkRules } from "@/api/promo/api";
 import VouchersSection from "./VouchersSection.vue";
@@ -218,11 +229,7 @@ export default {
   },
   computed: {
     channel() {
-      return (
-        this.checkoutChannel.activeChannelIdx ||
-        process.env.VUE_APP_CHANNEL ||
-        "default-local"
-      );
+      return this.checkoutChannel.activeChannelIdx;
     },
     vouchersEnabled() {
       return this.munin.isModuleEnabled("checkout_voucher");
@@ -362,6 +369,7 @@ export default {
     this.fetchRules();
   },
   methods: {
+    notOfferableKey,
     modifierLabel(value) {
       const found = this.modifiers.find((m) => m.value === value);
       return found ? found.label : value;
@@ -487,6 +495,9 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.promo-list__not-offered {
+  margin-inline-start: var(--space-2);
+}
 .promo-list__modifier-filter {
   min-width: 150px;
   max-width: 220px;

@@ -1,5 +1,6 @@
 // An applied AI proposal shows in the product form without clobbering unsaved edits (real useUnsavedChanges).
 // Edits go through `w.vm.$.proxy`: test-utils' `w.vm` hands back raw data, whose writes no watcher sees.
+import { PRODUCT as DATASET_PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -27,7 +28,7 @@ vi.mock("@/stores/access", () => ({ useAccessStore: () => ({ can: () => true }) 
 
 import ProductDetail from "@/views/Pim/ProductDetail.vue";
 
-const PRODUCT = { sku: "ENT-1", ean: "", visibility: "visible", is_enabled: true, meta_description_t9n: { pl: "Stary" } };
+const PRODUCT = { sku: DATASET_PRODUCT.first.sku, ean: "", visibility: "visible", is_enabled: true, meta_description_t9n: { pl: "Stary" } };
 const APPLIED = { target_kind: "attribute_value", target_locator: { channel: "default", language: "pl", feature_idx: "meta_description" } };
 const fresh = (pl) => ({ data: { ...PRODUCT, meta_description_t9n: { pl } } });
 
@@ -35,7 +36,7 @@ async function mountDetail() {
   mockGetProduct.mockResolvedValue({ data: PRODUCT });
   const wrapper = mount(ProductDetail, {
     global: {
-      mocks: { $route: { params: { sku: "ENT-1" }, query: {}, hash: "" } },
+      mocks: { $route: { params: { sku: DATASET_PRODUCT.first.sku }, query: {}, hash: "" } },
       stubs: { Teleport: true, BasicTabs: true, PimChannelSelect: true, MediaGallery: true },
     },
   });

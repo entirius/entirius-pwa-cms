@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi } from "vitest";
 import { mount, flushPromises, RouterLinkStub } from "@vue/test-utils";
 
@@ -49,7 +50,7 @@ describe("EmailCard", () => {
   const mountCard = (props = {}) =>
     mount(EmailCard, {
       props: { to: "/emails/channels/7", title: "Default Europe", testid: "emails-channel-card", ...props },
-      slots: { default: "<p>default-europe</p>" },
+      slots: { default: `<p>${SUITE_CHANNEL}</p>` },
       global: { stubs: { RouterLink: RouterLinkStub, BasicCard: { template: "<section><slot /></section>" } } },
     });
 
@@ -66,7 +67,7 @@ describe("EmailCard", () => {
   });
 
   it("renders the lines under the title", () => {
-    expect(mountCard().text()).toContain("default-europe");
+    expect(mountCard().text()).toContain(SUITE_CHANNEL);
   });
 });
 

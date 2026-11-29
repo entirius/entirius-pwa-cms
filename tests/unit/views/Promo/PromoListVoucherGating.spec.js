@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -22,7 +23,7 @@ vi.mock("@/stores/munin", () => ({
 }));
 
 vi.mock("@/stores/checkoutChannel", () => ({
-  useCheckoutChannelStore: () => ({ activeChannelIdx: "default-local", ensureLoaded: vi.fn() }),
+  useCheckoutChannelStore: () => ({ activeChannelIdx: SUITE_CHANNEL, ensureLoaded: vi.fn() }),
 }));
 
 import PromoList from "@/views/Promo/PromoList.vue";

@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -14,7 +15,7 @@ const api = vi.hoisted(() => ({
   POST_AccessToken: vi.fn(),
 }));
 vi.mock("@/api/access/api", () => api);
-vi.mock("@/api/promo/api", () => ({ GET_Channels: vi.fn().mockResolvedValue({ data: { results: [{ idx: "emporium" }] } }) }));
+vi.mock("@/api/promo/api", () => ({ GET_Channels: vi.fn().mockResolvedValue({ data: { results: [{ idx: SUITE_CHANNEL }] } }) }));
 
 import ApplicationDetail from "@/views/Access/ApplicationDetail.vue";
 import SecretReveal from "@/boots/SecretReveal/index.vue";

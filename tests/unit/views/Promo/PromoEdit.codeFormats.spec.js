@@ -1,5 +1,6 @@
 // Plan 61f: editing a discount code checks only the formatted values the operator changed — a stored legacy code
 // (a space in it) never blocks changing its limits.
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia } from "pinia";
@@ -17,7 +18,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api/promo/api", () => api);
 vi.mock("@/stores/checkoutChannel", () => ({
-  useCheckoutChannelStore: () => ({ channels: [], activeChannelIdx: "default-europe", fetchChannels: vi.fn() }),
+  useCheckoutChannelStore: () => ({ channels: [], activeChannelIdx: SUITE_CHANNEL, fetchChannels: vi.fn() }),
 }));
 
 import PromoEdit from "@/views/Promo/PromoEdit.vue";

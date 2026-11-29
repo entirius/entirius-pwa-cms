@@ -1,6 +1,6 @@
 import { emailApi } from './client'
 
-const channel = process.env.VUE_APP_CHANNEL || 'default-europe'
+const channel = process.env.VUE_APP_CHANNEL
 const BASE = `/api/email/v2/admin/${channel}`
 
 // --- Channels ---

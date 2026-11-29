@@ -2,7 +2,8 @@ const { test, expect, prepareContext, openScreen, LANG, LOCALE } = require("./su
 
 // The harness language is a parameter (CMS_LANG / CMS_LOCALE, default Polish): this probe proves the mode that is set
 // reached the page, the browser and the date picker, which takes its month and weekday names from the UI language.
-const SCREEN = { id: "lang-probe", route: "/pricing/prices/1C01%2FN", resolver: "fixed", state: "default" };
+const { DEMO_PRODUCT_SKU } = require("../fixtures/dataset");
+const SCREEN = { id: "lang-probe", route: `/pricing/prices/${DEMO_PRODUCT_SKU}`, resolver: "fixed", state: "default" };
 const FIRST_WEEKDAY = { PL: "Pn", EN: "Sun" };
 
 test.use({ colorScheme: "dark" });

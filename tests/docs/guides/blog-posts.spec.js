@@ -5,8 +5,10 @@ const { ROWS, assertSeedRows } = require("./helpers");
 // nothing: the author picker is opened and closed, nothing is saved.
 const { shot } = guide("blog-posts");
 
-const SEED_AUTHORS = ["Anna Kowalska", "Jan Nowak", "Maria Wisniewska", "Tomasz Kwiatkowski", "Ewa Lewandowska"];
-const POST = "/pages/content/blog-post/c0000001-0007-4000-8000-000000000007?lg=en";
+const { DEMO_AUTHORS: SEED_AUTHORS, DEMO_CONTENT } = require("../../fixtures/dataset");
+
+const POST = `/pages/content/blog-post/${DEMO_CONTENT.blogPostUid}?lg=en`;
+const FIRST_AUTHOR = "Anna Kowalska"; // the first author the guide opens
 const AUTHORS = 'role=combobox[name="Authors"]'; // authors.primary
 const CO_AUTHORS = 'role=combobox[name="Co-authors"]'; // authors.co_authors
 const SAVE_DRAFT = 'role=button[name="Save draft"]'; // builder.save_draw
@@ -22,7 +24,7 @@ test("blog-posts", async ({ page }) => {
   });
 
   await test.step("Author detail", async () => {
-    await page.locator(ROWS).filter({ hasText: SEED_AUTHORS[0] }).click();
+    await page.locator(ROWS).filter({ hasText: FIRST_AUTHOR }).click();
     await page.locator(PHOTO).waitFor();
     await shot(page, "02-author-detail", {
       callouts: [

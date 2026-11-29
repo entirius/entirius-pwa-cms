@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { defineComponent, h, nextTick } from "vue";
@@ -23,7 +24,7 @@ vi.mock("@/api/access/api", () => api);
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => notify }));
 vi.mock("@/stores/loader", () => ({ useLoaderStore: () => ({ loaderStart: vi.fn(), loaderFinish: vi.fn() }) }));
 vi.mock("@/stores/checkoutChannel", () => ({
-  useCheckoutChannelStore: () => ({ channels: [{ idx: "emporium", label: "Emporium" }], fetchChannels: vi.fn() }),
+  useCheckoutChannelStore: () => ({ channels: [{ idx: SUITE_CHANNEL, label: "Jar of Moments" }], fetchChannels: vi.fn() }),
 }));
 
 import { t } from "@/i18n";
@@ -124,11 +125,11 @@ describe("TokenCreateDialog", () => {
 
   it("sends name, scopes, channel and no expiry for a publishable token", async () => {
     const { wrapper, vm, submit } = await openDialog();
-    Object.assign(vm.form, { name: "Shop", channel_idx: "emporium" });
+    Object.assign(vm.form, { name: "Shop", channel_idx: SUITE_CHANNEL });
     vm.toggleScope("checkout.storefront", true);
     vm.save();
     await flushPromises();
-    expect(submit).toHaveBeenCalledWith({ name: "Shop", scopes: ["checkout.storefront"], channel_idx: "emporium", expires_at: null });
+    expect(submit).toHaveBeenCalledWith({ name: "Shop", scopes: ["checkout.storefront"], channel_idx: SUITE_CHANNEL, expires_at: null });
     expect(wrapper.emitted("update:open")).toEqual([[false]]);
   });
 

@@ -18,15 +18,16 @@ both modules); "Companies" opens the full list page. A company card keeps the li
 from 1440 px (below that it takes the full width) and lights Companies; the board and the import are Companies' page actions and light it too.
 `siteintel` (intel card) and `notifications` (header bell, `src/components/NotificationBar/`)
 gate in-view with `isModuleEnabled` — never map them in `MODULE_TO_PANEL`. Every leads-family call takes the
-channel from `src/stores/leadsChannel.js` (`VUE_APP_LEADS_CHANNEL`, default `default-europe`), never
-`VUE_APP_CHANNEL`. Review reads its draft by id (`review/<id>/`, any status).
+channel from `src/stores/leadsChannel.js` (`VUE_APP_LEADS_CHANNEL`, else the required
+`VUE_APP_CHANNEL`), never a literal id. Review reads its draft by id (`review/<id>/`, any status).
 The thread view opens the newest thread of `leads.Company:<id>` (closed or not); older threads sit behind one "Earlier conversations" expander (first `threads/` page, more pages on demand, a row's detail loads with the row so its subject and recipient are readable collapsed) that badges an undecided opt-out; a reply that landed before our newest mail expands that section and opens its thread. A reply that sits in an older thread is marked ("The reply is in this thread") and scrolled into view on arrival (the bell carries only `subject_ref`). A waiting bubble shows no clock of its own: it states `sendState(next_slot)` like the Inbox (`src/utils/leadsTime.js`); a reply's quoted history (from its first `>` line) folds behind a toggle. `/crm/inbox` is one list of every conversation of the channel — one row per `subject_ref` (a company, or any other ref), never one per technical thread (`conversations/`: the newest thread's row, state/draft/waiting/reply from any of its threads, `thread_count > 1` as a quiet "N conversations" hint; 20 per page, a 30 s poll like the bell) behind four `FilterChip`s whose counts come with the list (`counts`): All · Drafts · Waiting · Replies — Drafts is the default while drafts wait. A row keeps one layout and one marker (`InboxRow.vue`; the chip decides it for a conversation in several states): a draft opens Review (the row's draft, even from an older thread, "To:" its own recipient), a waiting mail shows a "Scheduled" badge with `sendState(next_slot)` as its tooltip and Send now while `canSendNow`, a reply its first own line. Other rows open the company card, and a conversation without a company opens its newest thread at `/crm/conversations/:id`. The bell falls back to that view for an unmapped `subject_ref`. The empty Drafts filter keeps the old empty state ("N scheduled, <state>", `inbox-empty`), and the chip bar is `inbox-summary` — both are the emporium `InboxPage` contract. Activity messages are service strings — `activityText` (`src/utils/leadsLabels.js`) turns the known shapes into sentences. Config problems of the screen
 (outgoing SMTP) show as `ConfigBanner code="…"` and the AI toolbox state as `AiToolboxHint` (`src/components/ConfigHealth/`),
 both fed by the store `configHealth` — see `docs/config-health.md`. `data-testid`s are the contract of the
 emporium page objects (`src/entirius_tests/cms_pages/`) — rename both together.
 
 Desktop screens (≥ 1024 px; below that `DesktopOnly.vue` shows "Open on a desktop"): `/crm/board` (stage columns,
-drag or the card's stage select → `companies/<id>/transition/`, refused move snaps back; rule badges from
+drag or the card's "Change stage" menu (`StageMenu.vue`, as on the deals board) → `companies/<id>/transition/`,
+refused move snaps back; rule badges from
 `GET rules/` — the stages payload carries none), `/crm/import` (U17: `POST imports/preview/` → the column mapping, then `POST imports/` with `mapping`; polls the batch).
 Settings (`meta.page`: full width, one scroller, no DesktopOnly wall; every section on PageLayout + PageHeader, its tables DataTables):
 `/crm/settings` lists the sections, each its own route — `settings/stages` (renames and moves wait for the header Save; reorder = `PATCH stages/<id>/ {order}`
@@ -131,7 +132,9 @@ deal stage and the expected-close range (`close_from` / `close_to`, written as o
 `expected_close_date`, `value_one_off`, `value_recurring`) and the page live in the URL; a phone shows deal and
 stage only (every other column has a `priority`). `/crm/deals/board` (`DealsBoard.vue`, `meta.desktop`; the wall
 links back to the list through `meta.desktopBack`) shows `GET deals/board/` columns (`DealBoardColumn.vue`,
-`DealCard.vue`): count, totals per currency (`deals.js` `totalLines` — one line per currency, never added across),
+`DealCard.vue`; both boards share `board.scss`, one column and card shape): count, totals per currency (`deals.js`
+`totalLines` — one line per currency, never added across; a won or lost column and its cards' values in the
+outcome's colour),
 the first 25 deals and "Show all" (the list filtered by the stage). Every move — row select, card select, drop, the
 deal card's Mark won / Mark lost / Reopen — goes through `useDealMove.js`: a lost stage opens `LostReasonDialog.vue`
 (a reason is required; the lost stage is picked only when the channel has more than one), a refusal or a cancelled
@@ -284,7 +287,8 @@ One rule: the same thing looks the same everywhere.
   statuses: `importReasonLabel` / `importStatusLabel` (`src/utils/leadsLabels.js`).
 - **Review** goes on to the draft below in the Inbox order (else above); a draft address that left the queue says what
   happened to it and offers "Next draft" (`GET_ReviewMessage` returns the draft in any status, `null` on 404).
-- **Deals**: a board card moves by "Move to…" (BasicMenu of the other stages, `deal-card-stage`); a refused move or a
+- **Deals**: a board card moves by "Change stage" (`StageMenu.vue`, a BasicMenu of the other stages, `deal-card-stage`;
+  the companies board's cards use it too, `board-card-stage`); a refused move or a
   closed reason dialog reads the board again and every read remounts the columns (`version` key) — the next drag
   starts on fresh lists. The deal card: the stage select on its own labelled line; open: more menu (Delete deal) · Mark lost
   · Mark won; closed: Archive · Reopen. An empty Mine offers "Show all deals" when the channel has open deals; a phone row carries the value.

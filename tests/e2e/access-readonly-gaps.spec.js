@@ -9,16 +9,15 @@ const { login } = require('../helpers/auth');
  * Writes: one custom role and its grant to `norole`, created and removed here through the API.
  */
 
-const API = process.env.VUE_APP_API_URL || 'http://localhost:8100';
+const { API_URL: API, CHANNEL, STAFF } = require('../fixtures/dataset');
 // Seeded users (todo/access README § Contract) — dev defaults, never real.
 const USERS = {
-  viewer: [process.env.ACCESS_VIEWER_USERNAME || 'viewer', process.env.ACCESS_VIEWER_PASSWORD || 'viewer123'],
-  editor: [process.env.ACCESS_EDITOR_USERNAME || 'editor', process.env.ACCESS_EDITOR_PASSWORD || 'editor123'],
-  norole: [process.env.ACCESS_NOROLE_USERNAME || 'norole', process.env.ACCESS_NOROLE_PASSWORD || 'norole123'],
-  admin: [process.env.ACCESS_ADMIN_USERNAME || 'accessadmin', process.env.ACCESS_ADMIN_PASSWORD || 'accessadmin123'],
+  viewer: STAFF.viewer,
+  editor: STAFF.editor,
+  norole: STAFF.norole,
+  admin: STAFF.accessadmin,
 };
 const ACCESS_ADMIN = `${API}/api/access/v2/admin`;
-const CHANNEL = process.env.VUE_APP_CHANNEL || 'default-europe';
 const QMS_ADMIN = `${API}/api/qms/v2/admin`;
 const PIM_ADMIN = `${API}/api/pim/v2/admin/${CHANNEL}`;
 const PIM_LIST = /\/api\/pim\/v2\/admin\/[^/]+\/products\/\?/;

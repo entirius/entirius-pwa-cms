@@ -1,5 +1,5 @@
 const { test, expect, THEME_VALUES, prepareContext, openScreen } = require("./support/state");
-const { screens } = require("./capture-spec.json");
+const { screens } = require("./support/capture-spec");
 
 // Catalogue layers over /ui (docs/testing.md → "Catalogue"). `@catalogue` (tier-1 gates): every section anchor is
 // there, every `cat-*` cell is visible with a box, no console error; no screenshot. `@components`: one screenshot per

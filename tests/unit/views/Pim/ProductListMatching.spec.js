@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -22,7 +23,7 @@ vi.mock("@/stores/notify", () => ({
   useNotifyStore: () => ({ spawnNotification: vi.fn() }),
 }));
 vi.mock("@/stores/pimChannel", () => ({
-  usePimChannelStore: () => ({ activeChannelIdx: "default-europe" }),
+  usePimChannelStore: () => ({ activeChannelIdx: SUITE_CHANNEL }),
 }));
 // The AI menu stays dormant here (enrichment module off).
 vi.mock("@/views/Pim/components/enrichment/useAiWorkers", () => ({

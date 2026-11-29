@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises, enableAutoUnmount } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -334,11 +335,11 @@ describe("Leads Review", () => {
 
   it("a channel without outgoing mail is named on the Review screen before any send", async () => {
     useConfigHealthStore().checks = [
-      { code: "communicator.smtp", state: "unconfigured", severity: "high", scope: "default-europe", fix_url: "https://docs.test/smtp" },
+      { code: "communicator.smtp", state: "unconfigured", severity: "high", scope: SUITE_CHANNEL, fix_url: "https://docs.test/smtp" },
     ];
     const wrapper = await mountReview();
     const banner = wrapper.get('[data-code="communicator.smtp"]');
-    expect(banner.text()).toContain("default-europe");
+    expect(banner.text()).toContain(SUITE_CHANNEL);
     expect(banner.get("a").attributes("href")).toBe("https://docs.test/smtp");
     expect(wrapper.get('[data-testid="review-send"]').attributes("disabled")).toBeUndefined();
   });

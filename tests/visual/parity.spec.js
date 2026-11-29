@@ -2,7 +2,7 @@ const { AxeBuilder } = require("@axe-core/playwright");
 const { test, expect, THEME_VALUES, openPinned, prepareContext, openScreen, PROBES } = require("./support/state");
 const { expectedTokens, themeColors, brandFamilies, censusScale } = require("./support/tokens");
 const { writeReport, mergeReport } = require("./support/report");
-const { screens } = require("./capture-spec.json");
+const { screens } = require("./support/capture-spec");
 const { differences } = require("./known-differences.json");
 
 // Layer 1 — token parity. Gates: token resolution (semantic tokens, the space/radius/type scales), body text in Inter

@@ -3,6 +3,7 @@ const { login } = require('../helpers/auth');
 const en = require('../../src/i18n/locales/en.json');
 const pl = require('../../src/i18n/locales/pl.json');
 const { either: escapedEither } = require('./helpers/text');
+const { CATEGORY_SEARCH } = require('../fixtures/dataset');
 
 /**
  * Category tree (lazy, level by level): a search switches to a flat result list with the idx of each hit, and
@@ -18,7 +19,7 @@ test.describe('PIM category tree', () => {
   test('search lists flat results with the idx; Show in tree reveals the category', async ({ page }) => {
     await page.goto('/pim/categories');
     await page.locator('.tree-node__row').first().waitFor();
-    await page.getByPlaceholder(either((t) => t.common.start_typing)).fill('Chairs');
+    await page.getByPlaceholder(either((t) => t.common.start_typing)).fill(CATEGORY_SEARCH.term);
 
     const results = page.getByTestId('category-results');
     const hit = results.locator('.tree-node').first();
