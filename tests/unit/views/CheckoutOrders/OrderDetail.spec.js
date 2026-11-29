@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
+import { createPinia } from "pinia";
 
 // order_body.payment_method became a LIST with the multi-method (voucher) refactor —
 // a voucher settles alongside the gateway. This view read it as a single object, so
@@ -30,7 +31,8 @@ function mountWith(paymentMethod) {
   });
   return mount(OrderDetail, {
     global: {
-      mocks: { $route: { params: { uid: "0200000003" }, query: {} }, $router: { push: vi.fn() } },
+      plugins: [createPinia()],
+      mocks: { $route: { params: { uid: "0200000003" }, query: { channel: "shop-a" } }, $router: { push: vi.fn() } },
       stubs: { DataTable: true },
     },
   });
@@ -61,5 +63,28 @@ describe("OrderDetail payment methods", () => {
 
       expect(wrapper.vm.paymentMethods).toEqual([]);
     }
+  });
+});
+
+describe("OrderDetail channel", () => {
+  it("without ?channel= it asks the store's current channel, and with none it does not call the API", async () => {
+    const { setActivePinia } = await import("pinia");
+    mockGetOrder.mockReset().mockResolvedValue({ data: { order_body: {} } });
+    const push = vi.fn();
+    const mountNoQuery = () => {
+      const pinia = createPinia();
+      setActivePinia(pinia);
+      return mount(OrderDetail, {
+        global: {
+          plugins: [pinia],
+          mocks: { $route: { params: { uid: "1" }, query: {} }, $router: { push } },
+          stubs: { DataTable: true },
+        },
+      });
+    };
+    mountNoQuery();
+    await flushPromises();
+    expect(mockGetOrder).not.toHaveBeenCalled();
+    expect(push).toHaveBeenCalledWith({ name: "OrderList" });
   });
 });
