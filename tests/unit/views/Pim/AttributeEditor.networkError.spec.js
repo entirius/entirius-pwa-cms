@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -16,7 +17,7 @@ import AttributeEditor from "@/views/Pim/components/AttributeEditor.vue";
 describe("AttributeEditor — backend unreachable", () => {
   it("a failed feature-set load toasts and leaves no rejection behind", async () => {
     const wrapper = mount(AttributeEditor, {
-      props: { featureSetIdx: "outdoor", channelIdx: "default-europe" },
+      props: { featureSetIdx: "outdoor", channelIdx: SUITE_CHANNEL },
       global: { stubs: { TranslationsDrawer: true, BasicCard: true, AttributeField: true } },
     });
     await flushPromises();

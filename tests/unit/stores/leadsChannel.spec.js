@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../fixtures/dataset";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { setActivePinia, createPinia } from "pinia";
 
@@ -26,8 +27,8 @@ describe("leadsChannel store", () => {
   });
 
   it("falls back to the CMS channel (a one-channel install), the leads one still wins", async () => {
-    process.env.VUE_APP_CHANNEL = "oohlala";
-    expect((await freshStore()).activeChannelIdx).toBe("oohlala");
+    process.env.VUE_APP_CHANNEL = SUITE_CHANNEL;
+    expect((await freshStore()).activeChannelIdx).toBe(SUITE_CHANNEL);
     process.env.VUE_APP_LEADS_CHANNEL = "b2b-pl";
     expect((await freshStore()).activeChannelIdx).toBe("b2b-pl");
   });

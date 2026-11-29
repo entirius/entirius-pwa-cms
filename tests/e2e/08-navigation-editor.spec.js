@@ -26,8 +26,7 @@ const closeDialog = (page) =>
   dialog(page).getByRole("button", { name: either((t) => t.common.close) }).click();
 const saveDraft = (page) => page.getByRole("button", { name: LE("save_draft") }).click();
 
-const API_BASE = process.env.VUE_APP_API_URL || "http://localhost:8000";
-const CHANNEL = process.env.VUE_APP_CHANNEL || "default-local";
+const { API_URL: API_BASE, CHANNEL, ADMIN } = require("../fixtures/dataset");
 
 // ---------------------------------------------------------------------------
 // API helpers for test setup / teardown (bypasses CMS JS client)
@@ -40,8 +39,8 @@ async function apiLogin() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: process.env.VUE_APP_USERNAME || "admin",
-        password: process.env.VUE_APP_PASSWORD || "admin",
+        email: ADMIN.username,
+        password: ADMIN.password,
       }),
     }
   );
@@ -72,7 +71,7 @@ async function apiDelete(token, path) {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!resp.ok && resp.status !== 404) {
-    throw new Error(`DELETE ${path} failed: ${resp.status}`);
+    throw new Error(`DELETE ${path} failed: ${resp.status} ${await resp.text().catch(() => "")}`);
   }
 }
 
@@ -88,12 +87,29 @@ async function createTestDoc(token, name, content = { items: [] }) {
   return uid;
 }
 
-/** Delete a layout-extender document via API, ignore 404. */
+/**
+ * Delete a layout-extender document via API, ignore 404. KNOWN PRODUCT DEFECT (contentdb): `DELETE
+ * …/layout-extender/header/<uid>/` answers 500 "Unhandled exception" right after the editor saved the document with a
+ * channel, and 204 a few seconds later. The clean-up retries so no document is left behind, and the test is annotated
+ * and fails softly when the first DELETE answered 500, so the defect stays visible until the service is fixed.
+ */
 async function deleteTestDoc(token, uid) {
-  await apiDelete(
-    token,
-    `/api-admin/contentdb/v1/layout-extender/header/${uid}/`
-  );
+  const path = `/api-admin/contentdb/v1/layout-extender/header/${uid}/`;
+  let firstError = null;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await apiDelete(token, path);
+      break;
+    } catch (err) {
+      firstError ??= err;
+      if (attempt === 5) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+  if (firstError) {
+    test.info().annotations.push({ type: 'known-defect', description: `contentdb DELETE right after a save: ${firstError.message}` });
+    expect.soft(firstError.message, 'DELETE right after a save with a channel must not answer 500 (contentdb defect)').toBeUndefined();
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -152,24 +168,16 @@ test.describe("Navigation Editor", () => {
       ).toBeVisible({ timeout: 10000 });
 
       const dropdown = page.locator(".le-list__channel-dropdown");
-      if (!(await dropdown.isVisible().catch(() => false))) {
-        console.log("No channel filter available — skipping");
-        return;
-      }
+      await expect(dropdown).toBeVisible();
 
       const totalBefore = await page.locator(".data-table__row").count();
 
+      // BasicSelect: the class sits on its combobox button, which opens a listbox of the channels.
       await dropdown.click();
-      await page.waitForTimeout(300);
-
-      // Try to click first dropdown item (boot component renders list items)
-      const item = dropdown.locator("[class*='dropdown'] [class*='item']").first();
-      if (await item.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await item.click();
-        await page.waitForTimeout(500);
-        const totalAfter = await page.locator(".data-table__row").count();
-        expect(totalAfter).toBeLessThanOrEqual(totalBefore);
-      }
+      await page.getByRole("option").first().click();
+      await page.waitForTimeout(500);
+      const totalAfter = await page.locator(".data-table__row").count();
+      expect(totalAfter).toBeLessThanOrEqual(totalBefore);
     });
 
     test("clicking row navigates to editor", async ({ page }) => {
@@ -700,30 +708,13 @@ test.describe("Navigation Editor", () => {
 
         // Try to select a channel via the dropdown
         const dropdown = page.locator(".nav-editor__channel-dropdown");
-        const hasDropdown = await dropdown
-          .isVisible({ timeout: 3000 })
-          .catch(() => false);
-
-        if (!hasDropdown) {
-          console.log("No channel dropdown — skipping channel bug test");
-          return;
-        }
+        await expect(dropdown).toBeVisible();
 
         // Open dropdown and click first item
-        await dropdown.click();
+        // ChannelMultiSelect: the trigger opens a listbox of the channels (checkbox options).
+        await dropdown.getByRole("button").click();
+        await page.getByRole("option").first().click();
         await page.waitForTimeout(500);
-
-        // Boot Dropdown renders items — try common patterns
-        const item = dropdown
-          .locator("[class*='item']")
-          .first();
-        if (await item.isVisible({ timeout: 2000 }).catch(() => false)) {
-          await item.click();
-          await page.waitForTimeout(500);
-        } else {
-          console.log("Could not select channel item — skipping");
-          return;
-        }
 
         // Set up request intercept BEFORE clicking save
         const putPromise = page.waitForRequest(

@@ -3,7 +3,7 @@ const { test, expect, prepareContext, openScreen } = require("./support/state");
 const { writeScreenReport } = require("./support/ux-report");
 const { blockingIssues } = require("./support/ux-allow");
 const allowList = require("./ux-allow.json");
-const { screens } = require("./capture-spec.json");
+const { screens } = require("./support/capture-spec");
 
 // Layer 4 — UX checks (@ux), guard mode: every capture-spec screen × viewport, dark, is measured for broken or
 // inconsistent UI (support/ux.browser.js) and written to .report/ux/. A `high` finding fails the screen unless

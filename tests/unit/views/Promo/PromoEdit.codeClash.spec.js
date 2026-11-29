@@ -1,6 +1,7 @@
 // A discount code is unique per channel and currency (django-checkout): the v2 admin API refuses a clash with 400
 // VALIDATION_ERROR, issue UNIQUE, on `code`, `codes.<i>.code`, `currencies` or `channels`. The form shows the refusal on
 // that field in the UI language; the toast keeps the server's sentence, which names the other rule.
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { createPinia } from "pinia";
@@ -20,7 +21,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api/promo/api", () => api);
 vi.mock("@/stores/checkoutChannel", () => ({
-  useCheckoutChannelStore: () => ({ channels: [], activeChannelIdx: "default-europe", fetchChannels: vi.fn() }),
+  useCheckoutChannelStore: () => ({ channels: [], activeChannelIdx: SUITE_CHANNEL, fetchChannels: vi.fn() }),
 }));
 const spawnNotification = vi.hoisted(() => vi.fn());
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => ({ spawnNotification }) }));
@@ -29,10 +30,10 @@ import PromoEdit from "@/views/Promo/PromoEdit.vue";
 import { codeClash } from "@/views/Promo/promo-code-clash";
 
 const empty = { data: { results: [], count: 0, modifiers: [], targets: [] } };
-const rule = { data: { id: 7, name: "Summer", modifier: "percent", is_active: true, channels: ["default-europe"] } };
+const rule = { data: { id: 7, name: "Summer", modifier: "percent", is_active: true, channels: [SUITE_CHANNEL] } };
 const stored = { id: 3, code: "SUMMER", max_used: 5, current_used: 1 };
 const SENTENCE =
-  "Code 'SUMMER' is already used by discount rule 140 in channel default-europe for EUR; a code is unique per channel and currency.";
+  `Code 'SUMMER' is already used by discount rule 140 in channel ${SUITE_CHANNEL} for EUR; a code is unique per channel and currency.`;
 
 // The body as createClient rejects it (unwrapped, any status but 401/403).
 const refusal = (field, issue = "UNIQUE") => ({

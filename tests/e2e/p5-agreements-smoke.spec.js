@@ -40,6 +40,8 @@ async function expectNoSidewaysScroll(page) {
   expect(overflow).toBeLessThanOrEqual(0);
 }
 
+const { SUITE_CHANNEL } = require('../fixtures/dataset');
+
 const LEGAL_RECORD = {
   id: 990001,
   agreement_slug: 'smoke-terms',
@@ -47,7 +49,7 @@ const LEGAL_RECORD = {
   version_number: 1,
   granted: true,
   source: 'checkout',
-  channel_idx: 'default-europe',
+  channel_idx: SUITE_CHANNEL,
   created_at: '2026-01-01T10:00:00Z',
   category: 'mandatory',
   has_content_route: true,

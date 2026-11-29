@@ -1,5 +1,5 @@
 const { test, expect, prepareContext, openScreen } = require("./support/state");
-const { screens } = require("./capture-spec.json");
+const { screens } = require("./support/capture-spec");
 
 // Layer 3 — regression over the capture spec. P1 policy (r04 §8): dark on every screen and viewport,
 // light only on the Figma frames S1/S4/S6/S9 (both viewports of their rows). Light is otherwise covered

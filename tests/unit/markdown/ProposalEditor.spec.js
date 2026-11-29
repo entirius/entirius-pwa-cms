@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // ProposalEditor preview (enrichment review): markdown through `marked.parse`, stored HTML as it is; both through
 // `sanitizeHtml` into `v-html`.
+import { PRODUCT } from "../../fixtures/dataset";
 import { describe, it, expect, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -28,7 +29,7 @@ import { isHtml } from "@/views/EnrichmentReview/reviewLogic";
 
 
 const PROPOSAL = {
-  id: 9, status: "pending", task_id: 4, subject_ref: "ENT-1", subject_label: "Orion sofa", source: "worker:pim.writer@v1",
+  id: 9, status: "pending", task_id: 4, subject_ref: PRODUCT.first.sku, subject_label: PRODUCT.first.name, source: "worker:pim.writer@v1",
   target_kind: "attribute_value", target_locator: { language: "pl", feature_idx: "description" },
   proposed_value: { text: "<p>A red sofa</p>" }, current_snapshot: { text: "" }, rules: [],
 };

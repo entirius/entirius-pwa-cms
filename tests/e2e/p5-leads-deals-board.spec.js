@@ -15,8 +15,7 @@ const { SUPERUSER } = require('./helpers/users');
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-const API = process.env.VUE_APP_API_URL || 'http://localhost:8100';
-const CHANNEL = process.env.VUE_APP_LEADS_CHANNEL || 'default-europe';
+const { API_URL: API, LEADS_CHANNEL: CHANNEL } = require('../fixtures/dataset');
 const LEADS = `${API}/api/leads/v2/admin/${CHANNEL}`;
 const COMMUNICATOR = `${API}/api/communicator/v2/admin/${CHANNEL}`;
 const RUN = Date.now();

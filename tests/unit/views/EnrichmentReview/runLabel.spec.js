@@ -1,3 +1,4 @@
+import { PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mockGetProposals = vi.fn();
@@ -24,10 +25,10 @@ describe("runLabel", () => {
   });
 
   it("names what it covered: one product by name (else its SKU), several by their count", () => {
-    expect(runScope(run(["ENT-1"]))).toBe("ENT-1");
-    noteProductNames([{ subject_ref: "ENT-1", subject_label: "Orion Sofa" }, { subject_ref: "ENT-2", subject_label: "ENT-2" }]);
-    expect(runScope(run(["ENT-1"]))).toBe("Orion Sofa");
-    expect(runScope(run(["ENT-2"]))).toBe("ENT-2");
+    expect(runScope(run([PRODUCT.first.sku]))).toBe(PRODUCT.first.sku);
+    noteProductNames([{ subject_ref: PRODUCT.first.sku, subject_label: PRODUCT.first.name }, { subject_ref: PRODUCT.second.sku, subject_label: PRODUCT.second.sku }]);
+    expect(runScope(run([PRODUCT.first.sku]))).toBe(PRODUCT.first.name);
+    expect(runScope(run([PRODUCT.second.sku]))).toBe(PRODUCT.second.sku);
     expect(runScope(run(["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L"]))).toBe("12 products");
   });
 
@@ -38,27 +39,27 @@ describe("runLabel", () => {
   });
 
   it("reads as one line: what ran · what it covered", () => {
-    noteProductNames([{ subject_ref: "ENT-1", subject_label: "Orion Sofa" }]);
-    expect(runTitle(run(["ENT-1"]), WORKERS, TEMPLATES)).toBe("Opis produktu · Orion Sofa");
+    noteProductNames([{ subject_ref: PRODUCT.first.sku, subject_label: PRODUCT.first.name }]);
+    expect(runTitle(run([PRODUCT.first.sku]), WORKERS, TEMPLATES)).toBe(`Opis produktu · ${PRODUCT.first.name}`);
     expect(runTitle({ type: "x", params: {}, scope_spec: { mode: "gap" } })).toBe("AI task");
   });
 
   it("asks one proposal of each one-product run whose product is not named yet, once", async () => {
-    mockGetProposals.mockResolvedValue({ data: { results: [{ subject_ref: "ENT-3", subject_label: "Nova Lamp" }] } });
-    noteProductNames([{ subject_ref: "ENT-1", subject_label: "Orion Sofa" }]);
-    const tasks = [run(["ENT-1"]), run(["ENT-3"], { id: 8 }), run(["ENT-3"], { id: 9 }), run(["A", "B"], { id: 10 })];
+    mockGetProposals.mockResolvedValue({ data: { results: [{ subject_ref: PRODUCT.third.sku, subject_label: PRODUCT.third.name }] } });
+    noteProductNames([{ subject_ref: PRODUCT.first.sku, subject_label: PRODUCT.first.name }]);
+    const tasks = [run([PRODUCT.first.sku]), run([PRODUCT.third.sku], { id: 8 }), run([PRODUCT.third.sku], { id: 9 }), run(["A", "B"], { id: 10 })];
     await loadProductNames(tasks);
     await loadProductNames(tasks);
 
     expect(mockGetProposals.mock.calls).toEqual([[{ task: 8, status: "all", page_size: 1 }]]);
-    expect(runScope(run(["ENT-3"]))).toBe("Nova Lamp");
+    expect(runScope(run([PRODUCT.third.sku]))).toBe(PRODUCT.third.name);
   });
 
   it("a failed ask is asked again next time", async () => {
     mockGetProposals.mockRejectedValueOnce(new Error("Network Error")).mockResolvedValue({ data: { results: [] } });
-    await loadProductNames([run(["ENT-4"])]);
-    await loadProductNames([run(["ENT-4"])]);
+    await loadProductNames([run([PRODUCT.fourth.sku])]);
+    await loadProductNames([run([PRODUCT.fourth.sku])]);
     expect(mockGetProposals).toHaveBeenCalledTimes(2);
-    expect(runScope(run(["ENT-4"]))).toBe("ENT-4");
+    expect(runScope(run([PRODUCT.fourth.sku]))).toBe(PRODUCT.fourth.sku);
   });
 });

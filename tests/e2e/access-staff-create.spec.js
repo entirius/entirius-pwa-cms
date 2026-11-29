@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { login } = require('../helpers/auth');
+const { STAFF } = require('../fixtures/dataset');
 const { createErrorCollector } = require('../helpers/error-collector');
 const en = require('../../src/i18n/locales/en.json');
 const pl = require('../../src/i18n/locales/pl.json');
@@ -15,10 +16,7 @@ const { either: escapedEither } = require('./helpers/text');
  */
 
 // Seeded users (todo/access README § Contract) — dev defaults, never real.
-const USERS = {
-  accessadmin: [process.env.ACCESS_ADMIN_USERNAME || 'accessadmin', process.env.ACCESS_ADMIN_PASSWORD || 'accessadmin123'],
-  manager: [process.env.ACCESS_MANAGER_USERNAME || 'manager', process.env.ACCESS_MANAGER_PASSWORD || 'manager123'],
-};
+const USERS = { accessadmin: STAFF.accessadmin, manager: STAFF.manager };
 const STAFF_CREATE = /\/api\/access\/v2\/admin\/staff\/$/;
 
 const either = (pick) => escapedEither(pick(en), pick(pl));

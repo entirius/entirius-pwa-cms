@@ -1,3 +1,4 @@
+import { PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 
@@ -25,7 +26,7 @@ const stubs = {
   BasicButton: { template: "<button><slot /></button>" },
 };
 const row = (over = {}) => ({
-  id: 1, status: "pending", target_module: "pim", subject_ref: "ENT-1", subject_label: "Orion sofa",
+  id: 1, status: "pending", target_module: "pim", subject_ref: PRODUCT.first.sku, subject_label: PRODUCT.first.name,
   target_kind: "attribute_value", target_locator: { language: "pl", feature_idx: "meta_description" },
   proposed_value: { text: "x" }, current_snapshot: { text: "" }, confidence: null, source: "worker:pim.meta@v1",
   ...over,
@@ -47,18 +48,18 @@ describe("ListMode — compact rows", () => {
 
   it("a row reads SKU and name, the field by its PIM name with a language chip, and the change in brief", () => {
     const w = mountList([row()]);
-    expect(w.text()).toContain("ENT-1");
-    expect(w.text()).toContain("Orion sofa");
+    expect(w.text()).toContain(PRODUCT.first.sku);
+    expect(w.text()).toContain(PRODUCT.first.name);
     expect(w.findAll("b").map((n) => n.text())).toEqual(["PL"]);
     expect(w.findComponent({ name: "ChangeSummary" }).props("rules")).toEqual({ min: 120, max: 155, snippet: true });
   });
 
   it("a named product leads with its name, its SKU under it; an unnamed one shows the SKU once", () => {
     const named = mountList([row()]);
-    expect(named.get("[data-testid='enrichment-subject-1']").text()).toBe("Orion sofa");
-    expect(named.get("[data-testid='enrichment-sku-1']").text()).toBe("ENT-1");
+    expect(named.get("[data-testid='enrichment-subject-1']").text()).toBe(PRODUCT.first.name);
+    expect(named.get("[data-testid='enrichment-sku-1']").text()).toBe(PRODUCT.first.sku);
     const bare = mountList([row({ subject_label: "" })]);
-    expect(bare.get("[data-testid='enrichment-subject-1']").text()).toBe("ENT-1");
+    expect(bare.get("[data-testid='enrichment-subject-1']").text()).toBe(PRODUCT.first.sku);
     expect(bare.find("[data-testid='enrichment-sku-1']").exists()).toBe(false);
   });
 

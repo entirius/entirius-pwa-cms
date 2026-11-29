@@ -1,9 +1,10 @@
 // Plan 44: Promo on the page frame. The teleported toolbar buttons and the drawers' raw footers became ActionBar
 // actions and the channel selector a panel-local control; the handlers stay. Badge labels come from i18n.
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 
-const mockStore = { channels: [], activeChannelIdx: "default-europe", setActiveChannel: vi.fn() };
+const mockStore = { channels: [], activeChannelIdx: SUITE_CHANNEL, setActiveChannel: vi.fn() };
 vi.mock("@/stores/checkoutChannel", () => ({ useCheckoutChannelStore: () => mockStore }));
 vi.mock("@/api/promo/api", () => ({}));
 vi.mock("@/api/voucher/api", () => ({}));
@@ -108,13 +109,13 @@ describe("PromoChannelSelect", () => {
   it("shows the active channel before the channels load, then every channel, and sets the pick", async () => {
     mockStore.channels = [];
     expect(mountSelect().findComponent({ name: "BasicSelect" }).props("options")).toEqual([
-      { label: "default-europe", value: "default-europe" },
+      { label: SUITE_CHANNEL, value: SUITE_CHANNEL },
     ]);
 
-    mockStore.channels = [{ idx: "default-europe", name: "Default Europe" }, { idx: "b2b" }];
+    mockStore.channels = [{ idx: SUITE_CHANNEL, name: "Default Europe" }, { idx: "b2b" }];
     const select = mountSelect().findComponent({ name: "BasicSelect" });
     expect(select.props("options")).toEqual([
-      { label: "Default Europe", value: "default-europe" },
+      { label: "Default Europe", value: SUITE_CHANNEL },
       { label: "b2b", value: "b2b" },
     ]);
     await select.vm.$emit("update:model-value", "b2b");

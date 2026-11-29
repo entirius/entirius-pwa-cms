@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -22,7 +23,7 @@ vi.mock("@/stores/notify", () => ({
   useNotifyStore: () => ({ spawnNotification: vi.fn() }),
 }));
 vi.mock("@/stores/pimChannel", () => ({
-  usePimChannelStore: () => ({ activeChannelIdx: "default-europe" }),
+  usePimChannelStore: () => ({ activeChannelIdx: SUITE_CHANNEL }),
 }));
 // The AI menu stays dormant here (enrichment module off).
 vi.mock("@/views/Pim/components/enrichment/useAiWorkers", () => ({
@@ -72,7 +73,7 @@ describe("ProductList — filter selects (P3)", () => {
 
     expect(wrapper.vm.visibilityFilter).toBe(2);
     expect(mockGetProducts).toHaveBeenLastCalledWith(
-      "default-europe",
+      SUITE_CHANNEL,
       expect.objectContaining({ page: 1, visibility: 2 })
     );
   });
@@ -89,7 +90,7 @@ describe("ProductList — filter selects (P3)", () => {
     await flushPromises();
     expect(wrapper.vm.attributeFilters).toEqual({ color: "red" });
     expect(mockGetProducts).toHaveBeenLastCalledWith(
-      "default-europe",
+      SUITE_CHANNEL,
       expect.objectContaining({ attr_color: "red" })
     );
 
@@ -106,7 +107,7 @@ describe("ProductList — filterable features", () => {
       .mockResolvedValueOnce({ data: { results: [{ idx: "brand", name: "Brand", feature_type: 8 }], next: null } });
     const wrapper = mountList();
     await flushPromises();
-    expect(mockGetFeatures).toHaveBeenCalledWith({ is_filterable: true, page: 2, page_size: 100 }, "default-europe");
+    expect(mockGetFeatures).toHaveBeenCalledWith({ is_filterable: true, page: 2, page_size: 100 }, SUITE_CHANNEL);
     expect(wrapper.vm.filterableFeatures.map((f) => f.idx)).toEqual(["color", "brand"]);
   });
 });

@@ -2,11 +2,14 @@ const { test, expect, guide, goto } = require("../support/capture");
 const { toastGone, headerButton } = require("./helpers");
 
 // Guide "Categories": the category tree, a new category, its page and its place in the tree. Creates the category
-// `docs-reading-chairs` under Chairs and deletes it at the end.
+// `docs-reading-jars` under Nastroje (the demo shop's first main category) and deletes it at the end.
 const { shot } = guide("categories");
 
-const IDX = "docs-reading-chairs";
-const CATEGORY = "Docs Reading Chairs";
+const { DEMO_CATEGORIES } = require("../../fixtures/dataset");
+
+const IDX = "docs-reading-jars";
+const CATEGORY = "Docs Reading Jars";
+const { root: ROOT, parent: PARENT_CATEGORY, branch: BRANCH } = DEMO_CATEGORIES;
 const PARENT = "Parent category"; // pim.parent
 const NAME = /^Name \(/; // pim.name, one field per language
 const COLLAPSE_ALL = "Collapse All"; // pim.collapse_all
@@ -38,23 +41,24 @@ async function deleteCategory(page) {
 
 // A run that failed half-way leaves the category behind.
 async function removeLeftover(page) {
-  await openTree(page, "Root", "Chairs");
+  await openTree(page, ROOT, PARENT_CATEGORY.name);
   if (await page.locator(node(CATEGORY)).count()) await deleteCategory(page);
 }
 
 test("categories", async ({ page }) => {
   await test.step("Category tree with one branch open", async () => {
     await removeLeftover(page);
-    await openTree(page, "Root", "Sofas");
-    await shot(page, "01-category-tree", { callouts: [{ target: toggle("Sofas"), label: "1" }] });
+    await openTree(page, ROOT, BRANCH);
+    await shot(page, "01-category-tree", { callouts: [{ target: toggle(BRANCH), label: "1" }] });
   });
 
   await test.step("New category with an IDX, a parent and a name", async () => {
     await goto(page, "/pim/categories/create", { ready: ".form-grid" });
     await page.getByLabel("IDX").fill(IDX);
     await page.getByRole("combobox", { name: PARENT }).click();
-    await page.getByRole("option", { name: "Chairs (chairs)", exact: true }).click();
-    await page.getByRole("textbox", { name: NAME }).first().fill(CATEGORY);
+    await page.getByRole("option", { name: `${PARENT_CATEGORY.name} ${PARENT_CATEGORY.idx}`, exact: true }).click();
+    // One name field per language: the tree shows the one of the channel's default language (Polish on the demo shop).
+    for (const field of await page.getByRole("textbox", { name: NAME }).all()) await field.fill(CATEGORY);
     await shot(page, "02-new-category", {
       callouts: [
         { target: field("IDX"), label: "1" },
@@ -72,7 +76,7 @@ test("categories", async ({ page }) => {
   });
 
   await test.step("The new category in the tree", async () => {
-    await openTree(page, "Root", "Chairs");
+    await openTree(page, ROOT, PARENT_CATEGORY.name);
     await shot(page, "04-category-in-tree", { element: node(CATEGORY), padding: 24 });
   });
 

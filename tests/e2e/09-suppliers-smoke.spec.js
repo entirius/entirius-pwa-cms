@@ -15,6 +15,8 @@ const {
   fillField,
 } = require('../helpers/suppliers-mock');
 
+const { SUITE_CHANNEL } = require('../fixtures/dataset');
+
 let mockState;
 
 test.describe('Suppliers panel', () => {
@@ -393,7 +395,7 @@ test.describe('Suppliers panel', () => {
       await page.waitForLoadState('networkidle');
       await page.getByTestId('products-force-repush-504').click();
       // Affected channel listed
-      await expect(page.getByText('default-europe')).toBeVisible();
+      await expect(page.getByText(SUITE_CHANNEL)).toBeVisible();
       await page.getByTestId('confirm-dialog-confirm').last().click();
       const req = await waitForRequest(
         mockState,

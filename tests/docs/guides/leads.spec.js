@@ -18,9 +18,12 @@ const { api } = require("./helpers");
 // Nothing here can be undone: every run leaves the company Harbour Furniture with one contact, one thread, one sent
 // mail and one reply, and skips the drafts that waited for review. With the company already there the spec fails
 // with `INFRA: leads needs a fresh make seed`. The send policy is opened for the whole day and restored at the end.
-const { shot } = guide("leads");
+const en = require("../../../src/i18n/locales/en.json");
 
-const CHANNEL = "default-europe";
+const { shot } = guide("leads");
+const ACCEPTED = en.leads.review.accepted.split("{")[0]; // "Accepted — ": the line a Send leaves above the next draft
+
+const { LEADS_CHANNEL: CHANNEL } = require("../../fixtures/dataset");
 const LEADS = `api/leads/v2/admin/${CHANNEL}/`;
 const COMMUNICATOR = `api/communicator/v2/admin/${CHANNEL}/`;
 const POLICY = `${COMMUNICATOR}policy/`;
@@ -140,7 +143,7 @@ async function importCompany(page) {
   await page.getByTestId("import-file").setInputFiles(writeCsv());
   await page.getByTestId("import-check").click();
   await page.getByTestId("import-upload").click();
-  await expect(page.getByTestId("import-status")).toHaveText("done", { timeout: READY_MS });
+  await expect(page.getByTestId("import-status")).toHaveText(en.leads.import.state.done, { timeout: READY_MS });
   await reveal(page, tid("import-report"));
   await shot(page, "01-import", { callouts: [{ target: tid("import-report"), label: "1" }] });
 }
@@ -175,7 +178,7 @@ const thread = (company) => `/crm/companies/${company.id}?tab=timeline`;
 
 async function sendAndShowThread(page, company, draft) {
   await page.getByTestId("review-send").click();
-  await page.getByTestId("review-scheduled").waitFor();
+  await page.getByTestId("review-confirmation").filter({ hasText: ACCEPTED }).waitFor(); // a Skip produces a line too
   const sent = await sendDue(page, draft);
   await goto(page, thread(company), { ready: SENT });
   await reveal(page, SENT);

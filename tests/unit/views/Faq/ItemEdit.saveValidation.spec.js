@@ -2,6 +2,7 @@
  * plan-33 review item — ItemEdit.vue saveItem(): the required answer is validated before the request
  * (a field error on an empty answer, no API call).
  */
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useFormErrors } from "@/composables/useFormErrors";
 
@@ -26,7 +27,7 @@ function state(form) {
   return {
     form,
     isEdit: false,
-    channel: "default-europe",
+    channel: SUITE_CHANNEL,
     formErrors: useFormErrors(),
     loader: { loaderStart: vi.fn(), loaderFinish: vi.fn() },
     notify: { spawnNotification: vi.fn() },

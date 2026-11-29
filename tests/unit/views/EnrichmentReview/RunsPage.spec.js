@@ -1,9 +1,10 @@
+import { PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
 const mockGetTasks = vi.fn();
 const mockGetTask = vi.fn();
-const mockGetProposals = vi.fn(() => Promise.resolve({ data: { results: [{ subject_ref: "ENT-1", subject_label: "Orion Sofa" }] } }));
+const mockGetProposals = vi.fn(() => Promise.resolve({ data: { results: [{ subject_ref: PRODUCT.first.sku, subject_label: PRODUCT.first.name }] } }));
 const mockNotify = vi.fn();
 const mockRetry = vi.fn();
 
@@ -223,15 +224,15 @@ describe("RunsPage", () => {
   });
 
   it("a one-product run reads by its product: the name one of its proposals tells", async () => {
-    const one = task({ id: 3, type: "pim.writer", scope_spec: { mode: "list", refs: ["ENT-1"] }, params: {} });
+    const one = task({ id: 3, type: "pim.writer", scope_spec: { mode: "list", refs: [PRODUCT.first.sku] }, params: {} });
     mockGetTasks.mockResolvedValueOnce({ data: { results: [one], count: 1 } });
     const wrapper = mountList();
     await flushPromises();
 
     expect(mockGetProposals).toHaveBeenCalledWith({ task: 3, status: "all", page_size: 1 });
-    expect(wrapper.vm.scopeOf(wrapper.vm.tasks[0])).toBe("Orion Sofa");
+    expect(wrapper.vm.scopeOf(wrapper.vm.tasks[0])).toBe(PRODUCT.first.name);
     wrapper.vm.openQueue(wrapper.vm.tasks[0]);
-    expect(wrapper.vm.queueLabel).toBe("Product texts · Orion Sofa");
+    expect(wrapper.vm.queueLabel).toBe(`Product texts · ${PRODUCT.first.name}`);
   });
 
   it("progress reads proposed and failed first; a count without words is left out, never shown by its key", async () => {

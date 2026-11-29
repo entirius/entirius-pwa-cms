@@ -1,3 +1,4 @@
+import { PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { defineComponent, h, ref } from "vue";
@@ -56,7 +57,7 @@ function mountResults({ proposals = [], tasks = [], running = false, usable = tr
   });
   return mount(ProductAiResults, {
     props: {
-      sku: "ENT-1", product: { sku: "ENT-1" }, usable,
+      sku: PRODUCT.first.sku, product: { sku: PRODUCT.first.sku }, usable,
       workers: [{ key: "pim.meta_description", label: "Write meta description" }],
       templates,
       allTemplates,
@@ -128,7 +129,7 @@ describe("ProductAiResults", () => {
     await w.find("[data-testid='ai-results']").trigger("click");
     expect(w.findComponent({ name: "AiTaskList" }).props("tasks")).toEqual(tasks);
     expect(w.findComponent({ name: "ProposalPanel" }).props()).toMatchObject({
-      proposal: proposal(1), task: tasks[0], product: { sku: "ENT-1" },
+      proposal: proposal(1), task: tasks[0], product: { sku: PRODUCT.first.sku },
     });
   });
 
@@ -311,7 +312,7 @@ describe("ProductAiResults", () => {
         refresh: vi.fn(), track: vi.fn(), syncTasks: vi.fn(),
       });
       const access = { available: true, can: (_area, wanted) => level === "write" || wanted === "read" };
-      const props = { sku: "ENT-1", product: { sku: "ENT-1" }, usable: true, workers: [{ key: "pim.writer" }], templates: TEMPLATES };
+      const props = { sku: PRODUCT.first.sku, product: { sku: PRODUCT.first.sku }, usable: true, workers: [{ key: "pim.writer" }], templates: TEMPLATES };
       return mount(ReadonlyArea, {
         props: { area: "enrichment.proposals" },
         slots: { default: () => h(ProductAiResults, props) },

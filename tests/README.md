@@ -39,8 +39,10 @@ tests/
 │   └── 07-pim-smoke.spec.js      # PIM panel smoke tests (6 tests)
 ├── build/                         # Build verification tests
 │   └── build-test.js             # Build output validation
+├── fixtures/
+│   └── dataset.js                # The test dataset (Słoik Chwil): channels, products, staff — the only place that names it
 ├── helpers/                       # Test utilities
-│   ├── auth.js                   # Login/logout helpers
+│   ├── auth.js                   # Login/logout helpers (login opens the suite's channel)
 │   └── error-collector.js        # Console/network error capture
 ├── chrome-mcp-setup.md           # Chrome MCP setup guide
 └── README.md                     # This file
@@ -110,12 +112,14 @@ Backend health checks:
 Create `.env.test` file (optional):
 
 ```bash
-VUE_APP_API_URL=http://localhost:8000
+VUE_APP_API_URL=http://localhost:8100
+VUE_APP_CHANNEL=sloik-eu
 VUE_APP_USERNAME=admin
-VUE_APP_PASSWORD=admin
+VUE_APP_PASSWORD=admin123
 ```
 
-Tests will use default credentials if not set. Never put the pair into `.env`: a production build (`npm run build`,
+Tests use these defaults if not set: the API and the superuser of the zeno stack seeded with Słoik Chwil, the channel
+`sloik-eu` (`tests/fixtures/dataset.js`; the live suites need that stack, see `docs/testing.md`). Never put the pair into `.env`: a production build (`npm run build`,
 so `npm test` too) fails when either is set, because every `VUE_APP_*` value is compiled into the bundle.
 
 ### Playwright Configuration
