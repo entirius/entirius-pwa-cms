@@ -3,10 +3,12 @@ import { mount, flushPromises } from "@vue/test-utils";
 
 // The channel dropdown lists the backend's channels (the checkout channel store), never two literal ids.
 const mockGetOrders = vi.fn();
-const store = { channels: [], currentChannelIdx: "", fetchChannels: vi.fn() };
+const store = { channels: [], activeChannelIdx: "", fetchChannels: vi.fn() };
+const access = { can: vi.fn(), ensureLoaded: vi.fn() };
 
 vi.mock("@/api/orders/api", () => ({ GET_Orders: (...a) => mockGetOrders(...a), GET_Order: vi.fn() }));
 vi.mock("@/stores/checkoutChannel", () => ({ useCheckoutChannelStore: () => store }));
+vi.mock("@/stores/access", () => ({ useAccessStore: () => access }));
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => ({ spawnNotification: vi.fn() }) }));
 
 import OrderList from "@/views/CheckoutOrders/OrderList.vue";
@@ -25,7 +27,9 @@ function mountList(query = {}) {
 describe("OrderList channel", () => {
   beforeEach(() => {
     mockGetOrders.mockReset().mockResolvedValue({ data: { results: [], count: 0 } });
-    Object.assign(store, { channels: SHOPS, currentChannelIdx: "shop-a" });
+    Object.assign(store, { channels: SHOPS, activeChannelIdx: "shop-a" });
+    store.fetchChannels.mockReset();
+    access.can.mockReset().mockReturnValue(true);
   });
 
   it("offers the backend's channels", async () => {
@@ -49,10 +53,19 @@ describe("OrderList channel", () => {
     expect(mockGetOrders).toHaveBeenCalledWith("shop-a", expect.anything());
   });
 
-  it("with no channel at all it does not call the orders API", async () => {
-    Object.assign(store, { channels: [], currentChannelIdx: "" });
+  it("fetches the channel list when discounts are readable", async () => {
     mountList();
     await flushPromises();
-    expect(mockGetOrders).not.toHaveBeenCalled();
+    expect(access.can).toHaveBeenCalledWith("checkout.discounts");
+    expect(store.fetchChannels).toHaveBeenCalled();
+  });
+
+  it("without the discounts area it does not request the channel list and still loads the orders", async () => {
+    access.can.mockReturnValue(false);
+    store.channels = [];
+    mountList();
+    await flushPromises();
+    expect(store.fetchChannels).not.toHaveBeenCalled();
+    expect(mockGetOrders).toHaveBeenCalledWith("shop-a", expect.anything());
   });
 });
