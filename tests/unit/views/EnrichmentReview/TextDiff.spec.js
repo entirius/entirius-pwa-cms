@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect } from "vitest";
 import { mount } from "@vue/test-utils";
 import TextDiff from "@/views/EnrichmentReview/TextDiff.vue";
@@ -54,10 +55,10 @@ describe("TextDiff", () => {
       before: "",
       after: "x".repeat(140),
       rules: { min: 120, max: 155, snippet: true },
-      snippet: { title: "Orion Sofa", url: "/orion-sofa" },
+      snippet: { title: PRODUCT.first.name, url: "/orion-sofa" },
     });
     expect(w.findComponent({ name: "LengthCounter" }).props("length")).toBe(140);
     const snippet = w.findComponent({ name: "SearchSnippet" });
-    expect(snippet.props()).toMatchObject({ title: "Orion Sofa", url: "/orion-sofa" });
+    expect(snippet.props()).toMatchObject({ title: PRODUCT.first.name, url: "/orion-sofa" });
   });
 });

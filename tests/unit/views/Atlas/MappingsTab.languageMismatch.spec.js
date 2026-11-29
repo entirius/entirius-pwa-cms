@@ -5,6 +5,7 @@
  * dropdown when the operator would silently push to a channel whose
  * `languages` doesn't include the supplier's default language.
  */
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -131,7 +132,7 @@ describe("MappingsTab — edit mode", () => {
     wrapper.vm.openEdit({
       idx: "eu",
       name: "EU profile",
-      target_channel_idxs: ["default-europe"],
+      target_channel_idxs: [SUITE_CHANNEL],
       import_language_id: 2,
       feature_set_idx: "default",
       is_active: true,

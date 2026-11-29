@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect } from "vitest";
 import {
   buildFields,
@@ -140,10 +141,10 @@ describe("buildTaskPayload", () => {
   it("one list-scoped task over the SKUs, channel in params when the schema has it", () => {
     const worker = { key: "pim.translate", params_schema: TRANSLATE };
     const params = { source_language: "en", target_languages: ["pl"], prompt: "Keep it short" };
-    expect(buildTaskPayload({ worker, params, channel: "default-europe", skus: ["A", "B"] })).toEqual({
+    expect(buildTaskPayload({ worker, params, channel: SUITE_CHANNEL, skus: ["A", "B"] })).toEqual({
       type: "pim.translate",
-      params: { source_language: "en", target_languages: ["pl"], prompt: "Keep it short", channel: "default-europe" },
-      scope_spec: { mode: "list", module: "pim", channel: "default-europe", refs: ["A", "B"] },
+      params: { source_language: "en", target_languages: ["pl"], prompt: "Keep it short", channel: SUITE_CHANNEL },
+      scope_spec: { mode: "list", module: "pim", channel: SUITE_CHANNEL, refs: ["A", "B"] },
     });
   });
 

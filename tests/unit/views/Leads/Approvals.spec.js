@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { flushPromises } from "@vue/test-utils";
 import { createPinia, setActivePinia } from "pinia";
@@ -8,7 +9,7 @@ const api = vi.hoisted(() => ({
   GET_ApprovalsLog: vi.fn(() => Promise.resolve({ data: { results: [] } })),
 }));
 vi.mock("@/api/communicator/api", () => api);
-vi.mock("@/api/pim/api", () => ({ GET_Channels: vi.fn(() => Promise.resolve({ data: { results: [{ idx: "default-europe", name: "Europe shop" }] } })) }));
+vi.mock("@/api/pim/api", () => ({ GET_Channels: vi.fn(() => Promise.resolve({ data: { results: [{ idx: SUITE_CHANNEL, name: "Europe shop" }] } })) }));
 const notify = vi.hoisted(() => ({ spawnNotification: vi.fn() }));
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => notify }));
 const push = vi.hoisted(() => vi.fn());
@@ -19,7 +20,7 @@ import { byTestid, mountOutbound } from "./outboundFrame";
 
 const row = (id, extra = {}) => ({
   id,
-  channel: "default-europe",
+  channel: SUITE_CHANNEL,
   thread_id: id,
   subject_ref: "leads.Company:1",
   subject_label: "Acme Ltd",
@@ -33,7 +34,7 @@ const row = (id, extra = {}) => ({
   blocker: null,
   ...extra,
 });
-const page = (results) => ({ data: { count: results.length, next: null, results, counts: { total: results.length, by_channel: { "default-europe": results.length }, by_mailbox: {} } } });
+const page = (results) => ({ data: { count: results.length, next: null, results, counts: { total: results.length, by_channel: { [SUITE_CHANNEL]: results.length }, by_mailbox: {} } } });
 const mountApprovals = async (options = {}) => {
   const wrapper = mountOutbound(Approvals, { area: "communicator.review", ...options });
   await flushPromises();
@@ -47,6 +48,8 @@ const select = async (wrapper, ids) => {
 // Plan 14: Approvals — drafts of every channel, bulk approve / reject, the problem of each row.
 describe("Leads → Approvals", () => {
   beforeEach(() => {
+    // The active Leads channel (a row of it opens Review, any other opens the drawer): the dataset's, not the store's built-in one.
+    window.localStorage.setItem("leads:lastSelectedChannel", SUITE_CHANNEL);
     setActivePinia(createPinia());
     vi.clearAllMocks();
     api.GET_Approvals.mockResolvedValue(page([row(1), row(2, { blocker: "the message requires a legal footer and has none" })]));
@@ -130,7 +133,7 @@ describe("Leads → Approvals", () => {
   describe("U14: a draft of a mailbox on hold", () => {
     const counts = (hold) => ({
       total: 3,
-      by_channel: { "default-europe": 3 },
+      by_channel: { [SUITE_CHANNEL]: 3 },
       by_mailbox: { 1: 2, 2: 1 },
       mailboxes: [
         { id: 1, address: "sales1@greenmail.test", user_name: "manager", hold },
@@ -246,7 +249,7 @@ describe("Leads → Approvals", () => {
   it("U13: the Mailbox filter shows each mailbox by address and owner; picking one narrows the list", async () => {
     const counts = {
       total: 3,
-      by_channel: { "default-europe": 3 },
+      by_channel: { [SUITE_CHANNEL]: 3 },
       by_mailbox: { 1: 2, 2: 1, none: 0 },
       mailboxes: [
         { id: 1, address: "sales1@greenmail.test", user_name: "manager", hold: null },

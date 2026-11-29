@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -24,7 +25,7 @@ import FormField from "@/boots/FormField/index.vue";
 async function mountList() {
   const wrapper = mount(PriceList, {
     global: {
-      provide: { pmChannelIdx: "default-europe", pmActiveChannel: { calculate_direction: "from_net_to_gross" } },
+      provide: { pmChannelIdx: SUITE_CHANNEL, pmActiveChannel: { calculate_direction: "from_net_to_gross" } },
       components: { BasicInput, FormField },
       stubs: { PmChannelSelect: true, BasicDatePicker: true, BasicInput: false, FormField: false, BasicTooltip: true },
     },

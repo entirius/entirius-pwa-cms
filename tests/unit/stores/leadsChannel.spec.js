@@ -20,6 +20,7 @@ describe("leadsChannel store", () => {
     else process.env.VUE_APP_CHANNEL = channel;
   });
 
+  // The store's built-in fallback, a literal of the app (src/stores/leadsChannel.js), not a dataset fact.
   it("defaults to the seeded channel", async () => {
     expect((await freshStore()).activeChannelIdx).toBe("default-europe");
   });

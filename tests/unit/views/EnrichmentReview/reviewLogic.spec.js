@@ -1,3 +1,4 @@
+import { PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import enrichmentConfig from "@/../__client/configs/__enrichment_config";
 import { focusSteps,
@@ -203,10 +204,10 @@ describe("select values", () => {
 
 describe("subjectName", () => {
   it("names a proposal by its name and code, or by whichever it has", () => {
-    expect(subjectName({ subject_label: "Orion lamp", subject_ref: "ENT-S001" })).toBe("Orion lamp · ENT-S001");
-    expect(subjectName({ subject_label: "", subject_ref: "ENT-S001" })).toBe("ENT-S001");
-    expect(subjectName({ subject_label: "ENT-S001", subject_ref: "ENT-S001" })).toBe("ENT-S001");
-    expect(subjectName({ subject_label: "Orion lamp", subject_ref: "" })).toBe("Orion lamp");
+    expect(subjectName({ subject_label: PRODUCT.first.name, subject_ref: PRODUCT.first.sku })).toBe(`${PRODUCT.first.name} · ${PRODUCT.first.sku}`);
+    expect(subjectName({ subject_label: "", subject_ref: PRODUCT.first.sku })).toBe(PRODUCT.first.sku);
+    expect(subjectName({ subject_label: PRODUCT.first.sku, subject_ref: PRODUCT.first.sku })).toBe(PRODUCT.first.sku);
+    expect(subjectName({ subject_label: PRODUCT.first.name, subject_ref: "" })).toBe(PRODUCT.first.name);
   });
 });
 

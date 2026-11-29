@@ -1,8 +1,9 @@
+import { PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
 const mockGetTask = vi.fn();
-const mockGetTargets = vi.fn(() => Promise.resolve({ data: { targets: ["ENT-1"] } }));
+const mockGetTargets = vi.fn(() => Promise.resolve({ data: { targets: [PRODUCT.first.sku] } }));
 vi.mock("@/api/enrichment/api", () => ({
   GET_Task: (...a) => mockGetTask(...a),
   GET_TaskTargets: (...a) => mockGetTargets(...a),
@@ -16,7 +17,7 @@ import { noteProductNames, resetProductNames } from "@/views/EnrichmentReview/ru
 const BasicButton = { emits: ["click"], template: "<button @click=\"$emit('click')\"><slot /></button>" };
 const failedUnit = {
   id: 31,
-  subject_refs: ["ENT-1", "ENT-2"],
+  subject_refs: [PRODUCT.first.sku, PRODUCT.second.sku],
   attempts: 3,
   error: { code: "LEASE_EXPIRED", message: "lease expired" },
   events: [
@@ -65,10 +66,10 @@ describe("TaskQueueDrawer — the run's batches", () => {
   });
 
   it("a failed batch names its products (by name once known, else SKU) and why it failed, never the code", async () => {
-    noteProductNames([{ subject_ref: "ENT-1", subject_label: "Orion Sofa" }]);
+    noteProductNames([{ subject_ref: PRODUCT.first.sku, subject_label: PRODUCT.first.name }]);
     const w = await openDrawer();
     const unit = w.get("[data-testid='queue-failed-31']");
-    expect(unit.text()).toContain("Orion Sofa, ENT-2");
+    expect(unit.text()).toContain(`${PRODUCT.first.name}, ${PRODUCT.second.sku}`);
     expect(unit.text()).toContain("The worker stopped answering before it finished");
     expect(unit.text()).not.toContain("LEASE_EXPIRED");
   });

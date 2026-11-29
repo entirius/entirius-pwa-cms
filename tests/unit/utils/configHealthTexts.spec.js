@@ -1,6 +1,7 @@
 // The configuration-health rows of django-agreements (storefront URL) and django-checkout (discount codes that clash
 // in a channel and currency, PayPal methods without a webhook ID) read in the UI language, never as the backend's
 // English title; the passing grid names each check.
+import { SUITE_CHANNEL } from "../../fixtures/dataset";
 import { describe, it, expect, afterEach } from "vitest";
 import { setLang } from "@/i18n";
 import { checkName, checkText } from "@/utils/configHealth";
@@ -10,14 +11,14 @@ const ROWS = [
   {
     code: "checkout.discount_codes",
     state: "unconfigured",
-    scope: "default-europe",
+    scope: SUITE_CHANNEL,
     title: "Discount codes shared by rules of one channel and currency",
   },
   {
     code: "django_checkout.W002",
     state: "unconfigured",
     scope: "",
-    title: "PayPal payment methods without 'webhook_id' in additional_data: [default-europe] paypal.",
+    title: `PayPal payment methods without 'webhook_id' in additional_data: [${SUITE_CHANNEL}] paypal.`,
   },
 ];
 
@@ -35,7 +36,7 @@ describe("configuration health — agreements and checkout checks", () => {
 
     it("the discount-code row names its channel", () => {
       setLang(lang);
-      expect(checkText(ROWS[1])).toContain("default-europe");
+      expect(checkText(ROWS[1])).toContain(SUITE_CHANNEL);
     });
   });
 

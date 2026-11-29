@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 import { setActivePinia, createPinia } from "pinia";
@@ -21,10 +22,10 @@ const SMTP = {
   module: "communicator",
   state: "unconfigured",
   severity: "high",
-  title: "SMTP not configured for channel default-europe",
+  title: `SMTP not configured for channel ${SUITE_CHANNEL}`,
   detail: "Add a complete entry.",
   fix_url: "https://docs.test/smtp",
-  scope: "default-europe",
+  scope: SUITE_CHANNEL,
 };
 const GREEN = [
   { code: "communicator.smtp", state: "configured" },
@@ -65,7 +66,7 @@ describe("configuration health", () => {
     await wrapper.get('[data-testid="config-health-button"]').trigger("click");
     const row = wrapper.get('[data-testid="config-health-row"]');
     expect(row.text()).toContain(
-      "Outgoing mail is not configured for channel default-europe"
+      `Outgoing mail is not configured for channel ${SUITE_CHANNEL}`
     );
     expect(
       row.get('[data-testid="config-health-fix"]').attributes()

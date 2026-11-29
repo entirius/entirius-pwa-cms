@@ -1,3 +1,4 @@
+import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -19,7 +20,7 @@ const findingsFor = (pk) => ({
           severity: "critical",
           language: "pl",
           inherited: true,
-          source_channel: "default-europe",
+          source_channel: SUITE_CHANNEL,
         },
       ],
     },
@@ -33,11 +34,11 @@ describe("QualityTab", () => {
     mockGetGaps.mockResolvedValueOnce(findingsFor(5));
 
     const wrapper = mount(QualityTab, {
-      props: { productPk: 5, channelIdx: "default-europe", evaluatedAt: "2026-06-07T10:00:00+00:00" },
+      props: { productPk: 5, channelIdx: SUITE_CHANNEL, evaluatedAt: "2026-06-07T10:00:00+00:00" },
     });
     await flushPromises();
 
-    expect(mockGetGaps).toHaveBeenCalledWith("default-europe", [5]);
+    expect(mockGetGaps).toHaveBeenCalledWith(SUITE_CHANNEL, [5]);
     expect(wrapper.findAll('[data-test="quality-finding"]').length).toBe(1);
   });
 

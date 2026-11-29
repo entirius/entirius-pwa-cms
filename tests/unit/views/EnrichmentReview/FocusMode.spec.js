@@ -1,3 +1,4 @@
+import { PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises, RouterLinkStub, enableAutoUnmount } from "@vue/test-utils";
 
@@ -72,8 +73,8 @@ beforeEach(() => {
 
 describe("FocusMode heading", () => {
   it("a product reads by its name and SKU", () => {
-    const w = build({ rows: [{ ...rows(1)[0], subject_ref: "ENT-S001", subject_label: "Orion lamp" }] });
-    expect(w.get("[data-testid='enrichment-focus-subject']").text()).toBe("Orion lamp · ENT-S001");
+    const w = build({ rows: [{ ...rows(1)[0], subject_ref: PRODUCT.first.sku, subject_label: PRODUCT.first.name }] });
+    expect(w.get("[data-testid='enrichment-focus-subject']").text()).toBe(`${PRODUCT.first.name} · ${PRODUCT.first.sku}`);
   });
 
   it("a Studio step reads by its run's topic and step, never its run id", async () => {

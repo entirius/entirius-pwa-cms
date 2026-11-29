@@ -1,3 +1,4 @@
+import { PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { flushPromises, mount } from "@vue/test-utils";
 import { defineComponent, ref } from "vue";
@@ -26,23 +27,23 @@ describe("useProductAi", () => {
 
   it("loads the pending proposals and recent tasks of the product", async () => {
     mockProposals.mockResolvedValue(page([{ id: 7 }]));
-    const ai = useProductAi(ref("ENT-1"));
+    const ai = useProductAi(ref(PRODUCT.first.sku));
     await flushPromises();
-    expect(mockProposals).toHaveBeenCalledWith({ subject_ref: "ENT-1", target_module: "pim", status: "pending", page_size: 50 });
-    expect(mockTasks).toHaveBeenCalledWith({ subject_ref: "ENT-1", target_module: "pim", page_size: 10 });
+    expect(mockProposals).toHaveBeenCalledWith({ subject_ref: PRODUCT.first.sku, target_module: "pim", status: "pending", page_size: 50 });
+    expect(mockTasks).toHaveBeenCalledWith({ subject_ref: PRODUCT.first.sku, target_module: "pim", page_size: 10 });
     expect(ai.proposals.value).toEqual([{ id: 7 }]);
     expect(ai.running.value).toBe(false);
   });
 
   it("does not poll while nothing runs", async () => {
-    useProductAi(ref("ENT-1"));
+    useProductAi(ref(PRODUCT.first.sku));
     await flushPromises();
     await vi.advanceTimersByTimeAsync(POLL_MS * 3);
     expect(mockTasks).toHaveBeenCalledTimes(1);
   });
 
   it("a tracked task is polled until it finishes, then the proposals reload and a toast says so", async () => {
-    const ai = useProductAi(ref("ENT-1"));
+    const ai = useProductAi(ref(PRODUCT.first.sku));
     await flushPromises();
     ai.track({ id: 5, status: "open", counts: {} });
     expect(ai.running.value).toBe(true);
@@ -62,7 +63,7 @@ describe("useProductAi", () => {
   });
 
   it("the finished toast says how many fields were skipped because the operator edited them", async () => {
-    const ai = useProductAi(ref("ENT-1"));
+    const ai = useProductAi(ref(PRODUCT.first.sku));
     await flushPromises();
     ai.track({ id: 5, status: "in_progress" });
     mockTasks.mockResolvedValueOnce(page([{ id: 5, status: "done", counts: { proposed: 6, kept_edited: 2 } }]));
@@ -74,7 +75,7 @@ describe("useProductAi", () => {
   });
 
   it("a failed task is toasted as an error, the run named in words, never by its number", async () => {
-    const ai = useProductAi(ref("ENT-1"), () => "Meta descriptions");
+    const ai = useProductAi(ref(PRODUCT.first.sku), () => "Meta descriptions");
     await flushPromises();
     ai.track({ id: 6, status: "in_progress" });
     mockTasks.mockResolvedValueOnce(page([{ id: 6, status: "failed", counts: { failed: 1 } }]));
@@ -83,7 +84,7 @@ describe("useProductAi", () => {
   });
 
   it("a failed poll keeps polling", async () => {
-    const ai = useProductAi(ref("ENT-1"));
+    const ai = useProductAi(ref(PRODUCT.first.sku));
     await flushPromises();
     ai.track({ id: 5, status: "open" });
     mockTasks.mockRejectedValueOnce(new Error("network"));
@@ -94,7 +95,7 @@ describe("useProductAi", () => {
 
   it("a product left while a poll is on its way polls and toasts no more", async () => {
     let ai;
-    const wrapper = mount(defineComponent({ setup: () => (ai = useProductAi(ref("ENT-1"))), render: () => null }));
+    const wrapper = mount(defineComponent({ setup: () => (ai = useProductAi(ref(PRODUCT.first.sku))), render: () => null }));
     await flushPromises();
     ai.track({ id: 5, status: "in_progress" });
     let answer;

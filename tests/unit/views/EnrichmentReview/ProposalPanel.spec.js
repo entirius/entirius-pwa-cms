@@ -1,3 +1,4 @@
+import { PRODUCT as DATASET_PRODUCT } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
 
@@ -32,11 +33,11 @@ const stubs = {
   BasicButton: { emits: ["click"], template: "<button @click=\"$emit('click')\"><slot /></button>" },
 };
 const meta = {
-  id: 7, status: "pending", subject_ref: "ENT-1", subject_label: "", source: "worker:pim.meta@v1",
+  id: 7, status: "pending", subject_ref: DATASET_PRODUCT.first.sku, subject_label: "", source: "worker:pim.meta@v1",
   target_kind: "attribute_value", target_locator: { channel: "c1", language: "pl", feature_idx: "meta_description" },
   proposed_value: { text: "Sofa" }, current_snapshot: { text: "" },
 };
-const PRODUCT = { name: "Orion", name_t9n: { pl: "Sofa Orion" }, url_key_t9n: { pl: "sofa-orion" } };
+const PRODUCT = { name: DATASET_PRODUCT.first.name, name_t9n: { pl: `${DATASET_PRODUCT.first.name} [pl]` }, url_key_t9n: { pl: DATASET_PRODUCT.first.urlKey } };
 
 describe("ProposalPanel", () => {
   beforeEach(() => mockGetProduct.mockReset());
@@ -52,7 +53,7 @@ describe("ProposalPanel", () => {
     expect(w.find("[data-testid='proposal-field']").text()).toBe("Meta description");
     expect(w.findComponent(DiffRenderer).props()).toMatchObject({
       rules: { min: 120, max: 155, snippet: true },
-      snippet: { title: "Sofa Orion", url: "/sofa-orion" },
+      snippet: { title: `${DATASET_PRODUCT.first.name} [pl]`, url: `/${DATASET_PRODUCT.first.urlKey}` },
     });
     expect(mockGetProduct).not.toHaveBeenCalled();
   });
@@ -61,8 +62,8 @@ describe("ProposalPanel", () => {
     mockGetProduct.mockResolvedValue({ data: PRODUCT });
     const w = mount(ProposalPanel, { props: { proposal: meta }, global: { stubs } });
     await flushPromises();
-    expect(mockGetProduct).toHaveBeenCalledWith("c1", "ENT-1");
-    expect(w.findComponent(DiffRenderer).props("snippet")).toEqual({ title: "Sofa Orion", url: "/sofa-orion" });
+    expect(mockGetProduct).toHaveBeenCalledWith("c1", DATASET_PRODUCT.first.sku);
+    expect(w.findComponent(DiffRenderer).props("snippet")).toEqual({ title: `${DATASET_PRODUCT.first.name} [pl]`, url: `/${DATASET_PRODUCT.first.urlKey}` });
   });
 
   it("a video is named by its kind; the details sit behind the ⓘ next to the cost", () => {
