@@ -55,10 +55,10 @@ describe("TextDiff", () => {
       before: "",
       after: "x".repeat(140),
       rules: { min: 120, max: 155, snippet: true },
-      snippet: { title: PRODUCT.first.name, url: "/orion-sofa" },
+      snippet: { title: PRODUCT.first.name, url: `/${PRODUCT.first.urlKey}` },
     });
     expect(w.findComponent({ name: "LengthCounter" }).props("length")).toBe(140);
     const snippet = w.findComponent({ name: "SearchSnippet" });
-    expect(snippet.props()).toMatchObject({ title: PRODUCT.first.name, url: "/orion-sofa" });
+    expect(snippet.props()).toMatchObject({ title: PRODUCT.first.name, url: `/${PRODUCT.first.urlKey}` });
   });
 });
