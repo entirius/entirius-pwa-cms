@@ -191,7 +191,7 @@ export default {
   methods: {
     async fetchFormTypes() {
       try {
-        const channelIdx = process.env.VUE_APP_CHANNEL || "england";
+        const channelIdx = process.env.VUE_APP_CHANNEL;
         const { data } = await GET_FormTypes(channelIdx);
         this.formTypes = data.results || [];
       } catch {
