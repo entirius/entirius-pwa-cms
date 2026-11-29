@@ -170,11 +170,7 @@ export default {
   },
   computed: {
     channel() {
-      return (
-        this.checkoutChannel.activeChannelIdx ||
-        process.env.VUE_APP_CHANNEL ||
-        "default-local"
-      );
+      return this.checkoutChannel.activeChannelIdx;
     },
     precisionOptions() {
       return this.meta.validity_precisions.map((t) =>

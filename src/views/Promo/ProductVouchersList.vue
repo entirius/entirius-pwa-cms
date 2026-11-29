@@ -332,11 +332,7 @@ export default {
   },
   computed: {
     channel() {
-      return (
-        this.checkoutChannel.activeChannelIdx ||
-        process.env.VUE_APP_CHANNEL ||
-        "default-local"
-      );
+      return this.checkoutChannel.activeChannelIdx;
     },
     currencyOptions() {
       return this.currencies.map((c) => ({ label: c, value: c }));

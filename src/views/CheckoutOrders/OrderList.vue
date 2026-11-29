@@ -78,6 +78,10 @@
 <script>
 import { GET_Orders } from "@/api/orders/api";
 import { useNotifyStore } from "@/stores/notify";
+import { useCheckoutChannelStore } from "@/stores/checkoutChannel";
+import { useAccessStore } from "@/stores/access";
+import { AREAS } from "@/configs/areas";
+import { resolveChannelIdx } from "@/utils/resolveChannel";
 import { notifyApiError } from "@/composables/useNotify";
 import { formatDate } from "@/utils/format";
 import { useSearchDebounce } from "@/composables/useSearchDebounce";
@@ -98,7 +102,9 @@ export default {
   setup() {
     const notify = useNotifyStore();
     const { debouncedFetch } = useSearchDebounce(400);
-    return { notify, debouncedFetch };
+    const checkoutChannel = useCheckoutChannelStore();
+    const access = useAccessStore();
+    return { notify, debouncedFetch, checkoutChannel, access };
   },
   data() {
     return {
@@ -108,8 +114,7 @@ export default {
       selectedStatus: "all",
       search: "",
       pageSize: 20,
-      activeChannel: process.env.VUE_APP_CHANNEL || "default-local",
-      channels: [],
+      activeChannel: "",
       columns: [
         {
           key: "pretty_id",
@@ -186,9 +191,12 @@ export default {
         },
       ];
     },
+    channels() {
+      return this.checkoutChannel.channels;
+    },
     channelOptions() {
       return this.channels.map((ch) => ({
-        label: ch.label || ch.idx,
+        label: ch.name || ch.idx,
         value: ch.idx,
       }));
     },
@@ -198,21 +206,24 @@ export default {
       this.fetchOrders();
     },
   },
-  mounted() {
+  async mounted() {
     if (this.$route.query.status)
       this.selectedStatus = this.$route.query.status;
-    if (this.$route.query.channel)
-      this.activeChannel = this.$route.query.channel;
-    this.fetchChannels();
+    this.resolveActiveChannel();
+    await this.access.ensureLoaded();
+    // The channel list is a discounts route: without that area it would answer 403 (and a toast on every mount).
+    if (this.access.can(AREAS.CHECKOUT_DISCOUNTS)) {
+      await this.checkoutChannel.fetchChannels();
+      this.resolveActiveChannel();
+    }
     this.fetchOrders();
   },
   methods: {
-    async fetchChannels() {
-      // TODO: replace with admin channels endpoint when available
-      this.channels = [
-        { idx: "default-local", label: "Default Local" },
-        { idx: "default-europe", label: "Default Europe" },
-      ];
+    resolveActiveChannel() {
+      this.activeChannel = resolveChannelIdx({
+        requested: this.$route.query.channel,
+        activeIdx: this.checkoutChannel.activeChannelIdx,
+      });
     },
     async fetchOrders() {
       this.loading = true;

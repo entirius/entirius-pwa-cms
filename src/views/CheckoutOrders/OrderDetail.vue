@@ -134,6 +134,8 @@
 import { GET_Order, POST_OrderMailResend } from "@/api/orders/api";
 import { isThrottled } from "@/api/createClient";
 import { useNotifyStore } from "@/stores/notify";
+import { useCheckoutChannelStore } from "@/stores/checkoutChannel";
+import { resolveChannelIdx } from "@/utils/resolveChannel";
 import { extractApiMessage } from "@/composables/useFormErrors";
 import { notifyApiError } from "@/composables/useNotify";
 import { formatDate } from "@/utils/format";
@@ -149,7 +151,8 @@ export default {
   components: { OrderMails },
   setup() {
     const notify = useNotifyStore();
-    return { notify };
+    const checkoutChannel = useCheckoutChannelStore();
+    return { notify, checkoutChannel };
   },
   data() {
     return {
@@ -165,7 +168,12 @@ export default {
     };
   },
   computed: {
-    channel() { return this.$route.query.channel || process.env.VUE_APP_CHANNEL || "default-local"; },
+    channel() {
+      return resolveChannelIdx({
+        requested: this.$route.query.channel,
+        activeIdx: this.checkoutChannel.activeChannelIdx,
+      });
+    },
     body() { return this.order.order_body || {}; },
     items() { return this.body.cart?.items || []; },
     billing() { return this.body.addresses?.billing_address || null; },

@@ -41,9 +41,8 @@ export const useCheckoutChannelStore = defineStore('checkoutChannel', () => {
     loading.value = true
     try {
       // The channels endpoint lists ALL checkout channels regardless of the URL
-      // channel; pass the active one (or env default) just to satisfy the route.
-      const urlChannel = activeChannelIdx.value || process.env.VUE_APP_CHANNEL || 'default-local'
-      const { data } = await GET_Channels(urlChannel)
+      // channel; pass the active one (VUE_APP_CHANNEL is required) just to satisfy the route.
+      const { data } = await GET_Channels(activeChannelIdx.value)
       channels.value = data.results || []
       fetched.value = true
       // Stale storage / env pointing at a channel that no longer exists — fall back

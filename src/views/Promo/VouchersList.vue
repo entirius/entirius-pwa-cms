@@ -145,11 +145,7 @@ export default {
   },
   computed: {
     channel() {
-      return (
-        this.checkoutChannel.activeChannelIdx ||
-        process.env.VUE_APP_CHANNEL ||
-        "default-local"
-      );
+      return this.checkoutChannel.activeChannelIdx;
     },
     statusOptions() {
       const opts = [{ key: "all", label: this.$t("promo.filter_all") }];
