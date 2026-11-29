@@ -5,9 +5,10 @@ const { ROWS, assertSeedRows } = require("./helpers");
 // actions. Writes nothing: the dialog is filled and closed without adding the item, nothing is saved or published.
 const { shot } = guide("navigation");
 
-const SEED_MENUS = ["Main Navigation", "Footer"];
-const HEADER = "/pages/layout-extender/header/c0000017-0001-4000-8000-000000000001";
-const FOOTER = "/pages/layout-extender/footer/c0000019-0001-4000-8000-000000000001";
+const { DEMO_NAVIGATION: SEED_MENUS, DEMO_CONTENT } = require("../../fixtures/dataset");
+
+const HEADER = `/pages/layout-extender/header/${DEMO_CONTENT.headerUid}`;
+const FOOTER = `/pages/layout-extender/footer/${DEMO_CONTENT.footerUid}`;
 const ITEM_LABEL = "Label"; // layout_extender.label
 const ITEM_URL = "URL"; // layout_extender.url
 const SAVE_DRAFT = 'role=button[name="Save draft"]'; // builder.save_draw
@@ -51,7 +52,8 @@ test("navigation", async ({ page }) => {
   });
 
   await test.step("Footer editor", async () => {
-    await goto(page, FOOTER, { ready: ".nav-empty" });
+    // The seeded footer has items; the shot is about the add button, which is there either way.
+    await goto(page, FOOTER, { ready: ADD_ITEM });
     await shot(page, "04-footer-editor", { callouts: [{ target: ADD_ITEM, label: "1" }] });
   });
 

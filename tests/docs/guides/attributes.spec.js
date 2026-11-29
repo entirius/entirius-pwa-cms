@@ -8,14 +8,10 @@ const { ROWS, assertSeedRows, toastGone, headerButton } = require("./helpers");
 const { shot } = guide("attributes");
 
 const CODE = "docs_finish";
-const SEED_SETS = ["Bundle", "Custom", "Default", "Furniture", "Premium Collection"];
-// The 27 attributes of the demo catalogue plus `mpn`, which the backend creates on its own.
-const SEED_CODES = (
-  "name description short_description url_key badge brand subname subname2 size_table og_image mpn extension " +
-  "meta_title meta_description rich_content canonical_url dimensions_depth dimensions_height dimensions_width " +
-  "series options customizable max_limit_bundle min_limit_bundle weight_kg is_handcrafted material_composition " +
-  "specifications"
-).split(" ");
+const { DEMO_FEATURE_SETS: SEED_SETS, DEMO_FEATURE_CODES: SEED_CODES } = require("../../fixtures/dataset");
+
+const SET = "Chwila"; // a seeded set with attribute groups
+const SET_IDX = "chwila";
 const ADD_GROUP = 'role=button[name="Add Attribute Group"]'; // pim.add_attribute_group
 const ATTRIBUTE_CODE = "Attribute Code"; // pim.feature_code
 const TYPE = "Type"; // pim.feature_type
@@ -27,7 +23,7 @@ const DEFAULT_LABEL = "Default Label"; // pim.default_label
 const SAVE = "Save"; // common.save
 const DELETE = "Delete"; // common.delete
 const OPTIONS = ".options-manager";
-const FURNITURE = `${ROWS}:has([role="gridcell"]:text-is("Furniture"))`;
+const SEED_SET_ROW = `${ROWS}:has([role="gridcell"]:text-is("${SET}"))`;
 const field = (label) => `.form-field:has(label:text-is("${label}"))`;
 
 async function searchAttributes(page, text) {
@@ -59,12 +55,12 @@ test("attributes", async ({ page }) => {
     await removeLeftover(page);
     await goto(page, "/pim/feature-sets", { ready: ROWS });
     await assertSeedRows(page, "the attribute set list", { column: 1, isSeed: (name) => SEED_SETS.includes(name) });
-    await shot(page, "01-attribute-sets", { callouts: [{ target: FURNITURE, label: "1" }] });
+    await shot(page, "01-attribute-sets", { callouts: [{ target: SEED_SET_ROW, label: "1" }] });
   });
 
   await test.step("One attribute set", async () => {
-    await page.click(FURNITURE);
-    await page.waitForURL("**/pim/feature-sets/furniture");
+    await page.click(SEED_SET_ROW);
+    await page.waitForURL(`**/pim/feature-sets/${SET_IDX}`);
     await page.locator(".feature-row").first().waitFor();
     // The groups start below the fold: the shot is the page scrolled down to them.
     await page.locator(ADD_GROUP).evaluate((button) => button.scrollIntoView({ block: "center" }));

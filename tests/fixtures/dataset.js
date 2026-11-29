@@ -40,6 +40,98 @@ const PRODUCT = {
 // A category a search for its English name finds flat (demo layer, sold in `sloik-eu`) and reveals in the tree.
 const CATEGORY_SEARCH = { term: 'Silence', idx: 'cisza' };
 
+// The demo shop (`sloik-pl`), the channel the zeno CMS is built for and the docs captures show: its SKU prefix and the
+// category tree as the CMS draws it (root, a main branch with children, one more branch with a child).
+const DEMO_CHANNEL = 'sloik-pl';
+const DEMO_SKU_PREFIX = 'SC-';
+// The feature set of the demo shop's simple products, as its option reads in the create form.
+const FEATURE_SET_LABEL = 'Chwila (chwila)';
+// The attribute sets (name column) and attribute codes the demo shop's lists show (`/pim/feature-sets`, `/pim/features`).
+const DEMO_FEATURE_SETS = ['Akcesorium', 'Chwila', 'Chwila konfigurowalna', 'Chwila na zamówienie', 'Domyślny', 'Zestaw'];
+const DEMO_FEATURE_CODES = (
+  'name description short_description url_key badge brand subname subname2 size_table extension meta_title ' +
+  'meta_description rich_content canonical_url og_image max_limit_bundle min_limit_bundle nastroj series rozmiar ' +
+  'temperatura-chwili waga-wspomnienia wysokosc-sloika kod-partii zapach notatka-zbieracza sklad zebrano ' +
+  'parametry-swiatla metryczka options pora-dnia kolor-swiatla czas-trwania z-dzwiekiem recznie-zebrana'
+).split(' ');
+// What the CMS lists for the content of the seed (the demo shop's own plus the BDD overlay's): the authors (name
+// column), the static pages (name column), the navigation documents (name column) and one blog post and one static
+// page with sections, by uid (uuid5 of the seed, the same on every seed).
+const DEMO_AUTHORS = [
+  'Zbieracz Kornel',
+  'Babcia Zosia',
+  'Zbieracz Tymon',
+  'Zbieraczka Lena',
+  'Zbieracz Ignacy',
+  'Zbieraczka Jagoda',
+  'Ewa Lewandowska',
+  'Tomasz Kwiatkowski',
+  'Maria Wisniewska',
+  'Jan Nowak',
+  'Anna Kowalska',
+];
+const DEMO_STATIC_PAGES = [
+  'Where courage comes from',
+  "Tea at Grandma Zosia's",
+  'How we collect the first snow',
+  'Terms and conditions',
+  'Delivery',
+  'Returns',
+];
+const DEMO_NAVIGATION = ['Main Navigation', 'Header', 'Footer'];
+const DEMO_CONTENT = {
+  blogPostUid: '2e0914b0-e3df-5eef-bd8e-a55c30d9a97d', // "The advent calendar behind the scenes"
+  staticPageUid: 'f7874719-75e1-5850-a343-f343a02d26f5', // "Where courage comes from"
+  headerUid: 'c0000017-0001-4000-8000-000000000001', // "Main Navigation" (the overlay's, channel sloik-bdd)
+  footerUid: 'c0000019-0001-4000-8000-000000000001',
+};
+// A simple, in stock product of the demo shop (role `cart_probe_sku`) and its FAQ group about delivery, for the
+// screens the docs and the visual captures open by address.
+const DEMO_PRODUCT_SKU = 'SC-CIS-002';
+const DEMO_PRODUCT_EAN = '9520028070751'; // its EAN: a lookup by it finds the product as an exact match
+const DEMO_FAQ_GROUP = 'dostawa';
+// The duplicate group of the atlas overlay the merge dialog opens: one EAN on two real products (merge suggested).
+const DUPLICATE_GROUP = { ean: '9522000000909', skus: ['FRW-SKL-2001', 'FRWSKL2001'] };
+// The Enricher picture checks of the BDD overlay (suite channel): the check and the whitening worker, their labels, the
+// template of the check, and the product whose main picture holds a pending derived picture.
+const SKU_PREFIX = 'BDD-';
+const PICTURE_CHECKS = {
+  check: 'bdd.packshot_check',
+  whiten: 'bdd.packshot_whiten',
+  workerLabel: 'Packshot check (BDD)',
+  template: 'Packshot check',
+  derivedSku: 'BDD-C005',
+};
+// The demo storefront (`sloik-pl`, :3100) speaks the primary language: a product by its url key, the checkout methods by
+// the names it shows, and its own texts (the package's `storefront_e2e.LABELS`, `pl`) for the guest checkout.
+const DEMO_SHOP = {
+  language: 'pl',
+  productName: 'Spokojny oddech', // DEMO_PRODUCT_SKU
+  productUrlKey: 'spokojny-oddech',
+  shippingMethod: 'Kurier Chwil',
+  paymentMethod: 'Przelew tradycyjny',
+  text: {
+    addToCart: 'Dodaj do koszyka',
+    outOfStock: 'Brak w magazynie',
+    toShipping: 'Przejdź do dostawy',
+    toPayment: 'Przejdź do płatności',
+    toReview: 'Przejdź do podsumowania',
+    placeOrder: 'Zamawiam z obowiązkiem zapłaty',
+    email: 'E-mail',
+    firstName: 'Imię',
+    lastName: 'Nazwisko',
+    street: 'Ulica i numer',
+    postcode: 'Kod pocztowy',
+    city: 'Miasto',
+    phone: 'Numer telefonu',
+  },
+};
+const DEMO_CATEGORIES = {
+  root: 'Słoik Chwil',
+  parent: { name: 'Nastroje', idx: 'nastroje' },
+  branch: 'Pory roku',
+};
+
 // FAQ rows of the overlay: a group on the suite channel.
 const FAQ = { group: 'bdd-shipping' };
 
@@ -67,6 +159,23 @@ module.exports = {
   LEADS_CHANNEL,
   PRODUCT,
   CATEGORY_SEARCH,
+  DEMO_CHANNEL,
+  DEMO_SKU_PREFIX,
+  DEMO_PRODUCT_SKU,
+  DEMO_PRODUCT_EAN,
+  DEMO_FAQ_GROUP,
+  DUPLICATE_GROUP,
+  SKU_PREFIX,
+  PICTURE_CHECKS,
+  DEMO_SHOP,
+  DEMO_CATEGORIES,
+  FEATURE_SET_LABEL,
+  DEMO_AUTHORS,
+  DEMO_STATIC_PAGES,
+  DEMO_NAVIGATION,
+  DEMO_CONTENT,
+  DEMO_FEATURE_SETS,
+  DEMO_FEATURE_CODES,
   FAQ,
   STAFF,
   CUSTOMER,

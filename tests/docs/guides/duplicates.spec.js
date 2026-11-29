@@ -6,14 +6,16 @@ const { test, expect, guide, goto } = require("../support/capture");
 // then fails with `INFRA: duplicates needs a fresh make seed`.
 const { shot } = guide("duplicates");
 
-const QUERY = "5900010000005"; // the EAN a seeded product and a seeded supplier offer share
-const EAN = "5902000000905";
+const { DEMO_PRODUCT_EAN, DUPLICATE_GROUP } = require("../../fixtures/dataset");
+
+const QUERY = DEMO_PRODUCT_EAN; // the EAN of a seeded product
+const EAN = DUPLICATE_GROUP.ean;
 const CANCEL = "Cancel"; // atlas.duplicates.merge_modal.cancel
 const SEARCH_INPUT = '[data-testid="dedup-search-input"] input';
 const EXACT = '[data-testid="atlas-find-group-exact"]';
 const SUGGESTION = `[data-testid="duplicates-suggestion-${EAN}"]`;
 const GROUP = `.duplicates-group:has(${SUGGESTION})`;
-const MERGE = '[data-testid="duplicates-merge-FRWSKL2001-to-FRW-SKL-2001"]';
+const MERGE = `[data-testid="duplicates-merge-${DUPLICATE_GROUP.skus[1]}-to-${DUPLICATE_GROUP.skus[0]}"]`;
 const DIALOG = '[role="dialog"]:visible';
 
 async function assertGroup(page) {

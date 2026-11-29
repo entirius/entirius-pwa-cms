@@ -4,18 +4,21 @@ const { ROWS } = require("./helpers");
 
 // Guide "Picture checks": the results of a ComfyUI picture check, its run, the product card opened on the checked
 // picture, a check started from the PIM grid and a derived picture in Review. Data: the test package's
-// `scripts/seed-comfy.py` (workers `demo.packshot_check` and `demo.packshot_whiten`, no ComfyUI). Writes nothing: the
+// the BDD overlay's picture-check workers (`bdd.packshot_check` and `bdd.packshot_whiten`, no ComfyUI): run it on a CMS built for the suite channel (`sloik-eu`). Writes nothing: the
 // run dialog is closed without starting, the add / replace choice is kept by the page only and the proposal is never
 // accepted. Without the demo the spec fails with `INFRA: picture-checks needs a fresh make seed`.
 const { shot } = guide("picture-checks");
 
-const CHECK = "demo.packshot_check";
-const WHITEN = "demo.packshot_whiten";
-const DERIVED_SKU = "ENT-C005";
-const TEMPLATE = "Packshot check"; // the seed's template label
-const WORKER_LABEL = "Packshot check (demo)"; // the seed's worker label
-const DEMO_SKU_PREFIX = "ENT-";
-const CHIP_ESCALATE = '[data-testid="checks-verdict-escalate"]';
+const { SKU_PREFIX, PICTURE_CHECKS } = require("../../fixtures/dataset");
+
+const CHECK = PICTURE_CHECKS.check;
+const WHITEN = PICTURE_CHECKS.whiten;
+const DERIVED_SKU = PICTURE_CHECKS.derivedSku;
+const TEMPLATE = PICTURE_CHECKS.template; // the seed's template label
+const WORKER_LABEL = PICTURE_CHECKS.workerLabel; // the seed's worker label
+// The overlay's checks end `set` (flagged) or `pass`, none `escalate`: the chip of the flagged verdict is the one shown.
+const VERDICT = "set";
+const CHIP_VERDICT = `[data-testid="checks-verdict-${VERDICT}"]`;
 const FILTERS = '[data-testid="checks-filters-row"]';
 const RESULTS = `[data-testid^="enrichment-task-results-"]`;
 const GALLERY = ".media-gallery";
@@ -35,16 +38,16 @@ test("picture-checks", async ({ page }) => {
     await assertDemo(page);
     await shot(page, "01-picture-checks", {
       callouts: [
-        { target: CHIP_ESCALATE, label: "1" },
+        { target: CHIP_VERDICT, label: "1" },
         { target: FILTERS, label: "2" },
       ],
     });
   });
 
-  await test.step("Escalations only", async () => {
-    await page.click(CHIP_ESCALATE);
+  await test.step("One verdict only", async () => {
+    await page.click(CHIP_VERDICT);
     await idle(page);
-    await expect(page).toHaveURL(/verdict=escalate/);
+    await expect(page).toHaveURL(new RegExp(`verdict=${VERDICT}`));
     await shot(page, "02-escalations");
   });
 
@@ -71,7 +74,7 @@ test("picture-checks", async ({ page }) => {
 
   await test.step("Run a check on every matching product", async () => {
     await goto(page, "/pim/products", { ready: ROWS });
-    await page.locator(".product-list__search input").fill(DEMO_SKU_PREFIX);
+    await page.locator(".product-list__search input").fill(SKU_PREFIX);
     await idle(page);
     await page.getByTestId("ai-run-matching").click();
     const dialog = page.locator(DIALOG);
