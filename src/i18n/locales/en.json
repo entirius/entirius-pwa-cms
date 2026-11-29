@@ -4149,6 +4149,13 @@
     "channel_active": "active",
     "hint_is_active": "When on, the rule is enabled and can apply at checkout. Off keeps it saved but inactive.",
     "hint_automatic": "Rule applies automatically at checkout, with no discount code needed.",
+    "hint_automatic_gift": "A gift is offered only through codes, so a gift rule cannot be automatic. Switch it off to save the rule.",
+    "hint_automatic_gift_turned_off": "Automatic application was switched off: a gift is offered only through codes.",
+    "not_offered": "Not offered",
+    "not_offerable": {
+      "gift_without_code": "Not offered to shoppers: a gift rule needs a code",
+      "automatic_gift": "Not offered to shoppers: a gift rule cannot be automatic"
+    },
     "hint_free_shipping": "Rule grants free shipping when its conditions are met.",
     "hint_free_order": "Rule makes the whole order free when its conditions are met.",
     "hint_is_omnibus": "Rule qualifies for Omnibus lowest-price recalculation (EU price-display rules).",
