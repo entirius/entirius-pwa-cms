@@ -84,7 +84,7 @@ const DEMO_STATIC_PAGES = [
 const DEMO_NAVIGATION = ['Main Navigation', 'Header', 'Footer'];
 const DEMO_CONTENT = {
   blogPostUid: '2e0914b0-e3df-5eef-bd8e-a55c30d9a97d', // "The advent calendar behind the scenes"
-  staticPageUid: 'f7874719-75e1-5850-a343-f343a02d26f5', // "Where courage comes from"
+  staticPageUid: 'aaed0bb7-4345-5c21-8825-98613ed364c1', // "Delivery": a short title, as the Figma frames assume
   headerUid: 'c0000017-0001-4000-8000-000000000001', // "Main Navigation" (the overlay's, channel sloik-bdd)
   footerUid: 'c0000019-0001-4000-8000-000000000001',
 };
