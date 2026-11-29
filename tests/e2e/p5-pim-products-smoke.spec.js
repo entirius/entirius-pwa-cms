@@ -100,7 +100,7 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
       await openPage(page, `/pim/products/${PRODUCT.unpriced.sku}`);
       await expectHeader(page);
       await page.getByRole('tab', { name: either((t) => t.pm.tab_pricing) }).click();
-      await expect(page.getByText(either((t) => t.pm.no_price_for_product))).toBeVisible();
+      await expect(page.locator('.empty-state__title').filter({ hasText: either((t) => t.pm.no_price_for_product) })).toBeVisible();
       collector.assertNoErrors(expect, 'Pim product without a price');
     });
 
