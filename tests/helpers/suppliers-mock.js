@@ -12,6 +12,8 @@
  * can assert exact API calls were made.
  */
 
+const { SUITE_CHANNEL } = require('../fixtures/dataset');
+
 const ADMIN = '/api/atlas/v2/admin';
 
 function clone(value) {
@@ -129,7 +131,7 @@ function defaultSeed() {
           id: 11,
           idx: 'default',
           name: 'Default profile',
-          target_channel_idxs: ['default-europe'],
+          target_channel_idxs: [SUITE_CHANNEL],
           import_language_id: 2,
           feature_set_idx: 'standard',
           is_active: true,
@@ -210,7 +212,7 @@ function defaultSeed() {
         url: '',
         image_urls: [],
         last_synced_at: '2026-05-01T08:00:00Z',
-        pushed_to_channel_idxs: ['default-europe'],
+        pushed_to_channel_idxs: [SUITE_CHANNEL],
       },
     ],
     productLinks: [
@@ -933,7 +935,7 @@ async function fakeLogin(context, token = 'test-jwt-token') {
     { name: 'user', value: encodeURIComponent(userPayload) },
   ];
   await context.addCookies(
-    cookies.map((c) => ({ ...c, url: 'http://localhost:8080' }))
+    cookies.map((c) => ({ ...c, url: process.env.CMS_BASE_URL || 'http://localhost:8080' }))
   );
 }
 
