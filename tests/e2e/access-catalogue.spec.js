@@ -12,7 +12,7 @@ const snapshot = require('../fixtures/access-catalogue.json');
  * scope fails here instead of shipping unlabeled. Read-only.
  */
 
-const API = process.env.VUE_APP_API_URL || 'http://localhost:8100';
+const { API_URL: API } = require('../fixtures/dataset');
 const CATALOGUE = `${API}/api/access/v2/admin/catalogue/`;
 
 async function bearer(page) {

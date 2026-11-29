@@ -30,8 +30,7 @@ const pl = require('../../src/i18n/locales/pl.json');
 // default string match — a tab name carries its count).
 const inEither = (pick) => new RegExp(`${escapeRegExp(pick(en))}|${escapeRegExp(pick(pl))}`, 'i');
 
-const API_BASE = process.env.VUE_APP_API_URL || 'http://localhost:8000';
-const CHANNEL = process.env.VUE_APP_CHANNEL || 'default-europe';
+const { API_URL: API_BASE, CHANNEL, ADMIN } = require('../fixtures/dataset');
 let PRODUCT_SKU;
 let LINKED_SKU;
 let OTHER_SKUS;
@@ -40,8 +39,8 @@ test.describe.configure({ mode: 'serial' });
 
 async function getJwt() {
   const ctx = await request.newContext();
-  const user = process.env.VUE_APP_USERNAME || 'admin';
-  const pass = process.env.VUE_APP_PASSWORD || 'admin';
+  const user = ADMIN.username;
+  const pass = ADMIN.password;
   const res = await ctx.post(`${API_BASE}/api/token/`, {
     data: { username: user, password: pass },
   });

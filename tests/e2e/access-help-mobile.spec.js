@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { login } = require('../helpers/auth');
+const { STAFF } = require('../fixtures/dataset');
 const en = require('../../src/i18n/locales/en.json');
 const pl = require('../../src/i18n/locales/pl.json');
 const { either: escapedEither } = require('./helpers/text');
@@ -10,10 +11,7 @@ const { either: escapedEither } = require('./helpers/text');
  * not scroll sideways. Read-only.
  */
 
-const ACCESS_ADMIN = [
-  process.env.ACCESS_ADMIN_USERNAME || 'accessadmin',
-  process.env.ACCESS_ADMIN_PASSWORD || 'accessadmin123',
-];
+const ACCESS_ADMIN = STAFF.accessadmin;
 
 const PAGES = [
   { path: '/access/staff', key: 'staff' },

@@ -19,13 +19,12 @@ const FEATURE_SET = new RegExp(`^(${escapeRegExp(en.pim.feature_set)}|${escapeRe
  *  C. mocked response shapes (v2 envelope, DRF envelope, raw DRF, {detail}, 500, abort)
  *
  * Run: `npx playwright test tests/e2e/16-error-feedback.spec.js`
- * Needs the docker dev backend on :8000 (seeded) and CMS on :8080.
+ * Needs the zeno stack (seeded with Słoik Chwil, API on :8100) and a CMS built for it (CMS_BASE_URL).
  */
 
-const API_URL = process.env.VUE_APP_API_URL || 'http://localhost:8000';
-const CHANNEL = process.env.VUE_APP_CHANNEL || 'default-europe';
-const USER = process.env.VUE_APP_USERNAME || 'admin';
-const PASS = process.env.VUE_APP_PASSWORD || 'admin';
+const { API_URL, CHANNEL, ADMIN } = require('../fixtures/dataset');
+const USER = ADMIN.username;
+const PASS = ADMIN.password;
 
 const GENERIC_MSGS = ['Something went wrong', 'Save failed', 'Coś poszło nie tak'];
 

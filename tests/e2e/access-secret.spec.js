@@ -16,7 +16,7 @@ const { createErrorCollector } = require('../helpers/error-collector');
  * One of the two access specs that write (with access-staff-create).
  */
 
-const API = process.env.VUE_APP_API_URL || 'http://localhost:8100';
+const { API_URL: API } = require('../fixtures/dataset');
 const ADMIN = `${API}/api/access/v2/admin`;
 // A server-to-server scope with the least reach (review moderation); like every token it gets no expiry by default (D31).
 const SECRET_SCOPE = 'reviews.moderate';

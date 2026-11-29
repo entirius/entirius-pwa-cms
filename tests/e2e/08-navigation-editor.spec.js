@@ -26,8 +26,7 @@ const closeDialog = (page) =>
   dialog(page).getByRole("button", { name: either((t) => t.common.close) }).click();
 const saveDraft = (page) => page.getByRole("button", { name: LE("save_draft") }).click();
 
-const API_BASE = process.env.VUE_APP_API_URL || "http://localhost:8000";
-const CHANNEL = process.env.VUE_APP_CHANNEL || "default-local";
+const { API_URL: API_BASE, CHANNEL, ADMIN } = require("../fixtures/dataset");
 
 // ---------------------------------------------------------------------------
 // API helpers for test setup / teardown (bypasses CMS JS client)
@@ -40,8 +39,8 @@ async function apiLogin() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: process.env.VUE_APP_USERNAME || "admin",
-        password: process.env.VUE_APP_PASSWORD || "admin",
+        email: ADMIN.username,
+        password: ADMIN.password,
       }),
     }
   );
@@ -72,7 +71,7 @@ async function apiDelete(token, path) {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!resp.ok && resp.status !== 404) {
-    throw new Error(`DELETE ${path} failed: ${resp.status}`);
+    throw new Error(`DELETE ${path} failed: ${resp.status} ${await resp.text().catch(() => "")}`);
   }
 }
 
@@ -88,12 +87,21 @@ async function createTestDoc(token, name, content = { items: [] }) {
   return uid;
 }
 
-/** Delete a layout-extender document via API, ignore 404. */
+/**
+ * Delete a layout-extender document via API, ignore 404. A DELETE sent right after the editor saved the document
+ * with a channel answers 500 "Unhandled exception" (PRODUCT DEFECT, reported with this suite; the same call a few
+ * seconds later answers 204), so the clean-up retries; the assertions of the tests never depend on it.
+ */
 async function deleteTestDoc(token, uid) {
-  await apiDelete(
-    token,
-    `/api-admin/contentdb/v1/layout-extender/header/${uid}/`
-  );
+  const path = `/api-admin/contentdb/v1/layout-extender/header/${uid}/`;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await apiDelete(token, path);
+    } catch (err) {
+      if (attempt === 5) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -159,17 +167,12 @@ test.describe("Navigation Editor", () => {
 
       const totalBefore = await page.locator(".data-table__row").count();
 
+      // BasicSelect: the class sits on its combobox button, which opens a listbox of the channels.
       await dropdown.click();
-      await page.waitForTimeout(300);
-
-      // Try to click first dropdown item (boot component renders list items)
-      const item = dropdown.locator("[class*='dropdown'] [class*='item']").first();
-      if (await item.isVisible({ timeout: 2000 }).catch(() => false)) {
-        await item.click();
-        await page.waitForTimeout(500);
-        const totalAfter = await page.locator(".data-table__row").count();
-        expect(totalAfter).toBeLessThanOrEqual(totalBefore);
-      }
+      await page.getByRole("option").first().click();
+      await page.waitForTimeout(500);
+      const totalAfter = await page.locator(".data-table__row").count();
+      expect(totalAfter).toBeLessThanOrEqual(totalBefore);
     });
 
     test("clicking row navigates to editor", async ({ page }) => {
@@ -710,20 +713,10 @@ test.describe("Navigation Editor", () => {
         }
 
         // Open dropdown and click first item
-        await dropdown.click();
+        // ChannelMultiSelect: the trigger opens a listbox of the channels (checkbox options).
+        await dropdown.getByRole("button").click();
+        await page.getByRole("option").first().click();
         await page.waitForTimeout(500);
-
-        // Boot Dropdown renders items — try common patterns
-        const item = dropdown
-          .locator("[class*='item']")
-          .first();
-        if (await item.isVisible({ timeout: 2000 }).catch(() => false)) {
-          await item.click();
-          await page.waitForTimeout(500);
-        } else {
-          console.log("Could not select channel item — skipping");
-          return;
-        }
 
         // Set up request intercept BEFORE clicking save
         const putPromise = page.waitForRequest(

@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { login } = require('../helpers/auth');
+const { PRODUCT } = require('../fixtures/dataset');
 const { createErrorCollector } = require('../helpers/error-collector');
 const en = require('../../src/i18n/locales/en.json');
 const pl = require('../../src/i18n/locales/pl.json');
@@ -66,13 +67,9 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
 
     test('product detail: more menu, every tab, no toolbar strip for the channel', async ({ page }) => {
       const collector = createErrorCollector(page, { ignoreNetwork: NO_STOCK });
-      await openPage(page, '/pim/products');
-      const rows = page.locator('.page-layout .data-table__row');
-      await expect(rows.first().or(page.locator('.empty-state').first())).toBeVisible({ timeout: 10000 });
-      test.skip(!(await rows.count()), 'no products in the stack');
-      await rows.first().click();
-      await page.waitForURL(/\/pim\/products\/.+/);
-      await page.waitForLoadState('networkidle');
+      // A named product of the dataset, not the first row: the list's first rows are the atlas market's products,
+      // which have no price row, and their price tab asks pricemanager for a SKU it answers 404 for.
+      await openPage(page, `/pim/products/${PRODUCT.cart.sku}`);
 
       await expectHeader(page);
       await expect(page.getByRole('button', { name: either((t) => t.common.save) })).toBeVisible();

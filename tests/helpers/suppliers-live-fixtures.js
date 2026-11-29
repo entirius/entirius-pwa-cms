@@ -2,7 +2,7 @@
  * Live-backend fixtures helper for suppliers E2E tests.
  *
  * Inverse of suppliers-mock.js: NO route interception. Tests hit the real
- * Django backend at process.env.VOLKANOS_API_BASE (default http://localhost:8000)
+ * Django backend at process.env.VOLKANOS_API_BASE (default: the stack's API, fixtures/dataset.js)
  * via the CMS's own fetch layer. Pre-condition: docker is up + seed-fresh ran.
  *
  * Helpers:
@@ -11,7 +11,9 @@
  *   - getJwt: acquires JWT token via /api/token/ (used for direct HTTP probes).
  */
 
-const API_BASE = process.env.VOLKANOS_API_BASE || 'http://localhost:8000';
+const { API_URL } = require('../fixtures/dataset');
+
+const API_BASE = process.env.VOLKANOS_API_BASE || API_URL;
 
 /**
  * Acquire JWT token from real backend. Used for direct API probes that bypass

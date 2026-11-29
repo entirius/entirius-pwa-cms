@@ -1,6 +1,7 @@
 const { test, expect } = require("@playwright/test");
 const { login } = require("../helpers/auth");
 const { createErrorCollector } = require("../helpers/error-collector");
+const { PRODUCT } = require("../fixtures/dataset");
 
 /**
  * etap-06 — PIM Panel Bridge (badge in list view, Supplier tab in detail).
@@ -47,8 +48,8 @@ test.describe("etap-06 PIM bridge — smoke", () => {
     await login(page);
     const collector = createErrorCollector(page);
 
-    // Pick any seeded SKU. ENT-S001 is the standard test catalog entry.
-    await page.goto("/pim/products/ENT-S001#supplier");
+    // Pick any seeded SKU: the overlay's simple product, which has no supplier linked.
+    await page.goto(`/pim/products/${PRODUCT.first.sku}#supplier`);
     await page.waitForLoadState("networkidle");
 
     // Page should not throw — basic detail layout renders even if Supplier tab
