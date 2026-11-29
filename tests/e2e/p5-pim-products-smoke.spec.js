@@ -18,6 +18,10 @@ const VIEWPORTS = {
 // A product without a stock record answers 404 in the Stock tab (the tab shows its empty state).
 const NO_STOCK = ({ status, url }) => status === 404 && url.includes('/stock-by-sku/');
 
+// A product without a price row answers 404 from pricemanager; the price page handles it on purpose (empty state).
+const NO_PRICE = ({ status, url }) => status === 404 && url.includes('/api/pricemanager/');
+const ignored = (entry) => NO_STOCK(entry) || NO_PRICE(entry);
+
 // The admin profile picks the UI language; accept either locale's text.
 const { either: escapedEither } = require('./helpers/text');
 const either = (pick) => escapedEither(pick(en), pick(pl));
@@ -66,9 +70,7 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
     });
 
     test('product detail: more menu, every tab, no toolbar strip for the channel', async ({ page }) => {
-      const collector = createErrorCollector(page, { ignoreNetwork: NO_STOCK });
-      // A named product of the dataset, not the first row: the list's first rows are the atlas market's products,
-      // which have no price row, and their price tab asks pricemanager for a SKU it answers 404 for.
+      const collector = createErrorCollector(page, { ignoreNetwork: ignored });
       await openPage(page, `/pim/products/${PRODUCT.cart.sku}`);
 
       await expectHeader(page);
@@ -90,6 +92,16 @@ for (const [name, viewport] of Object.entries(VIEWPORTS)) {
       }
 
       collector.assertNoErrors(expect, 'Pim product detail');
+    });
+
+    test('product detail: a product without a price shows the empty price state', async ({ page }) => {
+      const collector = createErrorCollector(page, { ignoreNetwork: ignored });
+      // The atlas market's products have no price row.
+      await openPage(page, `/pim/products/${PRODUCT.unpriced.sku}`);
+      await expectHeader(page);
+      await page.getByRole('tab', { name: either((t) => t.pm.tab_pricing) }).click();
+      await expect(page.getByText(either((t) => t.pm.no_price_for_product))).toBeVisible();
+      collector.assertNoErrors(expect, 'Pim product without a price');
     });
 
     test('create form: the detail pattern with Save in the header', async ({ page }) => {

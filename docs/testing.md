@@ -185,6 +185,12 @@ runs the same harness in English (`lang.spec.js`, `@lang`, proves the mode that 
 | Catalogue | `catalogue.spec.js` (`@catalogue`) | Does `/ui` show every section anchor and every `cat-*` cell with a box, without a console error? Both viewports and themes, no screenshot | gate (tier-1 plan gates run it) |
 | Components | `catalogue.spec.js` (`@components`) | Did any catalogue cell change? One screenshot per cell and interaction state, both viewports and themes | gate once the P3 close (plan 20) approved the baselines; tier-1 gates never run it |
 
+**Pixel baselines are red.** The Słoik Chwil change touched ten routes of `capture-spec.json` (the content editor twice, the
+navigation editor, product, category, FAQ group, price, pricing channel, company list and deal list), and the data on every
+list differs from the old seed, so the committed `__screenshots__` no longer match: `npm run visual:screens` (268 tests)
+fails until someone re-records them with `npm run visual:approve` (and `npm run visual:approve:components` if the cell
+baselines moved) on a fresh Słoik seed with no BDD run since. The other layers do not use baselines.
+
 ```bash
 npm run visual              # all layers
 npm run visual:parity       # layer 1

@@ -11,7 +11,7 @@
  *   - getJwt: acquires JWT token via /api/token/ (used for direct HTTP probes).
  */
 
-const { API_URL } = require('../fixtures/dataset');
+const { API_URL, ADMIN } = require('../fixtures/dataset');
 
 const API_BASE = process.env.VOLKANOS_API_BASE || API_URL;
 
@@ -19,7 +19,7 @@ const API_BASE = process.env.VOLKANOS_API_BASE || API_URL;
  * Acquire JWT token from real backend. Used for direct API probes that bypass
  * the CMS UI (e.g. waiting for a SP status to flip after async push).
  */
-async function getJwt(username = 'admin', password = 'admin123') {
+async function getJwt(username = ADMIN.username, password = ADMIN.password) {
   const resp = await fetch(`${API_BASE}/api/token/`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

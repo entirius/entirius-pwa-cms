@@ -88,19 +88,27 @@ async function createTestDoc(token, name, content = { items: [] }) {
 }
 
 /**
- * Delete a layout-extender document via API, ignore 404. A DELETE sent right after the editor saved the document
- * with a channel answers 500 "Unhandled exception" (PRODUCT DEFECT, reported with this suite; the same call a few
- * seconds later answers 204), so the clean-up retries; the assertions of the tests never depend on it.
+ * Delete a layout-extender document via API, ignore 404. KNOWN PRODUCT DEFECT (contentdb): `DELETE
+ * …/layout-extender/header/<uid>/` answers 500 "Unhandled exception" right after the editor saved the document with a
+ * channel, and 204 a few seconds later. The clean-up retries so no document is left behind, and the test is annotated
+ * and fails softly when the first DELETE answered 500, so the defect stays visible until the service is fixed.
  */
 async function deleteTestDoc(token, uid) {
   const path = `/api-admin/contentdb/v1/layout-extender/header/${uid}/`;
+  let firstError = null;
   for (let attempt = 1; ; attempt++) {
     try {
-      return await apiDelete(token, path);
+      await apiDelete(token, path);
+      break;
     } catch (err) {
+      firstError ??= err;
       if (attempt === 5) throw err;
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
+  }
+  if (firstError) {
+    test.info().annotations.push({ type: 'known-defect', description: `contentdb DELETE right after a save: ${firstError.message}` });
+    expect.soft(firstError.message, 'DELETE right after a save with a channel must not answer 500 (contentdb defect)').toBeUndefined();
   }
 }
 
@@ -160,10 +168,7 @@ test.describe("Navigation Editor", () => {
       ).toBeVisible({ timeout: 10000 });
 
       const dropdown = page.locator(".le-list__channel-dropdown");
-      if (!(await dropdown.isVisible().catch(() => false))) {
-        console.log("No channel filter available — skipping");
-        return;
-      }
+      await expect(dropdown).toBeVisible();
 
       const totalBefore = await page.locator(".data-table__row").count();
 
@@ -703,14 +708,7 @@ test.describe("Navigation Editor", () => {
 
         // Try to select a channel via the dropdown
         const dropdown = page.locator(".nav-editor__channel-dropdown");
-        const hasDropdown = await dropdown
-          .isVisible({ timeout: 3000 })
-          .catch(() => false);
-
-        if (!hasDropdown) {
-          console.log("No channel dropdown — skipping channel bug test");
-          return;
-        }
+        await expect(dropdown).toBeVisible();
 
         // Open dropdown and click first item
         // ChannelMultiSelect: the trigger opens a listbox of the channels (checkbox options).

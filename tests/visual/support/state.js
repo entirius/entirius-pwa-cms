@@ -2,7 +2,7 @@ const path = require("path");
 const base = require("@playwright/test");
 const { freeze: FREEZE, screens } = require("./capture-spec");
 const { loopbackUrl } = require("../../helpers/loopback");
-const { DEMO_CHANNEL } = require("../../fixtures/dataset");
+const { ADMIN, DEMO_CHANNEL } = require("../../fixtures/dataset");
 
 // Deterministic state recipe (roadmap r04 tech-notes §2). The zeno stack is shared: this module never clicks
 // the theme toggle or the language switch, and every write the page tries is answered by a stub.
@@ -106,8 +106,8 @@ async function stubWrites(context) {
 // The `user` cookie lands only after profile + permissions resolve; without it the desktop sidebar renders empty.
 async function submitLogin(page) {
   await page.goto("/");
-  await page.fill('input[type="text"]', process.env.CMS_USER || "admin");
-  await page.fill('input[type="password"]', process.env.CMS_PASSWORD || "admin123");
+  await page.fill('input[type="text"]', process.env.CMS_USER || ADMIN.username);
+  await page.fill('input[type="password"]', process.env.CMS_PASSWORD || ADMIN.password);
   await page.click(LOGIN_BUTTON);
   await page.waitForFunction(() => document.cookie.includes("user="), null, { timeout: 30000 });
   await idle(page);

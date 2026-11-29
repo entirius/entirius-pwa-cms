@@ -1,8 +1,10 @@
 /**
  * The one place the suites name the test dataset: Słoik Chwil, the jar shop of the platform's test harness
  * (zeno `entirius-test-package-1`: `package/demo/dataset.toml`, `package/test-overlay/dataset.toml`).
- * Live specs, helpers, the mocks of the mocked suites and the unit specs import from here; a spec holds no channel
- * idx, SKU, product name, FAQ group or customer of its own.
+ * Live specs, helpers, the docs and visual captures and the mocked suites' stubs import from here; they hold no channel
+ * idx, SKU, product name, FAQ group, API address or login of their own. The unit specs take their channel and the SKUs
+ * and names of products they name from here; the generic words of their mocks ("sofa", "chair", `CHAIR-001`) are not
+ * dataset facts and stay.
  *
  * The values are the package's dataset roles. The ones a run may point elsewhere keep their environment variable
  * (`VUE_APP_API_URL`, `VUE_APP_CHANNEL`, `VUE_APP_LEADS_CHANNEL`, `VUE_APP_USERNAME` / `_PASSWORD`, `ACCESS_*`); the
@@ -23,7 +25,7 @@ const SUITE_CHANNEL = 'sloik-eu';
 // has its own build variable. A spec that writes (companies, deals, drafts) belongs on the suite's channel, never on
 // the demo CRM of `sloik-firmy`, which people look at.
 const CHANNEL = env.VUE_APP_CHANNEL || SUITE_CHANNEL;
-const LEADS_CHANNEL = env.VUE_APP_LEADS_CHANNEL || SUITE_CHANNEL;
+const LEADS_CHANNEL = env.VUE_APP_LEADS_CHANNEL || env.VUE_APP_CHANNEL || SUITE_CHANNEL;
 
 // Products of the BDD overlay (sold in `sloik-eu` and `sloik-bdd`) a spec or a mock needs by name: the first four
 // simple products (`BDD-S001`..`S004`; the third carries a special price, the fourth is out of stock) and the cart and
@@ -35,6 +37,7 @@ const PRODUCT = {
   fourth: { sku: 'BDD-S004', name: 'Testjar Dune' },
   cart: { sku: 'BDD-C001', name: 'Testjar Grove' },
   order: { sku: 'BDD-C002', name: 'Testjar Harbor' },
+  unpriced: { sku: 'ANV-BLN-5090', name: 'Anvora Blender Edition' }, // an atlas market product: no price row
 };
 
 // A category a search for its English name finds flat (demo layer, sold in `sloik-eu`) and reveals in the tree.
@@ -149,7 +152,7 @@ const STAFF = {
 
 // The demo storefront customer (package README § seed steps): a non-staff account with a Customer row, who logs in on
 // every channel; the CMS shows it the no-access wall.
-const CUSTOMER = [env.ACCESS_CUSTOMER_USERNAME || 'demo@example.com', env.ACCESS_CUSTOMER_PASSWORD || 'Demo1234!!'];
+const CUSTOMER = [env.ACCESS_CUSTOMER_USERNAME ?? 'demo@example.com', env.ACCESS_CUSTOMER_PASSWORD ?? 'Demo1234!!'];
 
 module.exports = {
   API_URL,

@@ -44,11 +44,11 @@ test("picture-checks", async ({ page }) => {
     });
   });
 
-  await test.step("One verdict only", async () => {
+  await test.step("Flagged only", async () => {
     await page.click(CHIP_VERDICT);
     await idle(page);
     await expect(page).toHaveURL(new RegExp(`verdict=${VERDICT}`));
-    await shot(page, "02-escalations");
+    await shot(page, "02-flagged");
   });
 
   await test.step("The run in Runs", async () => {
