@@ -2421,7 +2421,7 @@
       "delete_title": "Usuń profil",
       "delete_body": "Trwale usunąć profil {idx}?",
       "target_channels_label": "Kanały docelowe",
-      "target_channels_hint": "Wartości idx kanałów oddzielone przecinkiem, np. default-europe, default-uk",
+      "target_channels_hint": "Wartości idx kanałów oddzielone przecinkiem, np. my-channel, other-channel",
       "target_channels_hint_select": "Wybierz jeden lub więcej kanałów PIM, do których profil będzie wysyłał dane.",
       "target_channels_none": "Brak wybranych",
       "import_language_label": "Język importu",

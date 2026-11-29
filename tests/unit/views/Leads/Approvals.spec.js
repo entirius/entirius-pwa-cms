@@ -48,8 +48,7 @@ const select = async (wrapper, ids) => {
 // Plan 14: Approvals — drafts of every channel, bulk approve / reject, the problem of each row.
 describe("Leads → Approvals", () => {
   beforeEach(() => {
-    // The active Leads channel (a row of it opens Review, any other opens the drawer): the dataset's, not the store's built-in one.
-    window.localStorage.setItem("leads:lastSelectedChannel", SUITE_CHANNEL);
+    process.env.VUE_APP_CHANNEL = SUITE_CHANNEL; // the leads store falls back to the CMS channel
     setActivePinia(createPinia());
     vi.clearAllMocks();
     api.GET_Approvals.mockResolvedValue(page([row(1), row(2, { blocker: "the message requires a legal footer and has none" })]));

@@ -87,7 +87,7 @@ tests/            # unit/ (Vitest) + e2e/ (Playwright) + helpers/
 |---|---|---|
 | `VUE_APP_API_URL` | Yes | backend base URL |
 | `VUE_APP_CHANNEL` | Yes | active sales channel |
-| `VUE_APP_LEADS_CHANNEL` | No | channel of every leads-family call (default `default-europe`), never `VUE_APP_CHANNEL` |
+| `VUE_APP_LEADS_CHANNEL` | No | channel of every leads-family call (falls back to `VUE_APP_CHANNEL`; no literal channel id anywhere) |
 | `VUE_APP_PANELS` | No | fallback panel ids when the Munin API is unavailable |
 | `VUE_APP_MODULES` | No | fallback module keys (same role as `VUE_APP_PANELS`) |
 | `VUE_APP_HIDE_DISABLED_PANELS` | No | `TRUE` hides locked panels instead of graying them |

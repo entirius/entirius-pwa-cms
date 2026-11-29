@@ -2422,7 +2422,7 @@
       "delete_title": "Delete profile",
       "delete_body": "Permanently delete profile {idx}?",
       "target_channels_label": "Target channels",
-      "target_channels_hint": "Comma-separated channel idx values, e.g. default-europe, default-uk",
+      "target_channels_hint": "Comma-separated channel idx values, e.g. my-channel, other-channel",
       "target_channels_hint_select": "Pick one or more PIM channels the profile will push to.",
       "target_channels_none": "None selected",
       "import_language_label": "Import language",
