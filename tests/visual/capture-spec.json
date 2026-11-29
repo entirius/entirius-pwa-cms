@@ -181,7 +181,7 @@
     },
     {
       "id": "pages-content-editor",
-      "route": "/pages/content/static-page/c0000020-0001-4000-8000-000000000001?lg=en",
+      "route": "/pages/content/static-page/{{DEMO_CONTENT.staticPageUid}}?lg=en",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -200,7 +200,7 @@
     },
     {
       "id": "pages-content-editor-scrolled",
-      "route": "/pages/content/static-page/c0000020-0001-4000-8000-000000000001?lg=en",
+      "route": "/pages/content/static-page/{{DEMO_CONTENT.staticPageUid}}?lg=en",
       "resolver": "fixed",
       "state": "scrolled",
       "viewports": [
@@ -248,7 +248,7 @@
     },
     {
       "id": "pages-layout-editor",
-      "route": "/pages/layout-extender/header/c0000017-0001-4000-8000-000000000001",
+      "route": "/pages/layout-extender/header/{{DEMO_CONTENT.headerUid}}",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -358,7 +358,7 @@
     },
     {
       "id": "pim-product-detail",
-      "route": "/pim/products/1C01/N",
+      "route": "/pim/products/{{DEMO_PRODUCT_SKU}}",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -403,7 +403,7 @@
     },
     {
       "id": "pim-category-detail",
-      "route": "/pim/categories/sofas",
+      "route": "/pim/categories/{{DEMO_CATEGORIES.parent.idx}}",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1008,7 +1008,7 @@
     },
     {
       "id": "faq-group-detail",
-      "route": "/faq/groups/shipping",
+      "route": "/faq/groups/{{DEMO_FAQ_GROUP}}",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1098,7 +1098,7 @@
     },
     {
       "id": "pricing-price-detail",
-      "route": "/pricing/prices/1C01%2FN",
+      "route": "/pricing/prices/{{DEMO_PRODUCT_SKU}}",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1173,7 +1173,7 @@
     },
     {
       "id": "pricing-channel-detail",
-      "route": "/pricing/channels/default-europe",
+      "route": "/pricing/channels/{{DEMO_CHANNEL}}",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1585,7 +1585,7 @@
     },
     {
       "id": "leads-company",
-      "route": "/crm/companies",
+      "route": "/crm/companies?owner=all",
       "resolver": "first-link",
       "links": [
         "a[href^=\"/crm/companies/\"]:not([href=\"/crm/companies/new\"])"
@@ -1962,7 +1962,7 @@
     },
     {
       "id": "leads-deal",
-      "route": "/crm/deals",
+      "route": "/crm/deals?owner=all&kind=all",
       "resolver": "first-link",
       "links": [
         "a[href^=\"/crm/deals/\"]:not([href=\"/crm/deals/board\"])"

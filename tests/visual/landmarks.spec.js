@@ -1,7 +1,7 @@
 const { test, expect, openPinned } = require("./support/state");
 const { writeReport } = require("./support/report");
 const { tolerancePx, screens: frames } = require("./figma/figma-landmarks.json");
-const { screens } = require("./capture-spec.json");
+const { screens } = require("./support/capture-spec");
 
 // Layer 2 — Figma landmarks: elements carrying data-fid="<landmark id>" are compared with the frame's landmark box
 // (±tolerancePx). A box is clipped to its frame first (Figma draws the content container past the frame's bottom; the

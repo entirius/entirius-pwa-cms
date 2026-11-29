@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { REPORT_DIR, writeReport } = require("./report");
-const { screens } = require("../capture-spec.json");
+const { screens } = require("./capture-spec");
 
 // `@ux` report (docs/testing.md → "UX checks"). Later plans gate on the summary shape: keep it stable.
 const KINDS = ["zeroSize", "offViewport", "underBottomBar", "nonFocusable", "overlap", "overflow", "tapTarget"];

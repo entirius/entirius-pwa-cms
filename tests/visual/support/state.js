@@ -1,7 +1,8 @@
 const path = require("path");
 const base = require("@playwright/test");
-const { freeze: FREEZE, screens } = require("../capture-spec.json");
+const { freeze: FREEZE, screens } = require("./capture-spec");
 const { loopbackUrl } = require("../../helpers/loopback");
+const { DEMO_CHANNEL } = require("../../fixtures/dataset");
 
 // Deterministic state recipe (roadmap r04 tech-notes §2). The zeno stack is shared: this module never clicks
 // the theme toggle or the language switch, and every write the page tries is answered by a stub.
@@ -37,7 +38,7 @@ const HEALTH_BODY = {
       title: "Visual harness fixture check",
       // A hostname and a path are no tokens: the row breaks them, so @ux measures the long words on a phone.
       detail: "Point EMAIL_HOST at smtp-relay.notifications.eu-central-1.example.test and restart after editing /srv/entirius/volkanos/main/settings_local.py.",
-      scope: "default-europe",
+      scope: DEMO_CHANNEL,
     },
   ],
 };
@@ -253,7 +254,7 @@ async function scrollToTiles(page) {
   await page.evaluate(() => {
     const header = document.querySelector(".section-header-row");
     const tiles = [...document.querySelectorAll("*")].find(
-      (el) => el.children.length === 0 && /(Kafelki|Tiles) \(1\//.test(el.textContent)
+      (el) => el.children.length === 0 && /(Kafelki|Tiles) \(\d+\//.test(el.textContent)
     );
     if (!header || !tiles) throw new Error("scrolled: anchor not found");
     let box = header.parentElement;
