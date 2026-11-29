@@ -772,11 +772,7 @@ export default {
   },
   computed: {
     channel() {
-      return (
-        this.checkoutChannel.activeChannelIdx ||
-        process.env.VUE_APP_CHANNEL ||
-        "default-local"
-      );
+      return this.checkoutChannel.currentChannelIdx;
     },
     isEdit() {
       return !!this.$route.params.id;
@@ -923,6 +919,10 @@ export default {
   },
   async mounted() {
     this.checkoutChannel.fetchChannels();
+    if (!this.channel) {
+      this.loading = false;
+      return;
+    }
     await Promise.all([this.fetchMeta(), this.fetchShippingMethods(), this.fetchCurrencies()]);
     if (this.isEdit) {
       await this.fetchRule();

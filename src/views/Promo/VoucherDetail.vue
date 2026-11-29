@@ -242,11 +242,7 @@ export default {
   },
   computed: {
     channel() {
-      return (
-        this.checkoutChannel.activeChannelIdx ||
-        process.env.VUE_APP_CHANNEL ||
-        "default-local"
-      );
+      return this.checkoutChannel.currentChannelIdx;
     },
     pk() {
       return this.$route.params.pk;
@@ -322,6 +318,8 @@ export default {
     },
   },
   mounted() {
+    // No channel from the backend: leave the empty state, never call the API with a made-up id.
+    if (!this.channel) return;
     this.fetchMeta();
     this.fetchVoucher();
     this.fetchEvents();
