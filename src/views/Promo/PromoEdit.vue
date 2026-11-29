@@ -19,6 +19,16 @@
       <Loader block v-if="loading" />
 
       <template v-else>
+        <div
+          v-if="notOfferableText"
+          class="promo-edit__not-offerable bg-warning-subtle t-warning rounded flex ai-ct gap-5 mb-8"
+          role="status"
+          data-test="promo-not-offerable"
+        >
+          <FontAwesomeIcon :icon="$icons.warning" />
+          <span>{{ notOfferableText }}</span>
+        </div>
+
         <!-- Section: Basic info -->
         <BasicCard :title="$t('promo.section_basic')" gap class="mb-8">
           <div class="form-grid">
@@ -234,11 +244,15 @@
         <!-- Section: Flags (the rule's on/off sits in the page header) -->
         <BasicCard :title="$t('promo.section_flags')" gap class="mb-8">
           <div class="form-grid">
-            <BasicSwitch
-              :label="$t('promo.field_automatic')"
-              :hint="$t('promo.hint_automatic')"
-              v-model="form.automatic_applications"
-            />
+            <FormField :error="formErrors.getFieldError('automatic_applications')?.msg || ''">
+              <BasicSwitch
+                :label="$t('promo.field_automatic')"
+                :hint="automaticHint"
+                :hint-level="giftModifier ? 'important' : 'subtle'"
+                :disabled="giftModifier && !form.automatic_applications"
+                v-model="form.automatic_applications"
+              />
+            </FormField>
             <BasicSwitch
               :label="$t('promo.field_free_shipping')"
               :hint="$t('promo.hint_free_shipping')"
@@ -608,6 +622,7 @@ import { useLoaderStore } from "@/stores/loader";
 import { useNotifyStore } from "@/stores/notify";
 import { useCheckoutChannelStore } from "@/stores/checkoutChannel";
 import { modifierShortLabel } from "./promo-modifiers";
+import { isGiftModifier, notOfferableKey } from "./promo-gift";
 import { useFormErrors, extractApiMessage } from "@/composables/useFormErrors";
 import { useUnsavedChanges } from "@/composables/useUnsavedChanges";
 import { useSearchDebounce } from "@/composables/useSearchDebounce";
@@ -701,6 +716,8 @@ export default {
       // switch stay disabled, so the empty default form never overwrites the stored rule.
       loading: true,
       loadFailed: false,
+      notOfferableReason: null,
+      automaticTurnedOff: false,
       showDeleteConfirm: false,
       showAddCode: false,
       showEditCodeModal: false,
@@ -803,6 +820,17 @@ export default {
         { key: "cancel", role: "secondary", label: this.$t("common.cancel"), onClick: this.closeEditCodeModal },
         { key: "save", role: "primary", label: this.$t("common.save"), onClick: this.saveEditCode },
       ];
+    },
+    giftModifier() {
+      return isGiftModifier(this.form.modifier);
+    },
+    notOfferableText() {
+      const key = notOfferableKey(this.notOfferableReason);
+      return key ? this.$t(key) : "";
+    },
+    automaticHint() {
+      if (!this.giftModifier) return this.$t("promo.hint_automatic");
+      return this.$t(this.automaticTurnedOff ? "promo.hint_automatic_gift_turned_off" : "promo.hint_automatic_gift");
     },
     modifierOptions() {
       return this.modifiers.map(m => {
@@ -1066,6 +1094,8 @@ export default {
       }
 
       this.perCurrencyRows = perCurrencyRows;
+      this.notOfferableReason = data.not_offerable_reason || null;
+      this.automaticTurnedOff = false;
       this.form = {
         name: data.name || "",
         modifier: data.modifier || null,
@@ -1240,6 +1270,8 @@ export default {
     },
     onModifierSelect(val) {
       this.form.modifier = val;
+      this.automaticTurnedOff = isGiftModifier(val) && this.form.automatic_applications;
+      if (this.automaticTurnedOff) this.form.automatic_applications = false;
       // Reset extra_value fields when modifier changes
       this.form.extra_value = null;
       this.perCurrencyRows = [];
@@ -1435,6 +1467,10 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+.promo-edit__not-offerable {
+  padding: var(--space-5) var(--space-8);
+  border: 1px solid var(--warning);
+}
 .promo-code {
   font-family: var(--font-mono);
   font-size: var(--fs-300);

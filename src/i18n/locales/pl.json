@@ -4148,6 +4148,13 @@
     "channel_active": "aktywny",
     "hint_is_active": "Gdy włączone, reguła jest aktywna i może zadziałać w koszyku. Wyłączona pozostaje zapisana, ale nieaktywna.",
     "hint_automatic": "Reguła stosuje się automatycznie w koszyku, bez wpisywania kodu rabatowego.",
+    "hint_automatic_gift": "Gratis jest oferowany tylko przez kody, więc reguła gratisowa nie może być automatyczna. Wyłącz to, aby zapisać regułę.",
+    "hint_automatic_gift_turned_off": "Automatyczne stosowanie zostało wyłączone: gratis jest oferowany tylko przez kody.",
+    "not_offered": "Nieoferowana",
+    "not_offerable": {
+      "gift_without_code": "Niewidoczna dla kupujących: reguła gratisowa wymaga kodu",
+      "automatic_gift": "Niewidoczna dla kupujących: reguła gratisowa nie może być automatyczna"
+    },
     "hint_free_shipping": "Reguła daje darmową dostawę, gdy spełnione są jej warunki.",
     "hint_free_order": "Reguła zeruje wartość całego zamówienia, gdy spełnione są jej warunki.",
     "hint_is_omnibus": "Reguła wlicza się do przeliczeń ceny Omnibus (unijne zasady prezentacji cen).",
