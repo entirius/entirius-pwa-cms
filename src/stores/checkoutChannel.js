@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { GET_Channels } from '@/api/promo/api'
+import { resolveChannelIdx } from '@/utils/resolveChannel'
 
 // Persist the operator's last picked checkout/promo channel between reloads.
 // Per-user storage; falls back to env default when storage is empty or unreachable
@@ -36,14 +37,19 @@ export const useCheckoutChannelStore = defineStore('checkoutChannel', () => {
     channels.value.find(ch => ch.idx === activeChannelIdx.value) || null
   )
 
+  // The channel every checkout/promo screen uses: the active one, else the first the backend lists, else ''.
+  const currentChannelIdx = computed(() =>
+    resolveChannelIdx({ activeIdx: activeChannelIdx.value, channels: channels.value })
+  )
+
   async function fetchChannels() {
     if (fetched.value) return
+    // The route needs a channel segment; the endpoint lists ALL checkout channels whichever it is. With no
+    // stored or env channel there is nothing honest to put there, so do not call.
+    if (!activeChannelIdx.value) return
     loading.value = true
     try {
-      // The channels endpoint lists ALL checkout channels regardless of the URL
-      // channel; pass the active one (or env default) just to satisfy the route.
-      const urlChannel = activeChannelIdx.value || process.env.VUE_APP_CHANNEL || 'default-local'
-      const { data } = await GET_Channels(urlChannel)
+      const { data } = await GET_Channels(activeChannelIdx.value)
       channels.value = data.results || []
       fetched.value = true
       // Stale storage / env pointing at a channel that no longer exists — fall back
@@ -68,6 +74,7 @@ export const useCheckoutChannelStore = defineStore('checkoutChannel', () => {
     activeChannelIdx,
     loading,
     activeChannel,
+    currentChannelIdx,
     fetchChannels,
     setActiveChannel,
   }
