@@ -3,7 +3,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 
-const mockStore = { channels: [], activeChannelIdx: "default-europe", currentChannelIdx: "default-europe", setActiveChannel: vi.fn() };
+const mockStore = { channels: [], activeChannelIdx: "default-europe", setActiveChannel: vi.fn() };
 vi.mock("@/stores/checkoutChannel", () => ({ useCheckoutChannelStore: () => mockStore }));
 vi.mock("@/api/promo/api", () => ({}));
 vi.mock("@/api/voucher/api", () => ({}));

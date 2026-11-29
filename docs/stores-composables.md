@@ -6,7 +6,10 @@ All 12 stores (`src/stores/`) use composition (setup) syntax with `defineStore`.
 
 - **`useCheckoutChannelStore`** (`checkoutChannel.js`) — active checkout/promo
   channel, persisted per-user in `localStorage` (`checkout:lastSelectedChannel`),
-  falls back to `VUE_APP_CHANNEL`. `fetchChannels()`, `setActiveChannel(idx)`.
+  falls back to `VUE_APP_CHANNEL` (required, so never empty). `fetchChannels()` lists the backend's channels
+  (a `checkout.discounts` route) and heals a stale stored/env channel to the first listed; `setActiveChannel(idx)`.
+  The orders grid resolves its channel with `resolveChannelIdx` (`utils/resolveChannel.js`): `?channel=` first, then
+  `activeChannelIdx`; it fetches the list, and so shows the dropdown, only when the user can read `checkout.discounts`.
   Own model (`checkout.Channel`) — never conflate with `pimChannel`.
 - **`useContentDBChannelStore`** (`contentDBChannel.js`) — ContentDB channels
   and languages. `fetchChannelsAndLanguages()`; `defaultLanguage`,

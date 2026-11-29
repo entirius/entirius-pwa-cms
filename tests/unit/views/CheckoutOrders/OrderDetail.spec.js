@@ -65,26 +65,3 @@ describe("OrderDetail payment methods", () => {
     }
   });
 });
-
-describe("OrderDetail channel", () => {
-  it("without ?channel= it asks the store's current channel, and with none it does not call the API", async () => {
-    const { setActivePinia } = await import("pinia");
-    mockGetOrder.mockReset().mockResolvedValue({ data: { order_body: {} } });
-    const push = vi.fn();
-    const mountNoQuery = () => {
-      const pinia = createPinia();
-      setActivePinia(pinia);
-      return mount(OrderDetail, {
-        global: {
-          plugins: [pinia],
-          mocks: { $route: { params: { uid: "1" }, query: {} }, $router: { push } },
-          stubs: { DataTable: true },
-        },
-      });
-    };
-    mountNoQuery();
-    await flushPromises();
-    expect(mockGetOrder).not.toHaveBeenCalled();
-    expect(push).toHaveBeenCalledWith({ name: "OrderList" });
-  });
-});

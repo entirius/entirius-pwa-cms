@@ -772,7 +772,7 @@ export default {
   },
   computed: {
     channel() {
-      return this.checkoutChannel.currentChannelIdx;
+      return this.checkoutChannel.activeChannelIdx;
     },
     isEdit() {
       return !!this.$route.params.id;
@@ -919,10 +919,6 @@ export default {
   },
   async mounted() {
     this.checkoutChannel.fetchChannels();
-    if (!this.channel) {
-      this.loading = false;
-      return;
-    }
     await Promise.all([this.fetchMeta(), this.fetchShippingMethods(), this.fetchCurrencies()]);
     if (this.isEdit) {
       await this.fetchRule();

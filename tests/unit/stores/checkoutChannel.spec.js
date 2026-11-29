@@ -18,14 +18,13 @@ describe("checkoutChannel store: channel from the backend, never a literal", () 
     delete process.env.VUE_APP_CHANNEL;
   });
 
-  it("currentChannelIdx is the first channel the backend lists when none is active", async () => {
+  it("heals an env channel the backend does not list to the first one it does", async () => {
     process.env.VUE_APP_CHANNEL = "boot";
     mockGetChannels.mockResolvedValue({ data: { results: [{ idx: "shop-a" }, { idx: "shop-b" }] } });
     const store = await freshStore();
     await store.fetchChannels();
     expect(mockGetChannels).toHaveBeenCalledWith("boot");
-    // the env channel does not exist on this backend: the store moves to the first real one
-    expect(store.currentChannelIdx).toBe("shop-a");
+    expect(store.activeChannelIdx).toBe("shop-a");
   });
 
   it("keeps a stored channel that exists", async () => {
@@ -33,21 +32,6 @@ describe("checkoutChannel store: channel from the backend, never a literal", () 
     mockGetChannels.mockResolvedValue({ data: { results: [{ idx: "shop-a" }, { idx: "shop-b" }] } });
     const store = await freshStore();
     await store.fetchChannels();
-    expect(store.currentChannelIdx).toBe("shop-b");
-  });
-
-  it("with no stored or env channel it does not call the API and stays empty", async () => {
-    const store = await freshStore();
-    await store.fetchChannels();
-    expect(mockGetChannels).not.toHaveBeenCalled();
-    expect(store.currentChannelIdx).toBe("");
-  });
-
-  it("with a backend that lists no channel it stays empty", async () => {
-    window.localStorage.setItem("checkout:lastSelectedChannel", "gone");
-    mockGetChannels.mockResolvedValue({ data: { results: [] } });
-    const store = await freshStore();
-    await store.fetchChannels();
-    expect(store.channels).toEqual([]);
+    expect(store.activeChannelIdx).toBe("shop-b");
   });
 });

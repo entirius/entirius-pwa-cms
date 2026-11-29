@@ -18,7 +18,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api/promo/api", () => api);
 vi.mock("@/stores/checkoutChannel", () => ({
-  useCheckoutChannelStore: () => ({ channels: [], activeChannelIdx: "default-europe", currentChannelIdx: "default-europe", fetchChannels: vi.fn() }),
+  useCheckoutChannelStore: () => ({ channels: [], activeChannelIdx: "default-europe", fetchChannels: vi.fn() }),
 }));
 
 import PromoEdit from "@/views/Promo/PromoEdit.vue";

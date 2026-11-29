@@ -171,7 +171,7 @@ export default {
     channel() {
       return resolveChannelIdx({
         requested: this.$route.query.channel,
-        activeIdx: this.checkoutChannel.currentChannelIdx,
+        activeIdx: this.checkoutChannel.activeChannelIdx,
       });
     },
     body() { return this.order.order_body || {}; },
@@ -224,8 +224,6 @@ export default {
   mounted() { this.fetchOrder(); },
   methods: {
     async fetchOrder() {
-      // No channel to ask: back to the list, which shows its empty state, instead of an API call with no channel.
-      if (!this.channel) return this.$router.push({ name: "OrderList" });
       this.loading = true;
       try {
         await this.loadOrder();

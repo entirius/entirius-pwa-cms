@@ -218,7 +218,7 @@ export default {
   },
   computed: {
     channel() {
-      return this.checkoutChannel.currentChannelIdx;
+      return this.checkoutChannel.activeChannelIdx;
     },
     vouchersEnabled() {
       return this.munin.isModuleEnabled("checkout_voucher");
@@ -354,8 +354,6 @@ export default {
   },
   mounted() {
     this.currentPage = parseInt(this.$route.query.page) || 1;
-    // No channel from the backend: leave the empty state, never call the API with a made-up id.
-    if (!this.channel) return;
     this.fetchMeta();
     this.fetchRules();
   },

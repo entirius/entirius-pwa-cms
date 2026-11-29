@@ -332,7 +332,7 @@ export default {
   },
   computed: {
     channel() {
-      return this.checkoutChannel.currentChannelIdx;
+      return this.checkoutChannel.activeChannelIdx;
     },
     currencyOptions() {
       return this.currencies.map((c) => ({ label: c, value: c }));
@@ -411,8 +411,6 @@ export default {
     },
   },
   mounted() {
-    // No channel from the backend: leave the empty state, never call the API with a made-up id.
-    if (!this.channel) return;
     this.fetchMeta();
     this.fetchCurrencies();
     this.fetchItems();
