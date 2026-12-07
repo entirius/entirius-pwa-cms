@@ -56,3 +56,19 @@ describe("Leads deals helpers", () => {
     expect(contactOptions(contacts)).toEqual([{ value: 2, label: "Jan Nowak" }, { value: 1, label: "Ewa Lis" }]);
   });
 });
+
+// Lejek: the summary adds the open stages' totals per currency, in cents, never across currencies.
+describe("Leads pipeline helpers", () => {
+  it("sumTotals adds per currency without float drift", async () => {
+    const { sumTotals } = await import("@/views/Leads/deals");
+    const columns = [
+      { totals: [{ currency: "PLN", one_off: "0.10", recurring: "0.00" }, { currency: "EUR", one_off: "5.5", recurring: "1.00" }] },
+      { totals: [{ currency: "PLN", one_off: "0.20", recurring: "12400.05" }] },
+      { totals: [] },
+    ];
+    expect(sumTotals(columns)).toEqual([
+      { currency: "EUR", one_off: "5.50", recurring: "1.00" },
+      { currency: "PLN", one_off: "0.30", recurring: "12400.05" },
+    ]);
+  });
+});

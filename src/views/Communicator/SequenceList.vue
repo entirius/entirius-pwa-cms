@@ -2,12 +2,16 @@
   <PageLayout data-testid="communicator-sequences">
     <template #header>
       <PageHeader
-        :title="$t('communicator.sequences.title')"
-        :back="{ name: 'LeadsSettings' }"
+        :title="$t('nav.communicator_sequences')"
         :description="outbound ? $t('leads.sequences.description') : ''"
-      />
+        :crumbs="[]"
+      >
+        <template #tabs>
+          <RouteTabs :tabs="OUTREACH_SEQUENCES_TABS" />
+        </template>
+      </PageHeader>
     </template>
-    <div class="flex-column gap-8">
+    <div class="flex-column gap-8" v-bind="tabPanel">
       <BasicCard
         v-for="sequence in sequences"
         :key="sequence.id"
@@ -46,16 +50,6 @@
           {{ switchErrors[sequence.id] }}
         </p>
         <DataTable :columns="stepColumns" :rows="sequence.steps" row-key="id" />
-        <h3 class="sequence__subtitle m-0">{{ $t("communicator.sequences.texts") }}</h3>
-        <p class="t-muted m-0" data-testid="pool-random-hint">{{ $t("communicator.sequences.texts_random") }}</p>
-        <TextPool :sequence-id="sequence.id" :texts="texts[sequence.id] || []" @changed="load" />
-        <form v-if="!readonly" class="flex ai-fe flex-wrap gap-5" @submit.prevent="addText(sequence.id)">
-          <FormField class="sequence__text" :label="$t('communicator.sequences.new_text')" required>
-            <BasicTextarea v-model="newText[sequence.id]" :rows="2" :maxlength="4000" data-testid="sequence-new-text" />
-          </FormField>
-          <BasicButton type="submit" mutates data-testid="sequence-add-text">{{ $t("communicator.sequences.add_text") }}</BasicButton>
-        </form>
-        <p v-if="errors[sequence.id]" class="t-negative m-0" role="alert">{{ errors[sequence.id] }}</p>
       </BasicCard>
       <BasicCard v-if="!readonly" :title="$t('communicator.sequences.add')" data-testid="sequence-add">
         <form class="flex-column gap-4" @submit.prevent="addSequence">
@@ -87,25 +81,25 @@
 import { activeLabel } from "@/utils/leadsLabels";
 import { computed, onMounted, reactive, ref } from "vue";
 import { t } from "@/i18n";
-import { GET_SequenceTexts, GET_Sequences, PATCH_Sequence, POST_Sequence, POST_SequenceText } from "@/api/communicator/api";
+import { GET_Sequences, PATCH_Sequence, POST_Sequence } from "@/api/communicator/api";
+import RouteTabs from "@/components/Navigation/RouteTabs.vue";
+import { OUTREACH_SEQUENCES_TABS, routeTabPanel } from "@/components/Navigation/nav-routes";
 import { extractApiMessage } from "@/composables/useFormErrors";
 import { usePageReadonly } from "@/composables/useReadonly";
 import { useMuninStore } from "@/stores/munin";
 import { outboundOn } from "@/utils/leadsOutbound";
-import TextPool from "./TextPool.vue";
 
-// Sequences: steps (create only — the API has no step edit) and the follow-up text pool (add, edit, remove).
+// Sequences: steps (create only — the API has no step edit) and the switches; the follow-up texts are the Texts tab.
 const KEY_PATTERN = /^[-a-zA-Z0-9_]+$/;
 const stepColumns = [
   { key: "number", label: "#", numeric: true },
   { key: "days_after_previous", label: t("communicator.sequences.days"), numeric: true },
   { key: "template_key", label: t("communicator.sequences.step_template"), width: "1fr" },
 ];
+const tabPanel = routeTabPanel(OUTREACH_SEQUENCES_TABS, "CommunicatorSequences");
 const readonly = usePageReadonly();
 const sequences = ref([]);
-const texts = reactive({});
-const newText = reactive({});
-const errors = reactive({}); // sequence id → its add-text error; `add` → the new sequence's
+const errors = reactive({}); // `add` → the new sequence's error
 // On the key field itself, live after the first refused create (as SettingsPolicy): it clears while the key is fixed.
 const keyChecked = ref(false);
 const keyError = computed(() => (keyChecked.value && !KEY_PATTERN.test(draft.key) ? t("leads.stages.key_invalid") : ""));
@@ -116,11 +110,8 @@ const switchErrors = reactive({}); // sequence id → why its switch was refused
 
 async function load() {
   sequences.value = (await GET_Sequences()).data.results;
-  const pools = await Promise.all(sequences.value.map((s) => GET_SequenceTexts(s.id)));
-  sequences.value.forEach((s, i) => (texts[s.id] = pools[i].data.results));
 }
 
-// The error lands in the card the action came from.
 async function attempt(key, call) {
   errors[key] = "";
   try {
@@ -148,10 +139,6 @@ async function toggle(sequence, body) {
   await load();
 }
 
-async function addText(id) {
-  if (await attempt(id, () => POST_SequenceText(id, { body: newText[id] }))) newText[id] = "";
-}
-
 async function addSequence() {
   keyChecked.value = true;
   if (keyError.value) {
@@ -171,13 +158,6 @@ onMounted(load);
 <style scoped>
 .sequence--inactive {
   opacity: 0.6;
-}
-.sequence__subtitle {
-  font-size: var(--fs-300);
-  font-weight: 600;
-}
-.sequence__text {
-  flex: 1 1 24rem;
 }
 .sequence__key {
   max-width: 24rem;

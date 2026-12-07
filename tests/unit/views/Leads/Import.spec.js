@@ -76,7 +76,7 @@ describe("Leads Import", () => {
     expect(wrapper.findAll('[data-testid="import-columns"] li')).toHaveLength(4);
     expect(t("leads.import.column_company")).toContain("company_name");
     expect(t("leads.import.column_legal_basis")).toContain("consent, legitimate_interest, contract");
-    expect(t("leads.import.after")).toContain("first stage");
+    expect(t("leads.import.after")).toContain("first status");
     expect(wrapper.find('[data-testid="import-sample"]').exists()).toBe(true);
     expect(wrapper.get('[data-testid="import-file-name"]').text()).toBe("leads.import.no_file");
   });

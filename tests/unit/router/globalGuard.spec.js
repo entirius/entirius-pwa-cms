@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
   calls: [],
   panelEnabled: () => true,
   moduleEnabled: () => true,
+  atLeast: () => true,
   readable: new Set(),
   readAll: false,
 }));
@@ -39,6 +40,7 @@ vi.mock("@/stores/munin", () => ({
       return state.panelEnabled(panel);
     },
     isModuleEnabled: (module) => state.moduleEnabled(module),
+    isModuleAtLeast: (module, version) => state.atLeast(module, version),
   }),
 }));
 
@@ -53,6 +55,7 @@ describe("router.beforeEach", () => {
     state.calls = [];
     state.panelEnabled = () => true;
     state.moduleEnabled = () => true;
+    state.atLeast = () => true;
     state.readable = new Set();
     state.readAll = false;
     access.deniedPanel = null;
@@ -167,20 +170,26 @@ describe("router.beforeEach", () => {
     });
 
     it("a missing module on a route that is not the root goes to the panel root", async () => {
-      state.moduleEnabled = (m) => m !== "communicator";
-      await router.push("/crm/inbox");
+      state.atLeast = (m) => m !== "communicator";
+      await router.push("/outreach/approvals");
+      expect(at().path).toBe("/outreach/inbox");
+    });
+
+    it("an older leads: the CRM root (the pipeline) goes to the fallback, Tasks", async () => {
+      state.atLeast = (m) => m !== "leads";
+      await router.push("/crm");
       expect(at().path).toBe("/crm/today");
     });
 
-    it("a missing module on the fallback itself goes Home", async () => {
-      state.moduleEnabled = (m) => m !== "leads";
-      await router.push("/crm/companies");
+    it("a missing module on the root goes to the fallback, which the gate refuses too: Home", async () => {
+      state.moduleEnabled = (m) => m !== "communicator";
+      await router.push("/outreach/inbox");
       expect(at().path).toBe("/");
     });
 
-    it("is judged before the access check: the panel root is reached although the route's own area is refused", async () => {
+    it("is judged before the access check: the panel fallback is reached although the route's own area is refused", async () => {
       state.readAll = false;
-      state.readable.add("communicator.conversations");
+      state.readable.add("todo.tasks");
       state.moduleEnabled = (m) => m !== "leads";
       await router.push("/crm/companies/42");
       expect(at().path).toBe("/crm/today");
@@ -210,11 +219,36 @@ describe("router.beforeEach", () => {
       expect(access.deniedPanel).toBeNull();
     });
 
-    it("a refused panel fallback also opens the first readable page", async () => {
-      state.readable.add("communicator.conversations");
-      state.moduleEnabled = () => true;
-      await router.push("/crm/companies");
-      expect(at().path).toBe("/crm/inbox");
+    it("a refused root tries the panel fallback first", async () => {
+      state.readable.add("todo.tasks");
+      await router.push("/crm/deals/board");
+      expect(at().path).toBe("/crm/today");
+    });
+
+    it("a refused root without a fallback opens the first readable page of its panel", async () => {
+      state.readable.add("communicator.content");
+      await router.push("/outreach/inbox");
+      expect(at().path).toBe("/outreach/sequences");
+    });
+
+    it("a refused root skips an entry whose module version the gate would refuse: no Inbox ↔ Approvals loop", async () => {
+      state.readable.add("communicator.review");
+      state.atLeast = (m) => m !== "communicator";
+      await router.push("/outreach/inbox");
+      expect(at().path).toBe("/outreach/settings");
+    });
+
+    it("a refused root of a panel whose entries are all refused lands on the panel fallback (Outreach: settings hub)", async () => {
+      state.readable.add("communicator.settings");
+      await router.push("/outreach/inbox");
+      expect(at().path).toBe("/outreach/settings");
+      expect(access.deniedPanel).toBeNull();
+    });
+
+    it("a readable entry wins over the fallback: a content reader opens Sequences, not the settings hub", async () => {
+      state.readable.add("communicator.content");
+      await router.push("/outreach");
+      expect(at().path).toBe("/outreach/sequences");
     });
 
     it("a refused root with nothing readable in the panel goes Home and names the panel", async () => {

@@ -1504,7 +1504,7 @@
     },
     {
       "id": "leads-inbox",
-      "route": "/crm/inbox",
+      "route": "/outreach/inbox",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1524,10 +1524,10 @@
     },
     {
       "id": "leads-conversation",
-      "route": "/crm/inbox",
+      "route": "/outreach/inbox",
       "resolver": "first-link",
       "links": [
-        "a[href^=\"/crm/conversations/\"]"
+        "a[href^=\"/outreach/conversations/\"]"
       ],
       "state": "default",
       "viewports": [
@@ -1550,10 +1550,10 @@
     },
     {
       "id": "leads-review",
-      "route": "/crm/inbox",
+      "route": "/outreach/inbox",
       "resolver": "first-link",
       "links": [
-        "a[href^=\"/crm/inbox/\"]"
+        "a[href^=\"/outreach/inbox/\"]"
       ],
       "state": "default",
       "viewports": [
@@ -1666,7 +1666,7 @@
     },
     {
       "id": "leads-approvals",
-      "route": "/crm/approvals",
+      "route": "/outreach/approvals",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1682,7 +1682,7 @@
     },
     {
       "id": "leads-mailboxes",
-      "route": "/crm/settings/mailboxes",
+      "route": "/outreach/settings/mailboxes",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1698,7 +1698,7 @@
     },
     {
       "id": "leads-mailbox-new",
-      "route": "/crm/settings/mailboxes/new",
+      "route": "/outreach/settings/mailboxes/new",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1714,7 +1714,7 @@
     },
     {
       "id": "leads-sending-health",
-      "route": "/crm/settings/sending-health",
+      "route": "/outreach/settings/sending-health",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1730,7 +1730,7 @@
     },
     {
       "id": "leads-automatic-moves",
-      "route": "/crm/settings/automatic-moves",
+      "route": "/outreach/settings/automatic-moves",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1746,7 +1746,7 @@
     },
     {
       "id": "leads-reply-classification",
-      "route": "/crm/settings/reply-classification",
+      "route": "/outreach/settings/reply-classification",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1762,7 +1762,7 @@
     },
     {
       "id": "leads-do-not-contact",
-      "route": "/crm/settings/do-not-contact",
+      "route": "/outreach/settings/do-not-contact",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1808,7 +1808,7 @@
     },
     {
       "id": "leads-templates",
-      "route": "/crm/settings/templates",
+      "route": "/outreach/sequences/templates",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1823,10 +1823,10 @@
     },
     {
       "id": "leads-template-edit",
-      "route": "/crm/settings/templates",
+      "route": "/outreach/sequences/templates",
       "resolver": "first-link",
       "links": [
-        "a[href^=\"/crm/settings/templates/\"]"
+        "a[href^=\"/outreach/sequences/templates/\"]"
       ],
       "fallbackRow": true,
       "state": "default",
@@ -1842,7 +1842,7 @@
     },
     {
       "id": "leads-sequences",
-      "route": "/crm/settings/sequences",
+      "route": "/outreach/sequences",
       "resolver": "fixed",
       "state": "default",
       "viewports": [
@@ -1857,7 +1857,7 @@
     },
     {
       "id": "leads-sending",
-      "route": "/crm/settings/sending",
+      "route": "/outreach/settings/sending",
       "resolver": "fixed",
       "state": "default",
       "viewports": [

@@ -357,19 +357,32 @@ describe("Company card header", () => {
     it("leads 0.5.0 with todo: Details, Score, the Tasks and the Deals tab with their counts", async () => {
       leads.GET_Company.mockResolvedValueOnce({ data: { ...company(), deals: { open: 1, won: 0, lost: 2 } } });
       const wrapper = await mountCard();
-      expect(tabValues(wrapper)).toEqual(["overview", "contacts", "timeline", "tasks", "deals", "intel"]);
+      expect(tabValues(wrapper)).toEqual(["overview", "timeline", "deals", "tasks", "contacts"]);
       expect(wrapper.findComponent({ name: "BasicTabs" }).props("options")[3].count).toBe(2);
-      expect(wrapper.findComponent({ name: "BasicTabs" }).props("options")[4].count).toBe(1);
+      expect(wrapper.findComponent({ name: "BasicTabs" }).props("options")[2].count).toBe(1);
       expect(wrapper.find("company-details-stub").exists()).toBe(true);
       expect(wrapper.find("score-card-stub").exists()).toBe(true);
       expect(leads.GET_Attributes).toHaveBeenCalledWith("company");
+      // the site audit sits directly below Details
+      const overview = wrapper.find('[role="tabpanel"] > section').element.children;
+      expect([...overview].map((el) => el.tagName.toLowerCase()).slice(0, 2)).toEqual(["company-details-stub", "intel-tab-stub"]);
     });
 
     it("an older backend or no todo: no Tasks tab, no Details or Score", async () => {
       munin.isModuleAtLeast.mockReturnValue(false);
       const wrapper = await mountCard();
-      expect(tabValues(wrapper)).toEqual(["overview", "contacts", "timeline", "intel"]);
+      expect(tabValues(wrapper)).toEqual(["overview", "timeline", "contacts"]);
       expect(wrapper.find("company-details-stub").exists()).toBe(false);
+    });
+
+    // Five tabs: Intel sits on Overview below the company data; an old `?tab=intel` link lands on Overview.
+    it.each([true, false])("?tab=intel opens Overview with the intel in it (desktop: %s)", async (on) => {
+      desktop.on = on;
+      route.query = { tab: "intel" };
+      const wrapper = await mountCard();
+      expect(wrapper.findComponent({ name: "BasicTabs" }).props("modelValue")).toBe("overview");
+      expect(wrapper.find("overview-tab-stub").exists()).toBe(true);
+      expect(wrapper.find("intel-tab-stub").exists()).toBe(true);
     });
 
     it("a phone opens the card on History, the mail thread and the events as sentences", async () => {
@@ -378,7 +391,7 @@ describe("Company card header", () => {
       const wrapper = await mountCard();
       expect(wrapper.findComponent({ name: "BasicTabs" }).props("modelValue")).toBe("timeline");
       expect(wrapper.find("thread-stub").exists()).toBe(true);
-      expect(wrapper.get('[data-testid="timeline-event"]').text()).toContain("Stage: new → replied");
+      expect(wrapper.get('[data-testid="timeline-event"]').text()).toContain("Status: new → replied");
     });
 
     // U5: every History line names who did it — "Task cancelled: {title} — {reason} · {who}"

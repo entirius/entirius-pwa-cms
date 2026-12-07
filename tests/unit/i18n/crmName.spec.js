@@ -23,6 +23,6 @@ describe("CRM name", () => {
   it("the panel keeps its id and its /crm addresses", () => {
     const panel = panels.find((p) => p.idx === "leads");
     expect(panel.labelKey).toBe("panels.leads");
-    expect(panel.root).toBe("/crm/today");
+    expect(panel.root).toBe("/crm/deals/board");
   });
 });

@@ -1,5 +1,7 @@
 <template>
   <div ref="root" class="inbox" data-testid="leads-inbox">
+    <!-- the Inbox lists one channel (the Leads channel); Approvals lists them all -->
+    <p class="inbox__channel t-muted fs-200 m-0" data-testid="inbox-channel">{{ $t("outreach.inbox.channel", { channel: channel.activeChannelIdx }) }}</p>
     <div class="inbox__chips" data-testid="inbox-summary">
       <FilterChip
         v-for="key in FILTERS"
@@ -50,6 +52,7 @@ import { t } from "@/i18n";
 import { GET_Conversations, GET_Replies, GET_WaitingMessages, POST_SendNow } from "@/api/communicator/api";
 import { extractApiMessage } from "@/composables/useFormErrors";
 import { useLeadsThreadStore } from "@/stores/leadsThread";
+import { useLeadsChannelStore } from "@/stores/leadsChannel";
 import { useLeadsReviewStore } from "@/stores/leadsReview";
 import { useMuninStore } from "@/stores/munin";
 import { outboundOn } from "@/utils/leadsOutbound";
@@ -68,6 +71,7 @@ const POLL_MS = 30000; // the bell's cadence: a new reply shows up under Replies
 
 const route = useRoute();
 const reviewQueue = useLeadsReviewStore();
+const channel = useLeadsChannelStore();
 const column = useLeadsThreadStore();
 const root = ref(null);
 // null until the first answer picks Drafts (when any wait) or All; Today's counters open it on a chip (`?filter=`);
@@ -95,7 +99,7 @@ const emptyMessage = computed(() =>
 const emptySentence = computed(
   () =>
     ({
-      all: t("leads.thread.no_thread"),
+      all: t("outreach.inbox.empty"),
       waiting: t("communicator.scheduled.empty"),
       replied: t("leads.inbox.empty_replied"),
     })[filter.value]

@@ -48,10 +48,7 @@
     "leads_inbox": "Inbox",
     "leads_companies": "Companies",
     "leads_settings": "Settings",
-    "leads_board": "Pipeline",
-    "leads_import": "Import",
-    "leads_stages": "Stages",
-    "communicator_templates": "Templates",
+    "leads_stages": "Company statuses",
     "communicator_sequences": "Sequences",
     "communicator_settings": "Send settings",
     "ui_catalogue": "Component catalogue",
@@ -68,16 +65,15 @@
     "enrichment_memory": "Memory",
     "enrichment_settings": "Settings",
     "leads_approvals": "Approvals",
-    "leads_automatic_moves": "Automatic moves",
+    "leads_automatic_moves": "Reply actions",
     "leads_reply_classification": "Reply classification",
     "leads_mailboxes": "Mailboxes",
     "leads_sending_health": "Sending health",
     "leads_do_not_contact": "Do not contact",
-    "leads_today": "Today",
+    "leads_today": "Tasks",
     "leads_reports": "Reports",
-    "leads_history": "History",
-    "leads_deals": "Deals",
-    "leads_deal_stages": "Deal stages"
+    "leads_deal_stages": "Pipeline stages",
+    "leads_pipeline": "Pipeline"
   },
   "login": {
     "welcome": "Sign in",
@@ -606,13 +602,13 @@
     "pricefighter": "PriceFighter",
     "pricefighter_desc": "Competitive pricing — gap analysis, strategies, batch apply",
     "leads": "CRM",
-    "leads_desc": "Sales inbox — review drafts, read replies, company conversations",
-    "communicator": "Communicator",
-    "communicator_desc": "Outreach templates, follow-up sequences, send policy and channel mode",
+    "leads_desc": "Pipeline, companies, tasks and reports",
     "greeting": "Hello",
     "greeting_name": "Hello, {name}",
     "access": "Access",
-    "access_desc": "Staff roles and what each role may read and change"
+    "access_desc": "Staff roles and what each role may read and change",
+    "outreach": "Outreach",
+    "outreach_desc": "Sales mail — inbox, approvals, sequences, sending"
   },
   "stock": {
     "manage": "Stocks",
@@ -4332,10 +4328,9 @@
   "leads": {
     "inbox": {
       "title": "Inbox",
-      "conversations": "Conversations",
       "empty_title": "No drafts to review",
       "empty_message": "{count} scheduled, {state}",
-      "empty_message_none": "Nothing scheduled — new drafts appear when a company reaches an outreach stage",
+      "empty_message_none": "Nothing scheduled — new drafts appear when a company gets a status that starts outreach",
       "refresh": "Refresh",
       "untitled": "(no subject)",
       "pick": "Pick a draft to review",
@@ -4359,7 +4354,7 @@
       "pick_replied": "Pick a reply to read it"
     },
     "review": {
-      "title": "Review",
+      "title": "Review draft",
       "back": "Inbox",
       "to": "To",
       "send": "Send",
@@ -4413,6 +4408,7 @@
       "platform": "Platform",
       "industry": "Industry",
       "no_hooks": "No talking points yet — they appear once the site audit of this company is analysed. If none come, run “Refresh site audit” on the company card (desktop).",
+      "audit_title": "Site audit",
       "no_audit": "No site audit yet",
       "audit_status": "Audit status",
       "strategy": {
@@ -4422,14 +4418,28 @@
       "sources": "Sources",
       "unavailable": "Not available",
       "test": "Test",
-      "score": "Score"
+      "score": "Score",
+      "status": {
+        "pending": "Pending",
+        "running": "Running",
+        "completed": "Completed",
+        "partially_completed": "Partially completed",
+        "partial": "Partial",
+        "failed": "Failed",
+        "expired": "Expired"
+      },
+      "source_names": {
+        "heuristic": "Page analysis",
+        "lighthouse": "Lighthouse",
+        "urlscan": "urlscan.io"
+      }
     },
     "thread": {
       "title": "Company conversation",
       "conversation": "Conversation",
       "show_thread": "Show the conversation",
       "hide_thread": "Hide the conversation",
-      "empty": "No mail with this company yet — Write mail starts the conversation, and a draft from a stage rule waits in the Inbox.",
+      "empty": "No mail with this company yet — Write mail starts the conversation, and a draft from a status rule waits in the Inbox.",
       "note": "Note",
       "followup": "Follow-up",
       "from": "From {address}",
@@ -4441,10 +4451,9 @@
       "optout_done": "Opt-out confirmed — {contact} will not be mailed",
       "open_company": "Open the company: {name}",
       "optout_confirmed": "Opt-out confirmed",
-      "no_thread": "No conversation yet",
       "company_unavailable": "Company details are unavailable right now",
       "mail_unavailable": "Mail history is unavailable — the conversation cannot be shown",
-      "desktop_hint": "Stage, Communicate, Refresh site audit and do-not-contact are available on desktop",
+      "desktop_hint": "Status, Communicate, Refresh site audit and do-not-contact are available on desktop",
       "earlier": "Earlier conversations ({count})",
       "earlier_optout": "possible opt-out: {count}",
       "earlier_more": "Show more conversations",
@@ -4490,12 +4499,11 @@
       "title": "Open on a desktop",
       "message": "This screen needs at least 1024 px of width.",
       "back": "Back to the Inbox",
-      "back_deals": "Open the deal list",
-      "back_companies": "Back to companies"
+      "back_companies": "Back to companies",
+      "back_pipeline": "Back to the pipeline"
     },
     "companies": {
       "title": "Companies",
-      "pick": "Pick a company to open its card",
       "empty": "No company matches",
       "add": "Add company",
       "import": "Import",
@@ -4505,7 +4513,7 @@
       "all": "All",
       "view_list": "List",
       "view_board": "Board",
-      "stage": "Stage",
+      "stage": "Status",
       "segment": "Segment",
       "origin": "Origin",
       "lead_type": "Company type",
@@ -4542,11 +4550,12 @@
       "more": "Load more",
       "has_reply": "Has reply",
       "move_to": "Change stage",
+      "change_status": "Change status",
       "move_failed": "The company could not be moved",
       "rules_one": "1 rule",
       "rules_few": "{count} rules",
       "rules_many": "{count} rules",
-      "more_stages": "More stages",
+      "more_stages": "More statuses",
       "last_activity": "last activity {time}",
       "no_activity": "No activity yet",
       "filters": "Filters"
@@ -4564,14 +4573,13 @@
       "customer_done": "Customer linked",
       "tabs": {
         "overview": "Overview",
-        "intel": "Intel",
         "contacts": "Contacts",
         "timeline": "History",
         "tasks": "Tasks",
         "deals": "Deals"
       },
       "name": "Name",
-      "stage": "Stage",
+      "stage": "Company status",
       "type": "Company type",
       "last_activity": "Last activity",
       "customer": "Customer",
@@ -4639,13 +4647,13 @@
       "column_contact": "first_name, last_name, email (optional) — the contact",
       "column_legal_basis": "legal_basis (optional) — one of: consent, legitimate_interest, contract",
       "after_title": "After the upload",
-      "after": "Every company lands in the first stage of the board. Stage rules take it from there — a site audit, or a draft that waits for you in the Inbox. Nothing is sent without your review.",
+      "after": "Every company gets the first status of the board. Status rules take it from there — a site audit, or a draft that waits for you in the Inbox. Nothing is sent without your review.",
       "sample": "Download a sample CSV",
       "choose": "Choose a file (.xlsx or .csv)",
       "no_file": "No file chosen yet",
       "run_rules": "Start the automation on new companies",
-      "run_rules_note": "Each new company enters its first stage and that stage's rules run — drafts and AI audits may start right away and cost AI credits.",
-      "after_rules": "Each company lands in the first stage. Its rules run only when \"Start the automation\" was ticked; otherwise move companies on the board or by hand.",
+      "run_rules_note": "Each new company gets the first status and that status's rules run — drafts and AI audits may start right away and cost AI credits.",
+      "after_rules": "Each company gets the first status. Its rules run only when \"Start the automation\" was ticked; otherwise move companies on the board or by hand.",
       "owner": "Owner",
       "owner_hint": "The owner of every new company in the file; leave it empty for no owner. Companies already in CRM keep theirs.",
       "no_owner": "No owner",
@@ -4674,7 +4682,7 @@
         "legacy_message": "an older upload that cannot be resumed — upload the file again",
         "csv_error": "the file is not a readable CSV",
         "encoding_error": "the file is not UTF-8 text",
-        "no_stages": "the channel has no stages — add one in Settings → Stages",
+        "no_stages": "the channel has no company statuses — add one in Settings → Company statuses",
         "internal_error": "an error on the server — try again or ask the administrator"
       },
       "file": "File",
@@ -4782,23 +4790,23 @@
       }
     },
     "stages": {
-      "title": "Stages",
+      "title": "Company statuses",
       "label": "Label",
       "up": "Move up",
       "down": "Move down",
       "delete": "Delete",
       "key": "Key",
-      "add": "Add stage",
-      "order_failed": "The stage order could not be saved — reloaded the current order",
-      "delete_title": "Delete stage",
-      "delete_confirm": "Delete the stage “{label}”? It holds no companies.",
-      "delete_uncounted": "Delete the stage “{label}”? Could not count its companies — a stage that still holds companies cannot be deleted.",
-      "help": "Use the arrows to order the stages as the board shows them. Rename a stage in its field; the tag shows its key and kind.",
+      "add": "Add status",
+      "order_failed": "The status order could not be saved — reloaded the current order",
+      "delete_title": "Delete status",
+      "delete_confirm": "Delete the status “{label}”? No company has it.",
+      "delete_uncounted": "Delete the status “{label}”? Could not count its companies — a status that companies still have cannot be deleted.",
+      "help": "Use the arrows to order the statuses as the board shows them. Rename a status in its field; the tag shows its key and kind.",
       "key_help": "Key — the fixed name rules and imports use; it cannot change later",
       "label_help": "Label — the name shown on the board",
-      "delete_busy_one": "The stage “{label}” holds 1 company. Move it to another stage first — a stage that still holds companies cannot be deleted.",
-      "delete_busy_few": "The stage “{label}” holds {count} companies. Move them to another stage first — a stage that still holds companies cannot be deleted.",
-      "delete_busy_many": "The stage “{label}” holds {count} companies. Move them to another stage first — a stage that still holds companies cannot be deleted.",
+      "delete_busy_one": "1 company has the status “{label}”. Change its status first — a status that companies still have cannot be deleted.",
+      "delete_busy_few": "{count} companies have the status “{label}”. Change their status first — a status that companies still have cannot be deleted.",
+      "delete_busy_many": "{count} companies have the status “{label}”. Change their status first — a status that companies still have cannot be deleted.",
       "key_invalid": "A key may hold only letters, digits, “-” and “_”"
     },
     "legal_basis": {
@@ -4814,7 +4822,7 @@
     },
     "activity": {
       "draft": "Draft — {status}",
-      "stage": "Stage: {from} → {to}",
+      "stage": "Status: {from} → {to}",
       "legal_basis_set": "Legal basis set to {to}",
       "legal_basis_changed": "Legal basis changed from {from} to {to}",
       "blocked": "Blocked: {reason}",
@@ -4824,8 +4832,8 @@
         "import": "Imported",
         "form": "Came in through a form",
         "form_import_failed": "A form entry could not be imported",
-        "stage": "Stage changed",
-        "rule": "Stage rule ran",
+        "stage": "Status changed",
+        "rule": "Status rule ran",
         "draft": "Draft written",
         "sent": "Mail sent",
         "reply": "Reply received",
@@ -4869,7 +4877,7 @@
         "suppressed": "Mail blocked: the address is on the do-not-contact list",
         "linked_customer": "Linked to a customer account",
         "analysis_failed": "Site audit analysis failed ({code})",
-        "rule_error": "Stage rule failed ({error})"
+        "rule_error": "Status rule failed ({error})"
       }
     },
     "block_reason": {
@@ -4926,7 +4934,8 @@
       "groups": {
         "sales": "Sales process",
         "automation": "Automation",
-        "sending": "Sending"
+        "sending": "Sending",
+        "replies": "Replies"
       },
       "none": "No settings available",
       "about": {
@@ -4935,10 +4944,8 @@
         "lead-types": "The kinds of company you sell to; templates can target one",
         "custom-fields": "Your own fields on companies, contacts and deals",
         "scoring": "How points rate a company into segments S1–S4",
-        "rules": "What runs when a company enters a stage: a draft, an audit, a score",
-        "automatic-moves": "Which stage a company moves to after a reply or an opt-out",
-        "sequences": "Follow-up mails sent when nobody answers",
-        "templates": "The texts the AI writes drafts from",
+        "rules": "What runs when a company gets a status: a draft, an audit, a score",
+        "automatic-moves": "Which status a company gets after a reply or an opt-out",
         "reply-classification": "How the AI sorts replies into types",
         "mailboxes": "The addresses mail leaves from, their logins and daily caps",
         "sending-health": "Bounces, opt-outs and complaints; when a mailbox pauses itself",
@@ -5060,7 +5067,7 @@
       "clear": "Clear selection",
       "loading": "Loading drafts…",
       "load_error": "The drafts could not be loaded — try again.",
-      "empty_message": "A draft lands here when a stage rule writes a mail to a company and the mail waits for a person.",
+      "empty_message": "A draft lands here when a status rule writes a mail to a company and the mail waits for a person.",
       "age_today": "today",
       "age_days_one": "{n} day",
       "age_days_few": "{n} days",
@@ -5213,8 +5220,8 @@
       "reason_line": "{rate} of {sent} sent"
     },
     "moves": {
-      "title": "Automatic moves",
-      "description": "Stage moves never leave a won or lost stage. An Unsubscribe reply is how a contact asks to stop mail; it becomes an opt-out once a person confirms it.",
+      "title": "Reply actions",
+      "description": "Reply actions never change a won or lost status. An Unsubscribe reply is how a contact asks to stop mail; it becomes an opt-out once a person confirms it.",
       "event": {
         "first_sent": "First mail sent",
         "reply": "Any reply",
@@ -5224,8 +5231,8 @@
       "move_to": "Move to",
       "no_move": "No move",
       "same_as_reply": "Same as any reply",
-      "keep_stage": "Keep the stage",
-      "forward_only": "Only forward — never back to an earlier stage",
+      "keep_stage": "Keep the status",
+      "forward_only": "Only forward — never back to an earlier status",
       "sequence": "Sequence",
       "seq": {
         "stop": "Stop",
@@ -5236,9 +5243,9 @@
       "alert": "Alert",
       "needs_review": "Needs review",
       "use_default": "Use default",
-      "no_stages": "Add stages first",
+      "no_stages": "Add company statuses first",
       "partial": "Not saved: {n}",
-      "load_error": "The automatic moves could not be loaded — try again.",
+      "load_error": "The reply actions could not be loaded — try again.",
       "alert_level": {
         "high": "High",
         "medium": "Medium",
@@ -5247,7 +5254,7 @@
     },
     "classify": {
       "title": "Reply classification",
-      "description": "What happens after each reply type: Settings → Automatic moves",
+      "description": "What happens after each reply type: Settings → Reply actions",
       "active": "Active",
       "model_card": "Model",
       "prompt_card": "Prompt",
@@ -5317,7 +5324,7 @@
       "custom_fields": "Custom fields"
     },
     "today": {
-      "title": "Today",
+      "title": "Tasks",
       "waiting": "Waiting",
       "drafts_one": "{count} draft to approve",
       "drafts_few": "{count} drafts to approve",
@@ -5522,11 +5529,11 @@
       "title": "Rules",
       "add": "Add rule",
       "edit": "Edit rule",
-      "stage": "Stage",
+      "stage": "Status",
       "stage_all": "All",
       "when": "When",
       "trigger": {
-        "stage_entered": "enters the stage",
+        "stage_entered": "gets the status",
         "intel_ready": "intel is ready"
       },
       "do": "Do",
@@ -5587,24 +5594,28 @@
       "origin_all": "All",
       "origin_none": "(none)",
       "period": "Period",
-      "col_stage": "Stage",
+      "col_stage": "Status",
       "col_now": "Now",
       "col_entered": "Entered",
       "col_left": "Left",
-      "col_mean": "Mean time in stage",
+      "col_mean": "Mean time in status",
       "moves": "Moves",
       "col_move": "From → To",
       "col_companies": "Companies",
       "col_mean_before": "Mean time before the move",
       "origins": "Origins",
-      "no_moves": "No stage moves in this period",
+      "no_moves": "No status changes in this period",
       "empty": "No data yet",
       "days": "{n} d",
       "hours": "{n} h",
       "loading": "Loading the report…",
       "funnel": "Funnel",
-      "funnel_help": "Where companies drop out: of the companies that entered the first stage in the period, the share that entered each next one.",
-      "col_reached": "% of the first stage"
+      "funnel_help": "Where companies drop out: of the companies that got the first status in the period, the share that got each next one.",
+      "col_reached": "% of the first status",
+      "tabs": {
+        "pipeline": "Pipeline",
+        "history": "History"
+      }
     },
     "deals": {
       "title": "Deals",
@@ -5624,16 +5635,13 @@
       "empty_message": "Open one from a company card",
       "empty": "No deals yet",
       "none_match": "No deal matches",
-      "no_stages": "Set up deal stages first",
       "cannot_close": "Deals cannot be closed until there is a won and a lost stage",
       "move_failed": "The deal was not moved",
       "clear_filters": "Clear filters",
       "loading": "Loading deals…",
       "close_on": "close {date}",
-      "board_title": "Deal board",
       "col_stage": "Deal stage",
       "column_empty": "Nothing here yet",
-      "board_desktop_only": "The board is for a larger screen; here are the deals as a list.",
       "none_mine": "No open deals of yours",
       "show_all_deals": "Show all deals",
       "none_archived": "No archived deals",
@@ -5641,7 +5649,8 @@
       "archived": "Archived",
       "archived_title": "Archived deals",
       "none_in_chip": "No deals under {kind}",
-      "none_in_chip_others": "No deals under {kind} — {others}"
+      "none_in_chip_others": "No deals under {kind} — {others}",
+      "add_deal": "Add deal"
     },
     "deal": {
       "title": "Deal",
@@ -5694,8 +5703,31 @@
       "won": "Won",
       "lost": "Lost"
     },
+    "pipeline": {
+      "title": "Pipeline",
+      "view": "Pipeline view",
+      "view_board": "Board",
+      "view_list": "List",
+      "new_deal": "Deal",
+      "stages": "Pipeline stages",
+      "open_summary": "Open: {count}",
+      "add_deal": "+ Add deal",
+      "create_stages": "Create these stages",
+      "create_failed": "Not every stage was created",
+      "sketch_caption": "This is how your pipeline could look. You can rename the stages later in Settings.",
+      "sketch_admin": "The pipeline has no stages yet. Stages are set up by an administrator.",
+      "sketch": {
+        "new": "New",
+        "offer": "Proposal",
+        "negotiation": "Negotiation",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "load_failed": "The pipeline could not be loaded",
+      "retry": "Try again"
+    },
     "deal_stages": {
-      "title": "Deal stages",
+      "title": "Pipeline stages",
       "description": "A new deal starts in the first open stage.",
       "stages": "Stages",
       "add_title": "Add a stage",
@@ -5704,9 +5736,9 @@
       "label": "Label",
       "kind": "Kind",
       "in_use": "This stage holds deals — move them first",
-      "empty": "No deal stages yet — add the first one below",
+      "empty": "No pipeline stages yet — add the first one below",
       "delete_confirm": "Delete the stage {label}?",
-      "saved": "Deal stages saved",
+      "saved": "Pipeline stages saved",
       "delete_busy_one": "{count} deal stands in this stage. Move it first.",
       "delete_busy_few": "{count} deals stand in this stage. Move them first.",
       "delete_busy_many": "{count} deals stand in this stage. Move them first.",
@@ -5729,7 +5761,7 @@
         "email": "Give the e-mail address",
         "reason": "Give the reason",
         "template_key": "Pick a template",
-        "stage_id": "Pick a stage",
+        "stage_id": "Pick a status",
         "action": "Pick what to do",
         "field": "Pick a field"
       },
@@ -5824,14 +5856,14 @@
       "title": "Sequences",
       "inactive": "inactive",
       "days": "Days after previous",
-      "texts": "Follow-up text pool",
       "texts_random": "Each follow-up gets a random text this conversation has not had yet — the list order does not matter.",
       "new_text": "New follow-up text",
       "add_text": "Add text",
       "add": "New sequence",
       "add_step": "Add step",
       "save": "Create sequence",
-      "step_template": "Template"
+      "step_template": "Template",
+      "add_text_error": "The text could not be added — try again."
     },
     "settings": {
       "title": "Send settings"
@@ -6411,7 +6443,7 @@
       },
       "leads": {
         "companies": "Companies, contacts and imports",
-        "settings": "Pipeline stages, company types, rules and profiles",
+        "settings": "Company statuses, pipeline stages, company types, rules and profiles",
         "gdpr": "GDPR export and erasure"
       },
       "communicator": {
@@ -6483,5 +6515,24 @@
     "title": "This page does not exist",
     "go_to": "Go to {page}",
     "home": "Go to the start page"
+  },
+  "outreach": {
+    "sequences": {
+      "tabs": {
+        "sequences": "Sequences",
+        "templates": "Templates",
+        "texts": "Texts"
+      }
+    },
+    "texts": {
+      "empty": "No sequences yet: add one on the Sequences tab."
+    },
+    "inbox": {
+      "channel": "channel {channel}",
+      "empty": "No conversations in this channel"
+    },
+    "approvals": {
+      "all_channels": "all channels"
+    }
   }
 }

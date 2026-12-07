@@ -1,5 +1,8 @@
+import { ref } from "vue";
 import { t } from "@/i18n";
-import { GET_LeadsChannel } from "@/api/leads/api";
+import { GET_LeadsChannel, POST_DealStage } from "@/api/leads/api";
+import { notifyApiError } from "@/composables/useNotify";
+import { AREAS } from "@/configs/areas";
 import { GET_RegionalCurrencies } from "@/api/regional/api";
 import { formatMoney } from "@/utils/format";
 import { activityText } from "@/utils/leadsLabels";
@@ -43,6 +46,73 @@ export function totalLines(totals = []) {
   const oneOff = totals.filter((row) => !isZero(row.one_off)).map((row) => formatMoney(row.one_off, row.currency));
   const recurring = totals.filter((row) => !isZero(row.recurring)).map((row) => recurringText(row.recurring, row.currency));
   return [...oneOff, ...recurring];
+}
+
+// Amounts as whole cents (BigInt): a sum of decimal strings never goes through a float.
+const toCents = (amount) => {
+  const [whole, fraction = ""] = String(amount || "0").split(".");
+  return BigInt(whole + `${fraction}00`.slice(0, 2));
+};
+const fromCents = (cents) => `${cents / BigInt(100)}.${String(cents % BigInt(100)).padStart(2, "0")}`;
+
+// The totals of several columns added up per currency (never across currencies), in the board's totals shape.
+export function sumTotals(columns) {
+  const sums = new Map();
+  for (const row of columns.flatMap((column) => column.totals || [])) {
+    const sum = sums.get(row.currency) || { oneOff: BigInt(0), recurring: BigInt(0) };
+    sums.set(row.currency, { oneOff: sum.oneOff + toCents(row.one_off), recurring: sum.recurring + toCents(row.recurring) });
+  }
+  return [...sums.keys()].sort().map((currency) => ({ currency, one_off: fromCents(sums.get(currency).oneOff), recurring: fromCents(sums.get(currency).recurring) }));
+}
+
+// The pipeline's summary line: the open deals of the board and their totals ("Open: 14 · PLN 186,400.00").
+export function openSummary(columns) {
+  const open = columns.filter((column) => column.stage.kind === "open");
+  const count = open.reduce((total, column) => total + column.count, 0);
+  return [t("leads.pipeline.open_summary", { count }), ...totalLines(sumTotals(open))].join(" · ");
+}
+
+// The pipeline offered to a channel without deal stages (Lejek, empty state A): three open stages, then won and lost.
+export const SKETCH_STAGES = [
+  { key: "new", kind: "open" },
+  { key: "offer", kind: "open" },
+  { key: "negotiation", kind: "open" },
+  { key: "won", kind: "won" },
+  { key: "lost", kind: "lost" },
+];
+const SKETCH_ORDER_STEP = 10;
+
+export const sketchLabel = (key) => t(`leads.pipeline.sketch.${key}`);
+
+// The sketch's stages, one POST each in pipeline order; the first refusal stops the run (the board then reads what exists).
+export async function createSketchStages() {
+  for (const [index, stage] of SKETCH_STAGES.entries()) {
+    await POST_DealStage({ ...stage, label: sketchLabel(stage.key), order: index * SKETCH_ORDER_STEP });
+  }
+}
+
+// Who may create the deal stages (the sketch's "Create these stages", the settings link): write on Leads settings.
+export const canSetUpStages = (access) => access.can(AREAS.LEADS_SETTINGS, "write");
+
+// The pipeline's "+ Deal" page action (the board and the list).
+export const newDealAction = (onClick) => ({ key: "open", label: t("leads.pipeline.new_deal"), icon: "add", role: "primary", mutates: true, testid: "deals-open", onClick });
+
+// "Create these stages" (empty state A of the board and the list) as a page action: the five POSTs, a refusal said in a
+// toast, then `done` (read what exists). Returns the action's factory, its spinner reactive.
+export function useCreateStagesAction(notify, done) {
+  const creating = ref(false);
+  async function create() {
+    creating.value = true;
+    try {
+      await createSketchStages();
+    } catch (err) {
+      notifyApiError(notify, err, t("leads.pipeline.create_failed"));
+    } finally {
+      creating.value = false;
+    }
+    await done();
+  }
+  return () => ({ key: "create-stages", label: t("leads.pipeline.create_stages"), role: "primary", mutates: true, loading: creating.value, testid: "pipeline-create-stages", onClick: create });
 }
 
 // Currency codes a deal can pick: the known ones, the channel default and the deal's own (it still reads).

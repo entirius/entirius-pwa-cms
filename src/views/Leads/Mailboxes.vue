@@ -1,7 +1,7 @@
 <template>
   <PageLayout data-testid="leads-mailboxes">
     <template #header>
-      <PageHeader :title="$t('leads.mailboxes.title')" :back="{ name: 'LeadsSettings' }">
+      <PageHeader :title="$t('leads.mailboxes.title')" :back="{ name: 'OutreachSettings' }">
         <template #actions>
           <ActionBar :actions="actions" />
         </template>

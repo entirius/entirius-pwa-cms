@@ -206,7 +206,7 @@ describe("Leads Thread", () => {
     const phone = mountThread({ desktopHint: true });
     const desktop = mountThread();
     await flushPromises();
-    expect(phone.get('[data-testid="thread-activity"]').text()).toContain("Stage: new → contacted");
+    expect(phone.get('[data-testid="thread-activity"]').text()).toContain("Status: new → contacted");
     expect(phone.get('[data-testid="thread-timeline"]').text()).not.toContain("stage new");
     expect(desktop.find('[data-testid="thread-activity"]').exists()).toBe(false);
     expect(phone.get('[data-testid="thread-desktop-hint"]').text()).toBe("leads.thread.desktop_hint");

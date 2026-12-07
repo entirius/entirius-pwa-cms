@@ -1,7 +1,7 @@
 <template>
   <PageLayout data-testid="leads-automatic-moves">
     <template #header>
-      <PageHeader :title="$t('leads.moves.title')" :back="{ name: 'LeadsSettings' }" :description="$t('leads.moves.description')">
+      <PageHeader :title="$t('leads.moves.title')" :back="{ name: 'OutreachSettings' }" :description="$t('leads.moves.description')">
         <template v-if="!loading" #actions>
           <StatusBadge v-if="isDirty" tone="warning" :dot="false" :label="$t('unsaved.changes')" />
           <ActionBar :actions="actions" />

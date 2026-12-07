@@ -2,6 +2,20 @@
 // rules, imported into each component's scoped style. A view adds only what is its own (the companies column's
 // minimum width, the deal value's outcome colour).
 
+// The deal board's grid (DealsBoard.vue, the empty pipeline's sketch): the stages share the width (up to six fit 1280 px
+// beside the side nav); only a wider pipeline scrolls.
+.board-grid {
+  display: grid;
+  margin: 0;
+  padding: 0 0 var(--space-5);
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(7rem, 1fr);
+  gap: var(--space-3);
+  align-items: stretch;
+  overflow-x: auto;
+  list-style: none;
+}
+
 .column {
   display: flex;
   flex-direction: column;
@@ -82,4 +96,10 @@
   z-index: 1;
   align-self: flex-start;
   margin-top: var(--space-2);
+}
+
+// Each control is its own stacking context (z 1): an open stage menu lifts its control over the next cards' controls,
+// else their buttons paint over the menu.
+.card__control:has([aria-expanded="true"]) {
+  z-index: 2;
 }

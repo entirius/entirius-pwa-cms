@@ -1,47 +1,184 @@
-# CRM panel
+# CRM and Outreach panels
 
-The panel is called **CRM** (menu, titles, breadcrumbs; `panels.leads` in both languages) and its screens live under
-`/crm/...`. Every old `/leads/...` address redirects there with the rest of the path and the query (one catch-all
-route at the end of `src/router/index.js`). What did not change: the panel id `leads` (`VUE_APP_PANELS`), the route
-names, `src/views/Leads`, the stores, the access areas and the API (`api/leads/v2/`). Forms → Leads (contact-form
-leads, `/forms/leads`) is another thing and keeps its name.
+Two panels share one codebase (`src/views/Leads`, `src/views/Communicator`, one `index.vue` layout), split along the
+backend modules:
 
-Salesperson screens for django-leads + django-communicator, mobile first (one thumb at 390 px), desktop =
-same screens in two columns (`src/views/Leads/index.vue`, CSS grid only). One panel for both backends (there is no
-Communicator panel): munin keys `leads` and `communicator` both map to it, and every nav entry, route and
-Settings section carries the module it needs (`requiresModule` / `meta.module` / the hub's filter) — a section of
-a module that is off is simply not there. Nav (Leads CRM): Today (the panel root) · Inbox · Companies · Approvals ·
-Reports · History · Settings; a phone gets Today · Inbox · Companies in the bottom bar (Approvals, Reports, History and Settings are
-`desktopOnly`; a Settings section still opens from a link), which Review (`meta.noBottomBar`) keeps off its sticky
-actions. The Inbox column carries a `SegmentedControl` Conversations | Companies (`leads-list-toggle`, shown with
-both modules); "Companies" opens the full list page. A company card keeps the list it came from in the left column
-from 1440 px (below that it takes the full width) and lights Companies; the board and the import are Companies' page actions and light it too.
-`siteintel` (intel card) and `notifications` (header bell, `src/components/NotificationBar/`)
-gate in-view with `isModuleEnabled` — never map them in `MODULE_TO_PANEL`. Every leads-family call takes the
-channel from `src/stores/leadsChannel.js` (`VUE_APP_LEADS_CHANNEL`, else the required
-`VUE_APP_CHANNEL`), never a literal id. Review reads its draft by id (`review/<id>/`, any status).
-The thread view opens the newest thread of `leads.Company:<id>` (closed or not); older threads sit behind one "Earlier conversations" expander (first `threads/` page, more pages on demand, a row's detail loads with the row so its subject and recipient are readable collapsed) that badges an undecided opt-out; a reply that landed before our newest mail expands that section and opens its thread. A reply that sits in an older thread is marked ("The reply is in this thread") and scrolled into view on arrival (the bell carries only `subject_ref`). A waiting bubble shows no clock of its own: it states `sendState(next_slot)` like the Inbox (`src/utils/leadsTime.js`); a reply's quoted history (from its first `>` line) folds behind a toggle. `/crm/inbox` is one list of every conversation of the channel — one row per `subject_ref` (a company, or any other ref), never one per technical thread (`conversations/`: the newest thread's row, state/draft/waiting/reply from any of its threads, `thread_count > 1` as a quiet "N conversations" hint; 20 per page, a 30 s poll like the bell) behind four `FilterChip`s whose counts come with the list (`counts`): All · Drafts · Waiting · Replies — Drafts is the default while drafts wait. A row keeps one layout and one marker (`InboxRow.vue`; the chip decides it for a conversation in several states): a draft opens Review (the row's draft, even from an older thread, "To:" its own recipient), a waiting mail shows a "Scheduled" badge with `sendState(next_slot)` as its tooltip and Send now while `canSendNow`, a reply its first own line. Other rows open the company card, and a conversation without a company opens its newest thread at `/crm/conversations/:id`. The bell falls back to that view for an unmapped `subject_ref`. The empty Drafts filter keeps the old empty state ("N scheduled, <state>", `inbox-empty`), and the chip bar is `inbox-summary` — both are the emporium `InboxPage` contract. Activity messages are service strings — `activityText` (`src/utils/leadsLabels.js`) turns the known shapes into sentences. Config problems of the screen
-(outgoing SMTP) show as `ConfigBanner code="…"` and the AI toolbox state as `AiToolboxHint` (`src/components/ConfigHealth/`),
-both fed by the store `configHealth` — see `docs/config-health.md`. `data-testid`s are the contract of the
-emporium page objects (`src/entirius_tests/cms_pages/`) — rename both together.
+| Panel | Id (`meta.panel`) | Paths | Backend | Screens |
+|---|---|---|---|---|
+| **CRM** | `leads` | `/crm/...` | django-leads (+ todo) | Pipeline · Companies · Tasks · Reports · Settings |
+| **Outreach** | `outreach` | `/outreach/...` | django-communicator | Inbox · Approvals · Sequences · Settings |
 
-Desktop screens (≥ 1024 px; below that `DesktopOnly.vue` shows "Open on a desktop"): `/crm/board` (stage columns,
-drag or the card's "Change stage" menu (`StageMenu.vue`, as on the deals board) → `companies/<id>/transition/`,
-refused move snaps back; rule badges from
-`GET rules/` — the stages payload carries none), `/crm/import` (U17: `POST imports/preview/` → the column mapping, then `POST imports/` with `mapping`; polls the batch).
-Settings (`meta.page`: full width, one scroller, no DesktopOnly wall; every section on PageLayout + PageHeader, its tables DataTables):
-`/crm/settings` lists the sections, each its own route — `settings/stages` (renames and moves wait for the header Save; reorder = `PATCH stages/<id>/ {order}`
-per moved stage — there is no bulk order endpoint; delete 409 inline), `settings/templates` (+ `/:id`),
-`settings/sequences`, `settings/sending`, `settings/company-types` ("Company types"; the old `settings/lead-types` redirects there; the Stages pattern: rename, reorder by PATCH `order`, deactivate — all on the header Save — delete 409 inline; the code is fixed after create); a section leads back to the hub (the PageHeader `back`; a template goes back to the template list). Lead types are one list for the whole panel — `src/stores/leadTypes.js` (loaded once — a failed load is retried, logout resets it in `App.vue` together with the Inbox company-name cache `src/utils/leadsCompanyNames.js` — `label(code)`, `UNKNOWN` built in): Board chips = the active types in order, the company card's type select, the add-lead form and the template Audience (list column + edit select, shown only with the `leads` module; an audience a communicator does not send is never sent back). `/communicator/*` and `/crm/stages`
-redirect there; the route names (`CommunicatorTemplates`, `CommunicatorSettings`, `LeadsStages`, …) did not change. `/crm/companies/:id` is the company card on every width (`Company.vue`, the name as H1, the domain and the stage /
-lead-type selects in the PageHeader meta; tabs via `?tab=` overview | contacts | timeline ("History": the thread view
-and the company's events) | tasks | intel; a phone opens History, a desktop Overview); notification jumps open
-`?tab=timeline`.
+Both are one-thumb screens at 390 px; a desktop shows the same screens in two columns (`index.vue`, CSS grid only).
+Forms → Leads (contact-form leads, `/forms/leads`) is another thing and keeps its name.
+
+**What did not change:** route names (`LeadsInbox`, `LeadsReview`, `CommunicatorTemplates`, `LeadsMailboxes`, …), so every
+`router.push({ name })` and every bell mapping keeps working; `src/views/Leads`, the stores, the access areas, the API
+(`api/leads/v2/`, communicator's own). Hard-coded path strings are the only thing a move can break: build links by name.
+
+## Panels and munin
+
+- `leads` = CRM, as before. `VUE_APP_PANELS` needs no change on any deploy: `leads` keeps enabling CRM. The CRM panel
+  also stays on with `leads` in `VUE_APP_PANELS` when leads itself is absent; it then opens on Tasks.
+- Outreach has no `VUE_APP_PANELS` entry: `MODULE_TO_PANEL` (`src/stores/munin.js`) maps `communicator` to `outreach`,
+  so the panel appears when munin reports communicator and disappears with it. CRM needs leads, Outreach needs communicator.
+  In the env fallback (munin unreachable, or a panel munin does not report) `leads` brings `outreach` along
+  (`parseEnvPanels`), a gap filler like every other `VUE_APP_PANELS` entry.
+- `src/configs/access.js`: CRM (icon `handshake`, root `/crm/deals/board`, fallback `/crm/today`; areas `leads.companies`,
+  `leads.settings`, `leads.gdpr`, `todo.tasks`, `siteintel.audits`) and Outreach (icon `paper-plane`, root
+  `/outreach/inbox`, fallback `/outreach/settings`; areas `communicator.conversations`, `.review`, `.content`, `.settings`).
+  A user who cannot read a panel's root lands on the first nav entry they can read whose module and version the gate
+  allows (the sidebar's own filter, `filterNavRoutes`), else on the panel's fallback: CRM's Tasks, Outreach's settings
+  hub (it lists only the sections the user can read). Without communicator that hub is refused too: Home.
+- Every nav entry, route and settings section carries the module it needs (`requiresModule` / `meta.module` / the hub's
+  filter); a section of a module that is off is not there. `siteintel` (intel card) and `notifications` (header bell,
+  `src/components/NotificationBar/`) gate in-view with `isModuleEnabled` — never map them in `MODULE_TO_PANEL`.
+- Panel names (`panels.leads` = CRM, `panels.outreach` = Outreach) and the label renames below live in the i18n files
+  only; API and route names did not change.
+
+## Navigation
+
+| Panel | Desktop sidebar | Phone bottom bar (max 4) |
+|---|---|---|
+| CRM | Pipeline (root) · Companies · Tasks · Reports · Settings | Pipeline · Companies · Tasks |
+| Outreach | Inbox (root) · Approvals · Sequences · Settings | Inbox · Approvals · Sequences |
+
+Reports and Settings are `desktopOnly`; a settings section still opens from a link on a phone. Review
+(`meta.noBottomBar`) keeps the bar off its sticky actions. Approvals carries the draft-count badge (`badge: "approvals"`).
+
+Label renames (labels only, PL and EN; the one list — older sections below use the new names): Deals board → Pipeline
+("Lejek"); Stages (company stages) → "Company statuses" (the Settings section and the card's select); Deal stages →
+"Pipeline stages"; Today → Tasks; "Do zatwierdzenia" → "Akceptacja" (EN Approvals); Automatic moves → "Reply actions";
+Review → "Review draft" ("Sprawdź szkic"); the company card's "Open deal" → "Add deal"; the deal list's status filter →
+"Deal status" ("Stan transakcji"). Inbox, Approvals, Review, Sequences and the sending settings are Outreach screens;
+Deals, Companies, Tasks and the company card are CRM.
+
+## Old addresses
+
+Every redirect keeps the rest of the path, the query and the hash (`movedTo` in `src/router/index.js`).
+
+| Old | New |
+|---|---|
+| `/leads/*` | `/crm/*` |
+| `/crm/inbox`, `/crm/inbox/:id` | `/outreach/inbox`, `/outreach/inbox/:id` |
+| `/crm/conversations`, `/crm/conversations/:id` | `/outreach/conversations`, `/outreach/conversations/:id` |
+| `/crm/approvals` | `/outreach/approvals` |
+| `/crm/settings/sequences` | `/outreach/sequences` |
+| `/crm/settings/templates`, `/crm/settings/templates/:id` | `/outreach/sequences/templates`, `/outreach/sequences/templates/:id` |
+| `/crm/settings/mailboxes`, `sending`, `sending-health`, `do-not-contact`, `reply-classification`, `automatic-moves` (+ rest) | the same name under `/outreach/settings/` |
+| `/communicator` | `/outreach` |
+| `/communicator/templates(/:id)` | `/outreach/sequences/templates(/:id)` |
+| `/communicator/sequences` | `/outreach/sequences` |
+| `/communicator/settings` | `/outreach/settings/sending` |
+| `/crm/stages`, `/crm/settings/lead-types` | `/crm/settings/stages`, `/crm/settings/company-types` |
+| a company card `?tab=intel` | the same card, Overview tab |
+
+The CRM root `/crm` goes to `/crm/deals/board` (an older leads, or none, goes to `/crm/today` through the guard); the
+Outreach root `/outreach` goes to `/outreach/inbox`. The `NotFound` page (one route for the whole CMS) links to the start
+of the panel the first path segment names.
+
+## Test-id contract
+
+`data-testid`s are the contract of the emporium page objects (`cms_pages/` of `entirius-test-package-emporium` and
+`entirius-test-package-1`) — rename both together. New in the split: `pipeline-view-switch`, `pipeline-summary`,
+`pipeline-sketch`, `pipeline-sketch-caption`, `pipeline-create-stages`, `pipeline-stage-chip`, `pipeline-stage-deals`,
+`pipeline-add-deal`, `leads-reports-tab-pipeline` / `leads-reports-tab-history`, `outreach-tab-sequences` /
+`-templates` / `-texts`, `communicator-texts`, `texts-empty`, `sequence-texts`, `company-tab-<tab>` (five tabs). The
+settings hub's test id follows the panel: `leads-settings` (CRM), `outreach-settings`. `leads-list-toggle` and its two
+options are gone (no Conversations | Companies switch any more). `deals-view` (the old Board | List switch) is now `pipeline-view-switch`. Unchanged and still relied on: `inbox-empty`,
+`inbox-summary`, `deals-open`. Added by the review round: `pipeline-load-error`, `pipeline-retry`, `inbox-channel`,
+`desktop-only-back`; gone: `deals-no-stages` (the list shows `pipeline-sketch`).
+
+# CRM
+
+Panel id `leads`, `/crm/...`. Layout (`index.vue`): a company card (or the add-company form) shows the company list as its
+left column from 1440 px; below that it takes the full width. The card lights Companies, as do the company board and the
+import (they are Companies' page actions). Desktop-only screens (board, import; ≥ 1024 px) and `page` screens take the
+full width; below 1024 px `DesktopOnly.vue` shows "Open on a desktop" and a button back to the route's phone screen
+(`meta.desktopBack`: Reports and History go back to the Pipeline) or to Companies.
+
+## Pipeline (start screen)
+
+`/crm/deals/board` (`DealsBoard.vue`) opens the panel: `GET deals/board/` columns, one per deal stage (pipeline stage),
+count and totals per currency, an open-deals summary beside the owner chips (default Mine). A Board | List switch
+(`PipelineViewSwitch.vue`) leads to the deal list `/crm/deals`; the list is the Deals section below.
+
+- **Desktop:** the stage columns (`DealBoardColumn.vue`, a won or lost column's label in the outcome's colour), drop a
+  card to move it. **Phone (< 1024 px):** no drag. The stages are scrollable chips (`PipelineStages.vue`) over the
+  picked stage's cards; a stage changes through the card's "Change stage" menu. The first stage shown (the first with
+  deals) stays picked across reloads. Both views render a stage's cards through `DealStageBody.vue` (the empty slot,
+  "+ Add deal", "Show all").
+- **A failed first read:** an error state with "Try again" (`pipeline-load-error`, `pipeline-retry`); a later failed
+  read keeps the board and toasts.
+- **Empty state A, no stages:** a dashed, muted sketch of five columns (New, Proposal, Negotiation, Won, Lost —
+  `PipelineSketch.vue`; a phone shows them as disabled stage chips) with the caption "This is how your pipeline could look". A user with write on `leads.settings` gets
+  the header button "Create these stages" (`pipeline-create-stages`): five `POST deal-stages/` calls in order, won and lost
+  kinds on the last two; a refusal half way keeps the stages made so far and the board shows them. A user without that
+  write sees the same sketch with "The pipeline has no stages yet. Stages are set up by an administrator." and no button.
+  The board and the filters appear only once a stage exists. The deal list (`/crm/deals`) shows the same sketch and
+  action (`useCreateStagesAction`, `canSetUpStages` in `deals.js`).
+- **Empty state B, stages and no deals:** the columns at zero, "+ Add deal" in the first one (not read-only).
+- The header action "Deal" opens the deal dialog (below).
+
+## Companies
+
+`/crm/companies` is the list page; `/crm/board` is the company-status board (a Companies view, desktop) and `/crm/import`
+the import. See the CRM screens and Companies sections below. The company card has five tabs.
+
+`/crm/companies/:id` is the company card on every width (`Company.vue`, the name as H1, the domain and the status /
+company-type selects in the PageHeader meta; below 480 px they stack at full width). Tabs via `?tab=`, in this order:
+**Overview** (Details, the site audit card — status and sources in words, fetched only with read on `siteintel.audits` —,
+Score, the overview and Company insights; what was the Intel tab, `?tab=intel` opens Overview) · **History** ("timeline": the thread view and the company's
+events) · **Deals** · **Tasks** · **Contacts**. A phone opens History, a desktop Overview; notification jumps open
+`?tab=timeline`. Write mail (`ComposeDialog.vue`) and the conversation in History stay in CRM. An Inbox row with a
+company opens this card; a conversation without one stays in Outreach.
 The Contacts tab (`tabs/ContactsTab.vue`) adds, edits and removes contacts — one form at a time, above the
 contacts DataTable — with the primary star (one per company, server-side); the fields are `ContactFields.vue`, shared with the add-lead form. Remove
 answers 204 (never used, deleted) or 200 (used, anonymised) and the status line says which; anonymised rows are history only.
 
-## Communicator sections of Settings
+Desktop screens: `/crm/board` (status columns, drag or the card's "Change stage" menu (`StageMenu.vue`, as on the deals
+board) → `companies/<id>/transition/`, refused move snaps back; rule badges from `GET rules/` — the stages payload
+carries none), `/crm/import` (U17: `POST imports/preview/` → the column mapping, then `POST imports/` with `mapping`; polls the batch).
+
+## Reports
+
+`/crm/reports` is two tabs (`RouteTabs`, `LEADS_REPORTS_TABS`), each its own route: Pipeline (`LeadsReports`, the
+funnel as three tables, origin and period filters) and History (`LeadsHistory`, `/crm/history`). Desktop only.
+
+## Settings (CRM)
+
+`/crm/settings` is the hub of the sales sections (`SETTINGS_HUBS.leads`, `LEADS_SETTINGS_SECTIONS`), two cards:
+Sales process — `settings/stages` (Company statuses), `settings/deal-stages` (Pipeline stages), `settings/company-types`
+(the old `settings/lead-types` redirects), `settings/custom-fields`, `settings/scoring`; Automation — `settings/rules`.
+`meta.page`: full width, one scroller, no DesktopOnly wall; every section on PageLayout + PageHeader, its tables
+DataTables. Statuses: renames and moves wait for the header Save; reorder = `PATCH stages/<id>/ {order}` per moved stage
+(no bulk order endpoint); delete 409 inline. Company types follow the same pattern (rename, reorder by PATCH `order`,
+deactivate — all on the header Save — delete 409 inline; the code is fixed after create). A section leads back to the
+hub (the PageHeader `back`). Company types are one list for the whole panel — `src/stores/leadTypes.js` (loaded once — a
+failed load is retried, logout resets it in `App.vue` together with the Inbox company-name cache
+`src/utils/leadsCompanyNames.js` — `label(code)`, `UNKNOWN` built in): Board chips = the active types in order, the
+company card's type select, the add-lead form and the template Audience (list column + edit select, shown only with the
+`leads` module; an audience a communicator does not send is never sent back).
+The sending settings are in Outreach; Templates and Sequences are no longer settings.
+
+# Outreach
+
+Panel id `outreach`, `/outreach/...`. Layout (`index.vue`): the Inbox is the left column; a phone stacks the screens
+(Inbox, or the open draft or thread), ≥ 1024 px shows both as columns, a conversation only from 1440 px. Without the
+communicator module the panel is not there. There is no Conversations | Companies switch: Outreach lists conversations
+only (the company list is CRM's Companies). Every call takes the
+channel from `src/stores/leadsChannel.js` (`VUE_APP_LEADS_CHANNEL`, else the required
+`VUE_APP_CHANNEL`), never a literal id. Review reads its draft by id (`review/<id>/`, any status).
+
+## Inbox, Review and conversations
+
+The thread view opens the newest thread of `leads.Company:<id>` (closed or not); older threads sit behind one "Earlier conversations" expander (first `threads/` page, more pages on demand, a row's detail loads with the row so its subject and recipient are readable collapsed) that badges an undecided opt-out; a reply that landed before our newest mail expands that section and opens its thread. A reply that sits in an older thread is marked ("The reply is in this thread") and scrolled into view on arrival (the bell carries only `subject_ref`). A waiting bubble shows no clock of its own: it states `sendState(next_slot)` like the Inbox (`src/utils/leadsTime.js`); a reply's quoted history (from its first `>` line) folds behind a toggle. `/outreach/inbox` is one list of every conversation of the channel — one row per `subject_ref` (a company, or any other ref), never one per technical thread (`conversations/`: the newest thread's row, state/draft/waiting/reply from any of its threads, `thread_count > 1` as a quiet "N conversations" hint; 20 per page, a 30 s poll like the bell) behind four `FilterChip`s whose counts come with the list (`counts`): All · Drafts · Waiting · Replies — Drafts is the default while drafts wait. A row keeps one layout and one marker (`InboxRow.vue`; the chip decides it for a conversation in several states): a draft opens Review (the row's draft, even from an older thread, "To:" its own recipient), a waiting mail shows a "Scheduled" badge with `sendState(next_slot)` as its tooltip and Send now while `canSendNow`, a reply its first own line. Other rows open the company card (in CRM, `/crm/companies/:id`), and a conversation without a company opens its newest thread at `/outreach/conversations/:id`. The bell falls back to that view for an unmapped `subject_ref`. The empty Drafts filter keeps the old empty state ("N scheduled, <state>", `inbox-empty`), and the chip bar is `inbox-summary` — both are the emporium `InboxPage` contract. Activity messages are service strings — `activityText` (`src/utils/leadsLabels.js`) turns the known shapes into sentences. Config problems of the screen
+(outgoing SMTP) show as `ConfigBanner code="…"` and the AI toolbox state as `AiToolboxHint` (`src/components/ConfigHealth/`),
+both fed by the store `configHealth` — see `docs/config-health.md`. `data-testid`s are the contract of the
+emporium page objects (`src/entirius_tests/cms_pages/`) — rename both together.
+
+## Sequences, templates, texts and sending settings
+
+`/outreach/sequences` is one nav entry with three route tabs (`RouteTabs`, `OUTREACH_SEQUENCES_TABS`): **Sequences** (`SequenceList.vue`), **Templates** (`/outreach/sequences/templates`, `TemplateList.vue`; edit at `.../templates/:id`) and **Texts** (`/outreach/sequences/texts`, `SequenceTexts.vue`: one card per sequence with its text pool and an add form). The entry is lit on every tab and in the template editor. `/outreach/settings` is the hub of the sending sections (`SETTINGS_HUBS.outreach`, `OUTREACH_SETTINGS_SECTIONS`), two cards: Sending — Mail accounts (`settings/mailboxes`), Sending (`settings/sending`), Sending health, Do not contact; Replies — Reply classification and Reply actions (`settings/automatic-moves`). Reply actions are leads data (`leads.settings`, `stage-events/`), so that one section also needs the leads module and is absent without it.
 
 Template edit sends `auto_approve` back unchanged (Grappelli-only), test-generate
 never saves. `GET templates/` is unpaginated (every template of the channel in `results`) and takes no `is_active`
@@ -53,9 +190,9 @@ any earlier, so it offers no second Send now — a reload keeps that). The depar
 clock that slides: `sendState` (`src/utils/leadsTime.js`) names an hour only for a `next_slot` in the future,
 else it says due / daily cap reached / waiting for the window with its hours; a used-up cap wins over any slot and
 a closed window (policy `windows`, channel time zone) never shows a clock. `next_slot` (outbox endpoint, `GET_WaitingMessages`)
-is the one slot the Inbox rows, the Review confirmation (looked up after accept), the thread bubbles and this table all read, so no two screens disagree. The waiting table (DataTable, the recipient under the company) keeps Send now inside the card at 1280 px with the sidebar open; `scheduled-row` + `data-message` sit on the row through DataTable `rowAttrs`. Sequences: create (no step edit API) + the text pool: add, edit in place through the row's edit square (future follow-ups only), remove — a text a thread already got is deactivated, not deleted (DELETE answers 200 with the row instead of 204), listed dimmed with Restore (`TextPool.vue`).
+is the one slot the Inbox rows, the Review confirmation (looked up after accept), the thread bubbles and this table all read, so no two screens disagree. The waiting table (DataTable, the recipient under the company) keeps Send now inside the card at 1280 px with the sidebar open; `scheduled-row` + `data-message` sit on the row through DataTable `rowAttrs`. Sequences: create (no step edit API). Texts tab: the text pool of every sequence: add, edit in place through the row's edit square (future follow-ups only), remove — a text a thread already got is deactivated, not deleted (DELETE answers 200 with the row instead of 204), listed dimmed with Restore (`TextPool.vue`).
 
-## Sender settings (U20–U25)
+## Sender settings (U20–U25, Outreach → Settings → Mail accounts)
 
 A user may have several mailboxes. The mailbox form (`MailboxEdit.vue`) carries `brand` (a slug, lower-cased before
 the save, checked against `[a-z0-9.-]{0,32}`; the hint lists the brands already on the mailboxes), CC and BCC as two address lists (`AddressList.vue`: Enter or leaving the field adds, several at once split by commas / spaces,
@@ -79,10 +216,11 @@ most 200); hidden without company attributes.
 Every one is dormant on an older backend: the nav entry, the hub section and the route (`meta.moduleVersion`, checked
 by the guard with `isModuleAtLeast`) need 0.5.0; the in-view parts ask `outboundOn(munin, module)`
 (`src/utils/leadsOutbound.js`, also the reply-type tones, the mailbox states and `problemText` for a draft's
-`blocker`). `/crm/approvals` (desktop entry, nav `badge: "approvals"` from `src/stores/approvals.js`, a 30 s poll the
-panel wrapper starts with read on `communicator.review`) is the only cross-channel screen: the approval endpoints carry
+`blocker`). `/outreach/approvals` (a phone-bar entry too, nav `badge: "approvals"` from `src/stores/approvals.js`, a 30 s poll the
+panel wrapper starts with read on `communicator.review`) is the only cross-channel screen (its header says "all
+channels"; the Inbox names its channel, `inbox-channel`): the approval endpoints carry
 no channel; a row of the active channel opens Review, another channel's row a drawer with its own Approve / Reject;
-bulk calls go in chunks of 100. Settings sections (`LEADS_SETTINGS_SECTIONS`, one hub card per `group`):
+bulk calls go in chunks of 100. Settings sections (`OUTREACH_SETTINGS_SECTIONS`, one hub card per `group`):
 `settings/mailboxes` (+ `/:id`, `new` adds; passwords are write-only — the form never holds a stored one and never
 sends an empty one; the bell maps `communicator.Mailbox:<id>` there), `settings/sending-health`,
 `settings/automatic-moves` (leads `stage-events/` and communicator `reply-classes/plans/` on one Save, one request per
@@ -97,11 +235,11 @@ the draft's `blocker` and disables Send with it, a contact row opens `SendCheckD
 
 Every part is dormant on an older backend (`outboundOn(munin, "leads")`, routes `meta.moduleVersion`); tasks also
 need `isModuleInstalled("todo")` and read on `todo.tasks` (`src/api/todo/api.js`, the leads JWT client, `tz` = the
-channel's time zone). `/crm/today` (no area: its blocks gate themselves) lists the caller's tasks by chip (Due now
+channel's time zone). `/crm/today` (Tasks, formerly Today; no area: its blocks gate themselves) lists the caller's tasks by chip (Due now
 = `today/` for "Mine", else `tasks/?due=overdue` + `?due=today`; Upcoming, No date, Done, Cancelled = `tasks/` pages;
 a cancelled row says who, when and why (`cancelledLine`, `views/Leads/tasks.js`; the date stands once, the due badge
 just says "Cancelled"), reopens, never edits; the company card's Cancelled tasks are the same row) and the
-drafts / replies waiting (links to the Inbox chips, `?filter=draft|replied`). The company card's Tasks tab lists the 20
+drafts / replies waiting (links to the Outreach Inbox chips, `/outreach/inbox?filter=draft|replied`). The company card's Tasks tab lists the 20
 newest cancelled tasks under the open ones (U5); every History line of the card ends with its author (`activityActor`). `/crm/companies` is a page: search,
 owner chips, every filter (`attr.<key>` for `show_in_list` attributes), the sort (allowlist: `last_activity_at`,
 `score_points`, `owner__username`) and the page live in the URL; the API pages (20) and filters; bulk "Assign owner"
@@ -110,13 +248,13 @@ changed), Score (the last `score` activity's reasons, Score now; 409 `no_scoring
 Tasks (`subject_ref = leads.Company:<id>`, inside `ReadonlyArea` `todo.tasks`), Write mail (`ComposeDialog.vue`:
 the gate's `mailable/` answer disables Send with its reason; 409 `not_eligible` / `no_legal_basis` under To) and the
 contact custom fields. One task dialog (`TaskDialog.vue`) adds, edits, logs a call (a phone task created, then done)
-and closes a task with its outcome; its company picker (Add task from Today) asks `companies/?mine_first=true` and,
+and closes a task with its outcome; its company picker (Add task from Tasks) asks `companies/?mine_first=true` and,
 with nothing typed, says "showing X of Y" in a line under the picker (U6; a live value, never a hint). Custom fields render through `CustomFields.vue` + `customFields.js`
 (`fieldsFromDefinitions`, `validateValues`, `changedValues`, `formatValue`: the boot per kind). Settings sections:
 `settings/custom-fields` (`?entity=` company | contact | deal; the key is fixed after create, a 409 on the kind locks
 it; reorder = one PATCH `order` per moved row), `settings/scoring` (one active profile; Save creates it) and
 `settings/rules` (conditions from `GET fields/`); Scoring and Rules share `ConditionRow.vue` (ops per kind, "is empty"
-hides the value). `/crm/reports` (desktop) is the funnel as three tables, origin and period filters. `/crm/history` (desktop, U11) is
+hides the value). `/crm/reports` (desktop; the Pipeline tab) is the funnel as three tables, origin and period filters. `/crm/history` (desktop, U11; the History tab of Reports) is
 the channel journal (`GET activities/`, server-paged): when, who, what, on what (company link · deal), reason in its own
 column (left out of the sentence; a coded one — `reply:not_now`, `wrong_person` — as its label, a typed one as
 typed); filters person (`activities/actors/`: one entry per person, and one Import for every batch), kind, period, company (`views/Leads/history.js`); the filters and the page live in the URL (Back from a company card
@@ -126,12 +264,11 @@ keeps them) and an older answer never replaces a newer one. Never parse a
 ## Deals (django-leads 0.5.0)
 
 Dormant on an older backend like the CRM screens (`meta.moduleVersion`, nav `minVersion`); deals ride
-`leads.companies`, deal stages `leads.settings` — no new area. `/crm/deals` (`Deals.vue`, every width, nav entry 4
-and the phone bar) lists `GET deals/`: search, owner chips (default Mine), status (default Open; cleared = `kind=all`),
+`leads.companies`, deal stages `leads.settings` — no new area. `/crm/deals` (`Deals.vue`, every width; the List of the Pipeline
+Board | List switch) lists `GET deals/`: search, owner chips (default Mine), status (default Open; cleared = `kind=all`),
 deal stage and the expected-close range (`close_from` / `close_to`, written as one change), the sort (allowlist:
 `expected_close_date`, `value_one_off`, `value_recurring`) and the page live in the URL; a phone shows deal and
-stage only (every other column has a `priority`). `/crm/deals/board` (`DealsBoard.vue`, `meta.desktop`; the wall
-links back to the list through `meta.desktopBack`) shows `GET deals/board/` columns (`DealBoardColumn.vue`,
+stage only (every other column has a `priority`). `/crm/deals/board` (`DealsBoard.vue`, the Pipeline start screen above, every width) shows `GET deals/board/` columns (`DealBoardColumn.vue`,
 `DealCard.vue`; both boards share `board.scss`, one column and card shape): count, totals per currency (`deals.js`
 `totalLines` — one line per currency, never added across; a won or lost column and its cards' values in the
 outcome's colour),
@@ -143,11 +280,11 @@ select in the header; Details (`DealDetails.vue`: values, currency, period, expe
 fields of entity `deal`; a value without a currency is refused on Currency); Tasks (`tabs/TasksTab.vue` with `deal`:
 `subject_ref` / `subject_label` from the deal); History (`GET deals/<id>/activities/`, moves in stage labels). The
 company card gains a Deals tab (`tabs/DealsTab.vue`, `GET companies/<id>/deals/`, chips with the card's `deals`
-counts); "Open deal" (`DealDialog.vue` + `DealForm.vue`) pre-fills the company, its name as the title, the primary
+counts); "Add deal" (`DealDialog.vue` + `DealForm.vue`) pre-fills the company, its name as the title, the primary
 contact and the channel's default currency (`GET channel/` — `leads.settings`; unreadable = the API fills it), owner
-and stage are the server's. Settings → Deal stages (`DealStages.vue`): label and kind per row, one page Save for the
+and stage are the server's. Settings → Pipeline stages (`DealStages.vue`): label and kind per row, one page Save for the
 changed rows (the unsaved state beside it, a toast when they landed), reorder by the arrows, delete (the dialog counts
-the stage's deals first; a 409 → "This stage holds deals") and Add. The deal board is titled "Deal board", so its crumbs never read "Deals / Deals". Amounts stay decimal strings (`BasicInput format="money"`,
+the stage's deals first; a 409 → "This stage holds deals") and Add. Amounts stay decimal strings (`BasicInput format="money"`,
 shown through `formatCost`). The bell maps `leads.Deal:<id>` to the deal card.
 
 **Deal archive (django-leads with `archived_at`).** A won or lost deal's card shows Archive beside Reopen, both in
@@ -165,6 +302,8 @@ the deal card, on Add company and on the company card is `goBackTo(router, fallb
 the company card's Deals tab list no archived deal. History reads `deal_archived` / `deal_restored`.
 A read-only role sees neither Archive nor Restore (`mutates`).
 
+# Acceptance history
+
 ## Supervisor's walk before the owner's acceptance (plan 34)
 
 - **Archived on the Deals list**: always there, also for a salesperson whose Mine list is empty; no detection of
@@ -175,7 +314,7 @@ A read-only role sees neither Archive nor Restore (`mutates`).
   (`reply_kind` `reply`): no opt-out mark, its Next line follows the plan of its class. A read-only role sees neither
   button (`mutates`).
 - **Cancel**: the button that leaves a Leads dialog or sheet with an action of its own reads "Cancel" (Log call and
-  every task dialog, Open deal, the lost reason, Write mail, Check an address); "Close" stays only where the dialog
+  every task dialog, the deal dialog, the lost reason, Write mail, Check an address); "Close" stays only where the dialog
   has nothing to do ("Why no mail?", a stage that still holds deals). A ConfirmDialog names what is kept ("Keep task"
   beside "Cancel task"). `tests/unit/views/Leads/dialogLabels.spec.js` walks the panel's files.
 
@@ -233,7 +372,7 @@ One rule: the same thing looks the same everywhere.
   stand in this stage. Move them first." and only Close; without "No deal stands in this stage." and Delete; an
   unreadable count asks as before (the 409 stays inline).
 - **Templates** say under the heading that they come with the mail module and are changed, not added, here.
-- **Smaller**: "Skip and do not contact the company"; Today's Done chip says how it fills and Reopen refreshes Due now;
+- **Smaller**: "Skip and do not contact the company"; Tasks' Done chip says how it fills and Reopen refreshes Due now;
   the empty Inbox pane speaks of the active chip; Why no mail? reasons start upper-case, the badge keeps its width;
   the company Overview leaves out name, stage and type (the header has them), an unknown type reads "Unknown"; a
   conversation without a company is headed by the other side once; an empty deal chip names what the others hold;
@@ -255,7 +394,7 @@ One rule: the same thing looks the same everywhere.
   `certificate` answer has its sentence and its next step.
 - **Unknown address**: one catch-all route (`NotFound`, `src/views/NotFound/NotFound.vue`) for the whole CMS; the global
   guard gives it the panel its first path segment names (the shell's side menu and crumbs follow), and the page links
-  to that panel's start (for `/crm/…`: Today). Company types live at `settings/company-types`; `settings/lead-types`
+  to that panel's start (for `/crm/…`: the pipeline). Company types live at `settings/company-types`; `settings/lead-types`
   redirects (route name `LeadsLeadTypes` and the API names stay).
 - **Fresh card**: a confirmed opt-out (newest or earlier conversation) emits `changed`; the card reloads its contacts,
   History and tasks.
@@ -266,7 +405,7 @@ One rule: the same thing looks the same everywhere.
   "Unknown" (muted) for none; the List / Board switch follows a language switch (`listBoardOptions`). History: every
   activity kind of leads has `leads.activity.kind.<kind>` in both locales and the fixed service messages
   `leads.activity.msg.*`; an unknown message reads as its kind, never the service's English.
-- **Smaller**: Today's task row opens its company on a phone; an Inbox reply row carries Replied once; Why no mail?
+- **Smaller**: Tasks' task row opens its company on a phone; an Inbox reply row carries Replied once; Why no mail?
   only beside a blocked contact; a done task's Due says when; Stages order by the arrows only; an empty rule says it
   runs for every company; the Deals filter badge ignores the default status; mailbox addresses break after the "@".
 
@@ -275,10 +414,10 @@ One rule: the same thing looks the same everywhere.
 - **Layout**: below 1440 px a company card and a conversation take the full width (`leads--focus` in
   `src/views/Leads/index.vue`, CSS only; the column stays mounted, hidden); from 1440 px the column stays beside them
   and marks the open company's row by its `subject_ref`. The Inbox chip lives in the `leadsThread` store, so a remount
-  (Today in between) comes back on it. A Conversation is headed by its company (`subject_label`), else the other
+  (Tasks in between) comes back on it. A Conversation is headed by its company (`subject_label`), else the other
   side's address, and has Back on every width.
 - **API fields of plan 23**, each with the first round's workaround only for a response without it: contact
-  `mail_block` (the badge, red "Blocked" with the reason as its tooltip), conversation list `needs_review=true` (Today's
+  `mail_block` (the badge, red "Blocked" with the reason as its tooltip), conversation list `needs_review=true` (Tasks
   "N replies need review"), timeline `reply_id` (Reply) and `composed` (the "Mail written by hand" tag, also on a
   draft row of the Inbox; the desktop History tab reads no activities when the entries carry it), rule run
   `company_name` ("Last runs"), and an import report without `ignored_column:` rows (an older one's are dropped).
@@ -296,8 +435,8 @@ One rule: the same thing looks the same everywhere.
   with "Nothing to save" (`ActionBar` action `title`) until something changed. Send settings: the cards expose
   `{ dirty, save }` and the page saves only the changed ones (each card keeps its own error); Stages and Company types
   keep renames, switches and moves until Save.
-- **Tasks**: the dialog gets the stored task (Today's row shows kind and owner as words); on a phone a task is stacked
-  lines with Mark done as an icon, Today's chips wrap.
+- **Tasks**: the dialog gets the stored task (the Tasks row shows kind and owner as words); on a phone a task is stacked
+  lines with Mark done as an icon, the Tasks chips wrap.
 - **Administration**: the read-only notice is a flat warning bar (`PageLayout`); read-only Rules offer "View rule";
   Templates show the language by name; a mailbox address is a link; Sending health shows an over-limit rate as one
   warning badge and an automatic pause as "<rate> of <n> sent".
@@ -334,7 +473,7 @@ One rule: the same thing looks the same everywhere.
   (`tests/unit/views/Leads/SettingsReadonly.spec.js` and each section's spec).
 - **Approvals**: the bulk bar rides the PageLayout footer above the pager (pinned at the bottom, the rows never move
   when the first one is ticked); no row checkboxes read-only; at a desk
-  Today's drafts counter opens Approvals, and a draft opened from Approvals (`?from=approvals`, `FROM_APPROVALS`)
+  Tasks' drafts counter opens Approvals, and a draft opened from Approvals (`?from=approvals`, `FROM_APPROVALS`)
   keeps Approvals in its crumbs and as its way back.
 - **Hub**: each section has one line saying what it changes (`leads.settings.about.<key>`).
 - **Boots**: a `max-content` DataTable column no longer truncates by default; a disabled primary button and a
@@ -356,7 +495,7 @@ One rule: the same thing looks the same everywhere.
 - **Refresh**: a sent mail, a draft request or a saved task reloads the card (`changed`); Thread reads itself again
   when the card hands it a new `refresh` object.
 - **Tasks**: Edit (`task-edit`, the title link `task-title-link`) and Cancel task with a reason; the dialog takes away
-  a live success toast when it opens; Today's chip is `?chip=`. Dates: `formatLeadsDay` / `formatLeadsDateTime`
+  a live success toast when it opens; the Tasks chip is `?chip=`. Dates: `formatLeadsDay` / `formatLeadsDateTime`
   (`src/utils/leadsTime.js`).
 - **Approvals**: the company from `subject_label` + `subject_ref` as a link, the channel by its PIM name, an "Approve N
   drafts?" step. **Inbox** `?review=1`: only the loaded conversations whose newest reply needs review (client-side).

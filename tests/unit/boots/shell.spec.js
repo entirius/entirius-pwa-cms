@@ -236,14 +236,14 @@ describe("BottomTabBar", () => {
     const nav = mountIt(BottomTabBar).get("nav");
     expect(nav.attributes("aria-label")).toBe("CRM");
     expect(nav.attributes("data-fid")).toBe("tab-bar");
-    expect(nav.findAll("a").map((a) => a.attributes("href"))).toEqual(["/crm/today", "/crm/inbox", "/crm/companies"]);
+    expect(nav.findAll("a").map((a) => a.attributes("href"))).toEqual(["/crm/companies", "/crm/today"]);
     expect(nav.get("[aria-current='page']").attributes("href")).toBe("/crm/companies");
   });
 
   it("is hidden with one entry and on meta.noBottomBar", async () => {
     await goTo("/checkout-orders/orders", { panel: "checkout" });
     expect(mountIt(BottomTabBar).find("nav").exists()).toBe(false);
-    await goTo("/crm/inbox/3", { panel: "leads", noBottomBar: true });
+    await goTo("/outreach/inbox/3", { panel: "outreach", noBottomBar: true });
     expect(mountIt(BottomTabBar).find("nav").exists()).toBe(false);
   });
 });

@@ -1,10 +1,17 @@
 const { test, expect } = require('@playwright/test');
 const { login } = require('../helpers/auth');
 const { SUPERUSER } = require('./helpers/users');
+const { escapeRegExp } = require('./helpers/text');
+const en = require('../../src/i18n/locales/en.json');
+const pl = require('../../src/i18n/locales/pl.json');
+
+// The admin profile picks the UI language: a text of either locale counts.
+const anyOf = (pick) => new RegExp(`(${[pick(en), pick(pl)].map(escapeRegExp).join('|')})`);
+const SKIPPED = anyOf((t) => t.leads.review.skipped);
 
 /**
- * The Leads shell and its shared controls (plan 26, acceptance walk 3): an unknown Leads address is the not-found page
- * with a working way to Today; the old Company types address redirects; Escape in Edit task closes the calendar only
+ * The Leads shell and its shared controls (plan 26, acceptance walk 3): an unknown CRM address is the not-found page
+ * with a working way to the pipeline (the CRM start screen); the old Company types address redirects; Escape in Edit task closes the calendar only
  * (the typed title survives, the dialog stays) and the calendar's week starts on Monday; a draft skipped in Review is
  * one closed line in its company's History. The spec makes its own company (run-unique domain), task and draft through
  * the API; the task is cancelled at the end (the todo API deletes none), the draft is skipped by the test itself, and
@@ -53,12 +60,12 @@ test.describe('Leads shell (desktop)', () => {
     await login(page, ...SUPERUSER);
   });
 
-  test('an unknown Leads address is the not-found page with a way to Today; the old Company types address redirects', async ({ page }) => {
+  test('an unknown CRM address is the not-found page with a way to the pipeline; the old Company types address redirects', async ({ page }) => {
     await page.goto('/crm/no-such-page/7');
-    await expect(page.getByTestId('not-found')).toContainText('This page does not exist');
+    await expect(page.getByTestId('not-found')).toContainText(anyOf((t) => t.not_found.title));
     await page.getByTestId('not-found-start').click();
-    await expect(page).toHaveURL(/\/crm\/today$/);
-    await expect(page.getByTestId('leads-today')).toBeVisible();
+    await expect(page).toHaveURL(/\/crm\/deals\/board(\?|$)/);
+    await expect(page.getByTestId('leads-deals-board')).toBeVisible();
 
     await page.goto('/crm/settings/lead-types');
     await expect(page).toHaveURL(/\/crm\/settings\/company-types$/);
@@ -84,7 +91,7 @@ test.describe('Leads shell (desktop)', () => {
       await picker.locator('.basic-date-picker__trigger').click();
       const calendar = picker.locator('.flatpickr-calendar');
       await expect(calendar).toBeVisible();
-      await expect(calendar.locator('.flatpickr-weekday').first()).toHaveText(/^\s*Mon\s*$/);
+      await expect(calendar.locator('.flatpickr-weekday').first()).toHaveText(/^\s*(Mon|Pn)\s*$/);
 
       await page.keyboard.press('Escape');
       await expect(calendar).toBeHidden();
@@ -107,17 +114,17 @@ test.describe('Leads shell (desktop)', () => {
     });
     expect(draft.status, 'the draft waits for review').toBe('review_required');
 
-    await page.goto(`/crm/inbox/${draft.id}`);
+    await page.goto(`/outreach/inbox/${draft.id}`);
     await expect(page.getByTestId('review-draft')).toBeVisible();
     await page.getByTestId('review-skip').click();
-    await expect(page.getByText('Skipped — this mail will not be sent')).toBeVisible();
+    await expect(page.getByText(SKIPPED)).toBeVisible();
     // U1: the skip reaches the service when its Undo time (4 s) is over; a full page load before that cancels it
     await expect(page.getByTestId('review-undo')).toBeHidden({ timeout: 10_000 });
 
     await page.goto(`/crm/companies/${company.id}?tab=timeline`);
     const line = page.getByTestId('timeline-skipped-line');
     await expect(line).toHaveCount(1);
-    await expect(line).toContainText('Draft skipped by');
+    await expect(line).toContainText(anyOf((t) => t.leads.thread.skipped_by.split(' {')[0]));
     await line.click();
     await expect(page.locator('details.tl__skipped')).toHaveAttribute('open', '');
   });
@@ -135,11 +142,11 @@ test.describe('Leads shell (phone)', () => {
     const first = await createDraft(page, company, `first-${testInfo.retry}`);
     const second = await createDraft(page, company, `second-${testInfo.retry}`);
     try {
-      await page.goto(`/crm/inbox/${first.id}`);
+      await page.goto(`/outreach/inbox/${first.id}`);
       await expect(page.getByTestId('review-draft')).toBeVisible();
       await page.getByTestId('review-skip').click();
-      await expect(page.getByTestId('review-confirmation')).toHaveText('Skipped — this mail will not be sent');
-      await expect(page).not.toHaveURL(new RegExp(`/crm/inbox/${first.id}$`));
+      await expect(page.getByTestId('review-confirmation')).toHaveText(SKIPPED);
+      await expect(page).not.toHaveURL(new RegExp(`/outreach/inbox/${first.id}$`));
       await expect(page.getByTestId('review-draft')).toBeVisible();
       // nothing lies over the action row: a trial click passes Playwright's hit test at once, well inside the 4 s line
       // (the next draft is the queue's; a seed draft with a problem has Send disabled by design — then its Skip)

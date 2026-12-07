@@ -9,27 +9,55 @@
 // Keeping the list here (not inline in Navigation) lets both consumers agree on the count without
 // duplicating the route table.
 
-// The sections of Leads → Settings (the hub behind the one "/crm/settings" entry): nav glyphs like the entries
-// below, not icons.js meanings; `module` hides a section whose backend is off.
-export const LEADS_SETTINGS_GROUPS = ["sales", "automation", "sending"];
+import { OUTBOUND_VERSION } from "@/utils/leadsOutbound";
 
-// `minVersion` (with `module`): the section needs that backend version (`isModuleAtLeast`); `group` = its hub card.
+// The settings hubs of CRM and Outreach (one Settings.vue, `meta.panel` picks the hub): the sections behind the one
+// "Settings" entry of each panel; nav glyphs like the entries below, not icons.js meanings; `module` hides a section
+// whose backend is off, `minVersion` (with `module`) one that needs a newer backend (`isModuleAtLeast`); `group` = its
+// hub card. Sales settings sit in CRM, sending settings in Outreach; templates and sequences are the Sequences entry.
 export const LEADS_SETTINGS_SECTIONS = [
   { key: "stages", route: "LeadsStages", labelKey: "nav.leads_stages", icon: "list-ol", module: "leads", group: "sales" },
-  { key: "deal-stages", route: "LeadsDealStages", labelKey: "nav.leads_deal_stages", icon: "layer-group", module: "leads", minVersion: "0.5.0", group: "sales" },
+  { key: "deal-stages", route: "LeadsDealStages", labelKey: "nav.leads_deal_stages", icon: "layer-group", module: "leads", minVersion: OUTBOUND_VERSION, group: "sales" },
   { key: "lead-types", route: "LeadsLeadTypes", labelKey: "leads.lead_types.title", icon: "tags", module: "leads", group: "sales" },
-  { key: "custom-fields", route: "LeadsCustomFields", labelKey: "leads.fields.title", icon: "list-check", module: "leads", minVersion: "0.5.0", group: "sales" },
-  { key: "scoring", route: "LeadsScoring", labelKey: "leads.scoring.title", icon: "ranking-star", module: "leads", minVersion: "0.5.0", group: "sales" },
-  { key: "rules", route: "LeadsRules", labelKey: "leads.rules.title", icon: "bolt", module: "leads", minVersion: "0.5.0", group: "automation" },
-  { key: "automatic-moves", route: "LeadsAutomaticMoves", labelKey: "nav.leads_automatic_moves", icon: "diagram-next", module: "leads", minVersion: "0.5.0", group: "automation" },
-  { key: "sequences", route: "CommunicatorSequences", labelKey: "nav.communicator_sequences", icon: "repeat", module: "communicator", group: "automation" },
-  { key: "templates", route: "CommunicatorTemplates", labelKey: "nav.communicator_templates", icon: "file-lines", module: "communicator", group: "automation" },
-  { key: "reply-classification", route: "LeadsReplyClassification", labelKey: "nav.leads_reply_classification", icon: "wand-magic-sparkles", module: "communicator", minVersion: "0.5.0", group: "automation" },
-  { key: "mailboxes", route: "LeadsMailboxes", labelKey: "nav.leads_mailboxes", icon: "at", module: "communicator", minVersion: "0.5.0", group: "sending" },
-  { key: "sending-health", route: "LeadsSendingHealth", labelKey: "nav.leads_sending_health", icon: "heart-pulse", module: "communicator", minVersion: "0.5.0", group: "sending" },
-  { key: "sending", route: "CommunicatorSettings", labelKey: "nav.communicator_settings", icon: "paper-plane", module: "communicator", group: "sending" },
-  { key: "do-not-contact", route: "LeadsDoNotContact", labelKey: "nav.leads_do_not_contact", icon: "ban", module: "communicator", minVersion: "0.5.0", group: "sending" },
+  { key: "custom-fields", route: "LeadsCustomFields", labelKey: "leads.fields.title", icon: "list-check", module: "leads", minVersion: OUTBOUND_VERSION, group: "sales" },
+  { key: "scoring", route: "LeadsScoring", labelKey: "leads.scoring.title", icon: "ranking-star", module: "leads", minVersion: OUTBOUND_VERSION, group: "sales" },
+  { key: "rules", route: "LeadsRules", labelKey: "leads.rules.title", icon: "bolt", module: "leads", minVersion: OUTBOUND_VERSION, group: "automation" },
 ];
+
+// Reply actions (automatic moves) are leads data (`leads.settings`) set off by a reply: they sit with the reply types.
+export const OUTREACH_SETTINGS_SECTIONS = [
+  { key: "mailboxes", route: "LeadsMailboxes", labelKey: "nav.leads_mailboxes", icon: "at", module: "communicator", minVersion: OUTBOUND_VERSION, group: "sending" },
+  { key: "sending", route: "CommunicatorSettings", labelKey: "nav.communicator_settings", icon: "paper-plane", module: "communicator", group: "sending" },
+  { key: "sending-health", route: "LeadsSendingHealth", labelKey: "nav.leads_sending_health", icon: "heart-pulse", module: "communicator", minVersion: OUTBOUND_VERSION, group: "sending" },
+  { key: "do-not-contact", route: "LeadsDoNotContact", labelKey: "nav.leads_do_not_contact", icon: "ban", module: "communicator", minVersion: OUTBOUND_VERSION, group: "sending" },
+  { key: "reply-classification", route: "LeadsReplyClassification", labelKey: "nav.leads_reply_classification", icon: "wand-magic-sparkles", module: "communicator", minVersion: OUTBOUND_VERSION, group: "replies" },
+  { key: "automatic-moves", route: "LeadsAutomaticMoves", labelKey: "nav.leads_automatic_moves", icon: "diagram-next", module: "leads", minVersion: OUTBOUND_VERSION, group: "replies" },
+];
+
+// `{ [panelIdx]: { groups, sections } }`: the hub of each panel, its cards in this order.
+export const SETTINGS_HUBS = {
+  leads: { groups: ["sales", "automation"], sections: LEADS_SETTINGS_SECTIONS },
+  outreach: { groups: ["sending", "replies"], sections: OUTREACH_SETTINGS_SECTIONS },
+};
+
+// CRM → Reports: Pipeline | History (RouteTabs), each tab its own route.
+export const LEADS_REPORTS_TABS = {
+  idPrefix: "leads-reports",
+  sections: [
+    { route: "LeadsReports", labelKey: "leads.reports.tabs.pipeline", testid: "leads-reports-tab-pipeline" },
+    { route: "LeadsHistory", labelKey: "leads.reports.tabs.history", testid: "leads-reports-tab-history" },
+  ],
+};
+
+// Outreach → Sequences: Sequences | Templates | Texts (RouteTabs), each tab its own route.
+export const OUTREACH_SEQUENCES_TABS = {
+  idPrefix: "outreach-sequences",
+  sections: [
+    { route: "CommunicatorSequences", labelKey: "outreach.sequences.tabs.sequences", testid: "outreach-tab-sequences" },
+    { route: "CommunicatorTemplates", labelKey: "outreach.sequences.tabs.templates", testid: "outreach-tab-templates" },
+    { route: "CommunicatorTexts", labelKey: "outreach.sequences.tabs.texts", testid: "outreach-tab-texts" },
+  ],
+};
 
 // The tabs of Enricher → Review and Enricher → Settings (RouteTabs): each tab its own route, by name; `badge` as on a
 // nav entry. `idPrefix` names the tabs and the panel each one controls (routeTabPanel).
@@ -342,26 +370,18 @@ export function buildNavRoutes() {
       requiresModule: "lookup",
     },
     {
-      // Leads CRM: the day's work (tasks, drafts and replies waiting) — the panel root
-      route: "/crm/today",
-      labelKey: "nav.leads_today",
-      icon: "calendar-day",
+      // CRM: the pipeline of deals opens the panel; the deal list is its Board · List switch, a deal card keeps it lit
+      route: "/crm/deals/board",
+      labelKey: "nav.leads_pipeline",
+      icon: "table-columns",
       query: {},
       app: ["leads"],
-      activeOn: ["/crm/today"],
+      requiresModule: "leads",
+      minVersion: OUTBOUND_VERSION,
+      activeOn: ["/crm/deals"],
     },
     {
-      route: "/crm/inbox",
-      labelKey: "nav.leads_inbox",
-      icon: "inbox",
-      query: {},
-      app: ["leads"],
-      requiresModule: "communicator",
-      // Review and a thread without a company are Inbox work; a company card lights Companies
-      activeOn: ["/crm/inbox/", "/crm/conversations"],
-    },
-    {
-      // The full list; the board and the import open from its page actions and keep it lit
+      // The full list; the company board and the import open from its page actions and keep it lit
       route: "/crm/companies",
       labelKey: "nav.leads_companies",
       icon: "building",
@@ -371,53 +391,28 @@ export function buildNavRoutes() {
       activeOn: ["/crm/companies/", "/crm/board", "/crm/import"],
     },
     {
-      // Selling: the deal list (every width) and, through its List · Board switch, the board at a desk
-      route: "/crm/deals",
-      labelKey: "nav.leads_deals",
-      icon: "handshake",
+      // The day's work (tasks, drafts and replies waiting); its blocks gate themselves — also the panel's fallback
+      route: "/crm/today",
+      labelKey: "nav.leads_today",
+      icon: "list-check",
       query: {},
       app: ["leads"],
-      requiresModule: "leads",
-      minVersion: "0.5.0",
-      activeOn: ["/crm/deals/"],
+      activeOn: ["/crm/today"],
     },
     {
-      // Drafts of every channel, approved in bulk at the desk; the badge = drafts waiting (useNav `counts`)
-      route: "/crm/approvals",
-      labelKey: "nav.leads_approvals",
-      icon: "circle-check",
-      query: {},
-      app: ["leads"],
-      requiresModule: "communicator",
-      minVersion: "0.5.0",
-      desktopOnly: true,
-      badge: "approvals",
-    },
-    {
-      // The funnel: tables of stage counts, moves and origins, desk work
+      // Pipeline | History as tabs (LEADS_REPORTS_TABS); desk work
       route: "/crm/reports",
       labelKey: "nav.leads_reports",
       icon: "chart-line",
       query: {},
       app: ["leads"],
       requiresModule: "leads",
-      minVersion: "0.5.0",
+      minVersion: OUTBOUND_VERSION,
       desktopOnly: true,
+      activeOn: ["/crm/history"],
     },
     {
-      // U11: every change of the CRM — when, who, what, on what, why; desk work
-      route: "/crm/history",
-      labelKey: "nav.leads_history",
-      icon: "clock-rotate-left",
-      query: {},
-      app: ["leads"],
-      requiresModule: "leads",
-      minVersion: "0.5.0",
-      desktopOnly: true,
-    },
-    {
-      // Stages, templates, sequences and send settings live here as sections (UX-002d); desk work (Leads CRM) — a
-      // section still opens on a phone from a link
+      // The sales settings as sections (SETTINGS_HUBS.leads); desk work — a section still opens on a phone from a link
       route: "/crm/settings",
       labelKey: "nav.leads_settings",
       icon: "gear",
@@ -425,6 +420,46 @@ export function buildNavRoutes() {
       app: ["leads"],
       desktopOnly: true,
       activeOn: ["/crm/settings/"], // every section
+    },
+    {
+      // Outreach opens here; Review and a thread without a company are Inbox work (a company card lives in CRM)
+      route: "/outreach/inbox",
+      labelKey: "nav.leads_inbox",
+      icon: "inbox",
+      query: {},
+      app: ["outreach"],
+      requiresModule: "communicator",
+      activeOn: ["/outreach/inbox/", "/outreach/conversations"],
+    },
+    {
+      // Drafts of every channel, approved in bulk; the badge = drafts waiting (useNav `counts`)
+      route: "/outreach/approvals",
+      labelKey: "nav.leads_approvals",
+      icon: "circle-check",
+      query: {},
+      app: ["outreach"],
+      requiresModule: "communicator",
+      minVersion: OUTBOUND_VERSION,
+      badge: "approvals",
+    },
+    {
+      // Sequences | Templates | Texts as tabs (OUTREACH_SEQUENCES_TABS); lit on every tab and the template editor
+      route: "/outreach/sequences",
+      labelKey: "nav.communicator_sequences",
+      icon: "repeat",
+      query: {},
+      app: ["outreach"],
+      requiresModule: "communicator",
+    },
+    {
+      // The sending settings as sections (SETTINGS_HUBS.outreach); desk work
+      route: "/outreach/settings",
+      labelKey: "nav.leads_settings",
+      icon: "gear",
+      query: {},
+      app: ["outreach"],
+      desktopOnly: true,
+      activeOn: ["/outreach/settings/"],
     },
     {
       route: "/enrichment",

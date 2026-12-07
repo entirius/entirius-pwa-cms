@@ -11,7 +11,7 @@
       >
         <form v-if="editing === text.id" class="pool__edit" @submit.prevent="saveEdit(text)">
           <FormField :label="$t('communicator.pool.text')" required>
-            <BasicTextarea v-model="draft" :rows="3" :maxlength="4000" data-testid="pool-text-input" />
+            <BasicTextarea v-model="draft" :rows="3" :maxlength="SEQUENCE_TEXT_MAX_LENGTH" data-testid="pool-text-input" />
           </FormField>
           <div class="flex jc-fe flex-wrap gap-3">
             <BasicButton data-testid="pool-text-cancel" @click="editing = null">{{ $t("common.cancel") }}</BasicButton>
@@ -53,6 +53,7 @@ import { ref } from "vue";
 import { t } from "@/i18n";
 import { DELETE_SequenceText, PATCH_SequenceText } from "@/api/communicator/api";
 import { extractApiMessage } from "@/composables/useFormErrors";
+import { SEQUENCE_TEXT_MAX_LENGTH } from "./sequenceTexts";
 
 // The follow-up text pool of one sequence (UX-005, C-33): a row is the text with its edit and remove squares on the
 // right; edit changes future follow-ups only (sent mail keeps its body), remove asks first. A text a thread already got is deactivated, not deleted (its usage history
