@@ -35,6 +35,7 @@ function open(value) {
 @include max-tablet {
   .pipeline-view-switch {
     --seg-height: var(--space-10);
+    --seg-pad: 0; // the options fill the control: a tap on its padding would hit nothing
   }
 }
 </style>

@@ -10,7 +10,7 @@
     :message="$t('leads.desktop_only.message')"
     data-testid="desktop-only"
   >
-    <BasicButton data-testid="desktop-only-back" @click="router.push({ name: back.name })">{{ $t(back.labelKey) }}</BasicButton>
+    <BasicButton size="lg" data-testid="desktop-only-back" @click="router.push({ name: back.name })">{{ $t(back.labelKey) }}</BasicButton>
   </EmptyState>
 </template>
 
