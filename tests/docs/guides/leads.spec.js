@@ -158,7 +158,7 @@ async function showPipeline(page) {
 
 async function draftInInbox(page, company) {
   const draft = await api(page, "POST", COMMUNICATE, draftBody(company));
-  await goto(page, "/crm/inbox", { ready: INBOX_ROW });
+  await goto(page, "/outreach/inbox", { ready: INBOX_ROW });
   await shot(page, "03-inbox-drafts", { callouts: [{ target: INBOX_ROW, label: "1" }] });
   return draft;
 }
@@ -189,7 +189,7 @@ async function sendAndShowThread(page, company, draft) {
 async function replyInInbox(page, sent) {
   await appendMail(replyMail(sent));
   await api(page, "POST", POLL_NOW, {});
-  await goto(page, "/crm/inbox", { ready: tid("inbox-summary") });
+  await goto(page, "/outreach/inbox", { ready: tid("inbox-summary") });
   await page.getByTestId("inbox-filter-replied").click();
   await page.locator(INBOX_ROW).first().waitFor();
   await shot(page, "06-inbox-replies", { callouts: [{ target: INBOX_ROW, label: "1" }] });

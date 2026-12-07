@@ -388,7 +388,7 @@ describe("Company card header", () => {
       const wrapper = await mountCard();
       expect(wrapper.findComponent({ name: "BasicTabs" }).props("modelValue")).toBe("timeline");
       expect(wrapper.find("thread-stub").exists()).toBe(true);
-      expect(wrapper.get('[data-testid="timeline-event"]').text()).toContain("Stage: new → replied");
+      expect(wrapper.get('[data-testid="timeline-event"]').text()).toContain("Status: new → replied");
     });
 
     // U5: every History line names who did it — "Task cancelled: {title} — {reason} · {who}"
