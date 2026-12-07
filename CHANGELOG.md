@@ -4,6 +4,23 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- CRM panel split in two. CRM (django-leads, panel id `leads`, `/crm/...`) keeps Pipeline, Companies, Tasks, Reports and Settings. Outreach (django-communicator, panel id `outreach`, `/outreach/...`) takes Inbox, Approvals, Sequences and the sending settings. A panel is absent when its module is. Phone bottom bar: CRM Pipeline · Companies · Tasks, Outreach Inbox · Approvals · Sequences.
+- No deploy change: `VUE_APP_PANELS` keeps `leads` for CRM, and Outreach appears on its own when munin reports `communicator`.
+- Pipeline (the deal board) is the CRM start screen, with a Board | List switch for the deal list. The company-status board stays a view of Companies.
+- Reports has two tabs, Pipeline | History. Sequences has three, Sequences | Templates | Texts; templates and sequences are no longer Settings sections.
+- Settings split: sales sections (company statuses, pipeline stages, company types, custom fields, scoring, rules) in CRM; mail accounts, sending, sending health, do not contact, reply classification and Reply actions in Outreach. Reply actions still need the leads module.
+- The company card has five tabs: Overview (with the intel card) · History · Deals · Tasks · Contacts. `?tab=intel` opens Overview.
+- Labels only (PL and EN; API and route names unchanged): Deals board is Pipeline, company stages are Company statuses, deal stages are Pipeline stages, Today is Tasks, Automatic moves is Reply actions. Panel names CRM and Outreach.
+- Old addresses redirect with path, query and hash kept: `/crm/inbox`, `/crm/conversations`, `/crm/approvals`, `/crm/settings/{sequences,templates,mailboxes,sending,sending-health,do-not-contact,reply-classification,automatic-moves}` and `/communicator/*` go to `/outreach/...`. Route names are unchanged.
+
+### Added
+
+- Pipeline on a phone: stage chips over the picked stage's cards, a stage changes through the card's "Change stage" menu (no drag).
+- Empty pipeline: with no stages, a dashed sketch of five columns and "Create these stages" (five calls; needs write on `leads.settings`, otherwise a note that an administrator sets the stages up); with stages and no deals, the columns at zero and "+ Add deal" in the first one. The open-deals count and sum show beside the owner chips.
+- Sequences → Texts: the follow-up text pool of every sequence on one screen.
+
 ## [3.9.1] (2026-11-29)
 
 ### Fixed
