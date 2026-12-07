@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [3.10.0] (2026-12-07)
+
 ### Changed
 
 - CRM panel split in two. CRM (django-leads, panel id `leads`, `/crm/...`) keeps Pipeline, Companies, Tasks, Reports and Settings. Outreach (django-communicator, panel id `outreach`, `/outreach/...`) takes Inbox, Approvals, Sequences and the sending settings. A panel is absent when its module is. Phone bottom bar: CRM Pipeline · Companies · Tasks, Outreach Inbox · Approvals · Sequences.
