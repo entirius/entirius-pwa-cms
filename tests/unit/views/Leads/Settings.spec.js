@@ -9,7 +9,11 @@ vi.mock("@/stores/access", () => ({ useAccessStore: () => ({ can: (area) => read
 // The areas of the section routes (src/router/index.js).
 const AREA = {
   LeadsStages: "leads.settings",
+  LeadsDealStages: "leads.settings",
   LeadsLeadTypes: "leads.settings",
+  LeadsCustomFields: "leads.settings",
+  LeadsScoring: "leads.settings",
+  LeadsRules: "leads.settings",
   CommunicatorTemplates: "communicator.content",
   CommunicatorSequences: "communicator.content",
   CommunicatorSettings: "communicator.settings",
@@ -19,31 +23,40 @@ const AREA = {
   LeadsSendingHealth: "communicator.settings",
   LeadsDoNotContact: "communicator.settings",
 };
-vi.mock("vue-router", () => ({ useRouter: () => ({ resolve: ({ name }) => ({ meta: { area: AREA[name] } }) }) }));
+const route = vi.hoisted(() => ({ meta: { panel: "leads" } }));
+vi.mock("vue-router", () => ({ useRoute: () => route, useRouter: () => ({ resolve: ({ name }) => ({ meta: { area: AREA[name] } }) }) }));
 
 import Settings from "@/views/Leads/Settings.vue";
-import { LEADS_SETTINGS_SECTIONS } from "@/components/Navigation/nav-routes";
+import { SETTINGS_HUBS } from "@/components/Navigation/nav-routes";
 import { t } from "@/i18n";
 
 const RouterLink = { props: ["to"], template: "<a :data-to='to.name'><slot /></a>" };
 const BasicCard = { props: ["title"], template: "<section v-bind='$attrs'><slot /></section>" };
-const sections = () =>
-  mount(Settings, { global: { stubs: { RouterLink, BasicCard, FontAwesomeIcon: true, EmptyState: true } } })
+const mountHub = (panel) => {
+  route.meta = { panel };
+  return mount(Settings, { global: { stubs: { RouterLink, BasicCard, FontAwesomeIcon: true, EmptyState: true } } });
+};
+const sections = (panel = "leads") =>
+  mountHub(panel)
     .findAll("a")
     .map((a) => a.attributes("data-to"));
 
-// UX-002d: one hub for both backends; a section whose module is off is not listed.
-describe("Leads → Settings hub", () => {
-  it("lists the sections of the enabled modules only", () => {
+// One hub component for two panels: CRM lists the sales sections, Outreach the sending ones; a section whose module is
+// off is not listed. Templates and sequences are the Sequences entry of Outreach, not settings.
+describe("CRM and Outreach settings hubs", () => {
+  it("lists the sections of the enabled modules only, each in its own panel", () => {
     Object.values(AREA).forEach((area) => readable.add(area));
     modules.clear();
     ["leads", "communicator"].forEach((key) => modules.add(key));
-    expect(sections()).toEqual(["LeadsStages", "LeadsLeadTypes", "CommunicatorSequences", "CommunicatorTemplates", "CommunicatorSettings"]);
+    expect(sections("leads")).toEqual(["LeadsStages", "LeadsLeadTypes"]);
+    expect(sections("outreach")).toEqual(["CommunicatorSettings"]);
     modules.delete("communicator");
-    expect(sections()).toEqual(["LeadsStages", "LeadsLeadTypes"]);
+    expect(sections("leads")).toEqual(["LeadsStages", "LeadsLeadTypes"]);
+    expect(sections("outreach")).toEqual([]);
     modules.clear();
     modules.add("communicator");
-    expect(sections()).toEqual(["CommunicatorSequences", "CommunicatorTemplates", "CommunicatorSettings"]);
+    expect(sections("leads")).toEqual([]);
+    expect(sections("outreach")).toEqual(["CommunicatorSettings"]);
   });
 
   // FIX-09 #17: a section the guard would refuse is not offered.
@@ -51,7 +64,9 @@ describe("Leads → Settings hub", () => {
     ["leads", "communicator"].forEach((key) => modules.add(key));
     readable.clear();
     ["leads.settings", "communicator.content"].forEach((area) => readable.add(area));
-    expect(sections()).toEqual(["LeadsStages", "LeadsLeadTypes", "CommunicatorSequences", "CommunicatorTemplates"]);
+    newer.on = true;
+    expect(sections("outreach")).toEqual(["LeadsReplyClassification", "LeadsAutomaticMoves"]);
+    newer.on = false;
   });
 
   // Plan 14: one card per group; the outbound sections only on a 0.5.0 backend.
@@ -59,22 +74,28 @@ describe("Leads → Settings hub", () => {
     Object.values(AREA).forEach((area) => readable.add(area));
     ["leads", "communicator"].forEach((key) => modules.add(key));
     newer.on = true;
-    const wrapper = mount(Settings, { global: { stubs: { RouterLink, BasicCard, FontAwesomeIcon: true, EmptyState: true } } });
-    const group = (key) => wrapper.findAll(`[data-testid="settings-group-${key}"] a`).map((a) => a.attributes("data-to"));
-    expect(group("sales")).toEqual(["LeadsStages", "LeadsLeadTypes"]);
-    expect(group("automation")).toEqual(["LeadsAutomaticMoves", "CommunicatorSequences", "CommunicatorTemplates", "LeadsReplyClassification"]);
-    expect(group("sending")).toEqual(["LeadsMailboxes", "LeadsSendingHealth", "CommunicatorSettings", "LeadsDoNotContact"]);
+    const group = (wrapper, key) => wrapper.findAll(`[data-testid="settings-group-${key}"] a`).map((a) => a.attributes("data-to"));
+    const crm = mountHub("leads");
+    expect(crm.attributes("data-testid")).toBe("leads-settings");
+    expect(group(crm, "sales")).toEqual(["LeadsStages", "LeadsDealStages", "LeadsLeadTypes", "LeadsCustomFields", "LeadsScoring"]);
+    expect(group(crm, "automation")).toEqual(["LeadsRules"]);
+    const outreach = mountHub("outreach");
+    expect(outreach.attributes("data-testid")).toBe("outreach-settings");
+    expect(group(outreach, "sending")).toEqual(["LeadsMailboxes", "CommunicatorSettings", "LeadsSendingHealth", "LeadsDoNotContact"]);
+    expect(group(outreach, "replies")).toEqual(["LeadsReplyClassification", "LeadsAutomaticMoves"]);
     newer.on = false;
   });
 
   // Acceptance CM12: each section says in one line what it changes, in both languages.
-  it("one line under each section name", () => {
+  it.each(["leads", "outreach"])("%s: one line under each section name", (panel) => {
     Object.values(AREA).forEach((area) => readable.add(area));
     ["leads", "communicator"].forEach((key) => modules.add(key));
-    const wrapper = mount(Settings, { global: { stubs: { RouterLink, BasicCard, FontAwesomeIcon: true, EmptyState: true } } });
+    const wrapper = mountHub(panel);
+    const { sections: hubSections, groups } = SETTINGS_HUBS[panel];
     expect(wrapper.findAll('[data-testid="settings-section-about"]').map((line) => line.text())).toEqual(
-      LEADS_SETTINGS_SECTIONS.filter((section) => wrapper.find(`[data-testid="settings-${section.key}"]`).exists()).map((section) => `leads.settings.about.${section.key}`)
+      hubSections.filter((section) => wrapper.find(`[data-testid="settings-${section.key}"]`).exists()).map((section) => `leads.settings.about.${section.key}`)
     );
-    LEADS_SETTINGS_SECTIONS.forEach(({ key }) => expect(t(`leads.settings.about.${key}`)).not.toBe(`leads.settings.about.${key}`));
+    hubSections.forEach(({ key }) => expect(t(`leads.settings.about.${key}`)).not.toBe(`leads.settings.about.${key}`));
+    groups.forEach((key) => expect(t(`leads.settings.groups.${key}`)).not.toBe(`leads.settings.groups.${key}`));
   });
 });

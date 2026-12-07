@@ -1,7 +1,7 @@
 <template>
   <PageLayout data-testid="leads-approvals">
     <template #header>
-      <PageHeader :title="$t('leads.approvals.title')">
+      <PageHeader :title="$t('leads.approvals.title')" :description="$t('outreach.approvals.all_channels')">
         <template #actions>
           <ActionBar :actions="headerActions" />
         </template>
@@ -35,6 +35,7 @@
     <div v-else class="flex-column gap-5">
       <DataTable
         ref="table"
+        class="approvals__table"
         :columns="columns"
         :rows="rows"
         row-key="id"
@@ -65,7 +66,7 @@
           <span v-if="failed[row.id]" class="approvals__refused fs-200" data-testid="approval-refused">{{ failed[row.id] }}</span>
         </template>
         <template #cell-actions="{ row }">
-          <IconButton icon="next" variant="ghost" size="sm" :label="$t('leads.approvals.open')" data-testid="approval-open" @click="open(row)" />
+          <IconButton class="approvals__open" icon="next" variant="ghost" size="sm" :label="$t('leads.approvals.open')" data-testid="approval-open" @click="open(row)" />
         </template>
       </DataTable>
     </div>
@@ -414,7 +415,17 @@ onMounted(() => {
 });
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
+@import "@/assets/scss/utils/touch-target";
+
+// A phone: the row checkbox and the open button alone in their cells take a 40 × 40 hit area (the table's own are
+// 40 × 36 and 32 × 32, sized for denser rows).
+.approvals__table :deep(.data-table__check) {
+  @include touch-target;
+}
+.approvals__table :deep(.approvals__open) {
+  --icon-button-hit: var(--space-10);
+}
 .approvals__refused {
   display: block;
   color: var(--negative);

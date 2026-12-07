@@ -1,6 +1,6 @@
 # Panels and Routing
 
-18 self-contained panels, each gated by a django-munin backend module. Panel
+19 self-contained panels, each gated by a django-munin backend module. Panel
 metadata lives in `src/configs/access.js`; route gating lives in
 `src/router/index.js` and `src/stores/munin.js`.
 
@@ -33,7 +33,8 @@ first area is the read-only default of a route without `meta.area`
 | `pricefighter` | PriceFighter | `/pricefighter/gap` | `scale-balanced` | `pricefighter.decisions`, `pricefighter.rules` |
 | `enricher` | Enricher | `/enrichment` | `wand-magic-sparkles` | `enrichment.rules`, `enrichment.proposals` |
 | `promo` | Promo | `/promo/list` | `tags` | `checkout.discounts` |
-| `leads` | CRM | `/crm/today` (fallback `/crm/companies`) | `inbox` | `leads.companies`, `leads.settings`, `leads.gdpr`, `todo.tasks`, `communicator.review`, `communicator.content`, `communicator.conversations`, `communicator.settings`, `siteintel.audits` |
+| `leads` | CRM | `/crm/deals/board` (fallback `/crm/today`) | `handshake` | `leads.companies`, `leads.settings`, `leads.gdpr`, `todo.tasks`, `siteintel.audits` |
+| `outreach` | Outreach | `/outreach/inbox` | `paper-plane` | `communicator.conversations`, `communicator.review`, `communicator.content`, `communicator.settings` (Munin module `communicator`) |
 | `access` | Access | `/access/roles` | `user-shield` | `access.manage` |
 
 This array is static metadata only. Whether a panel is *usable* is decided at
@@ -66,7 +67,8 @@ path prefix and lazy-loaded (`() => import(...)`). Grouped by panel:
 | `/pricefighter/...` | GapTable, Strategies, DecisionHistory |
 | `/enrichment/...` | Review: EnrichmentReview (Proposals) and RunsPage (`runs`, `runs?task=<id>` = one run, its proposals in place) as tabs (`RouteTabs`); EnrichmentStudio RunList + RunView (`studio`, `studio/:uid?step=`); Settings (`settings/…`): Profile, Memory, EnrichmentTemplates List/Edit, EnrichmentSpawnRules List/Edit as tabs; the old `tasks`, `profile`, `memory`, `templates/…`, `spawn-rules/…` paths redirect with their query |
 | `/promo/...` | PromoList/Edit, VoucherDetail |
-| `/crm/...`, `/communicator/*` + `/crm/stages` (legacy redirects) | Inbox, Companies, Company, Review, Thread, Board, Import, Settings and its sections (communicator templates, sequences, sending, stages, lead types); every screen on PageLayout + PageHeader and the boots, with no panel stylesheet of its own |
+| `/crm/...` (+ `/leads/*`, `/crm/stages` legacy redirects) | CRM: Pipeline (deal board, the root) and the deal list, Companies, Company, Board, Import, Tasks, Reports (Pipeline \| History as `RouteTabs`), Settings and its sales sections (company statuses, pipeline stages, company types, fields, scoring, rules) |
+| `/outreach/...` (+ `/communicator/*` and the old `/crm/inbox`, `/crm/conversations`, `/crm/approvals`, `/crm/settings/<sending section>` redirects) | Outreach: Inbox, Review, Thread, Approvals, Sequences (Sequences \| Templates \| Texts as `RouteTabs`), Settings and its sending sections (mailboxes, sending, sending health, do not contact, reply classification, reply actions); route names are the ones of the CRM screens they were |
 | `/change-password`, `/password-reset` | ChangePassword (authenticated), PasswordReset (unauthenticated, from email link) |
 | `/sso/callback` | SsoCallback (unauthenticated, return leg of the optional SSO login; `docs/sso-login.md`) |
 
@@ -130,7 +132,7 @@ in memory only. A route that belongs to one area carries `meta.area` (the
 catalogue key, e.g. `pim.categories`); after the munin checks the guard needs
 read on it — or, on a route without `meta.area`, read on any of its panel's
 `areas`. A refused panel root (the Home card, the sidebar leaf) opens the
-panel's first nav entry the user can read; any other refused route goes to
+panel's `fallback` when it has one (CRM: Tasks), else the first nav entry the user can read; any other refused route goes to
 `/`, and Home names the panel ("You do not have access to …", a different
 notice from a module that is off). Routes without `meta.panel` are untouched.
 

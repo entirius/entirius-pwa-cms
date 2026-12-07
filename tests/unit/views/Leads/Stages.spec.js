@@ -50,7 +50,7 @@ describe("Leads Stages", () => {
     await wrapper.findAll('[data-testid="stage-delete"]')[0].trigger("click");
     await flushPromises();
     const sheet = wrapper.get('[data-testid="confirm-sheet"]');
-    expect(sheet.text()).toContain("Delete the stage “New”? It holds no companies.");
+    expect(sheet.text()).toContain("Delete the status “New”? No company has it.");
     expect(api.DELETE_Stage).not.toHaveBeenCalled();
     await sheet.get('[data-testid="confirm-dialog-cancel"]').trigger("click");
     expect(wrapper.find('[data-testid="confirm-sheet"]').exists()).toBe(false);
@@ -68,7 +68,7 @@ describe("Leads Stages", () => {
     await wrapper.findAll('[data-testid="stage-delete"]')[0].trigger("click");
     await flushPromises();
     expect(api.GET_Companies).toHaveBeenCalledWith({ stage: "new", page_size: 1 });
-    expect(wrapper.get('[data-testid="confirm-sheet"]').text()).toContain("The stage “New” holds 3 companies.");
+    expect(wrapper.get('[data-testid="confirm-sheet"]').text()).toContain("3 companies have the status “New”.");
   });
 
   // FIX-17c item 3: a failed count is not "no companies" — the question says the count is unknown.

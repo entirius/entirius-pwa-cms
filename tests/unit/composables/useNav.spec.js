@@ -60,8 +60,10 @@ describe("navTree", () => {
   it("groups the filtered entries per panel, every panel of the registry present", () => {
     const desktop = tree();
     expect(Object.keys(desktop)).toEqual(panels.map((p) => p.idx));
-    expect(desktop.leads.map((e) => e.route)).toEqual(["/crm/today", "/crm/inbox", "/crm/companies", "/crm/settings"]);
-    expect(tree(false).leads.map((e) => e.route)).toEqual(["/crm/today", "/crm/inbox", "/crm/companies"]);
+    expect(desktop.leads.map((e) => e.route)).toEqual(["/crm/companies", "/crm/today", "/crm/settings"]);
+    expect(tree(false).leads.map((e) => e.route)).toEqual(["/crm/companies", "/crm/today"]);
+    expect(desktop.outreach.map((e) => e.route)).toEqual(["/outreach/inbox", "/outreach/sequences", "/outreach/settings"]);
+    expect(tree(false).outreach.map((e) => e.route)).toEqual(["/outreach/inbox", "/outreach/sequences"]);
   });
 
   it("single-entry panels have one entry (leaf links, decision 2)", () => {
@@ -84,7 +86,9 @@ describe("resolveNavEntry", () => {
     ["/stock/manage", "/stock"],
     ["/pages/content/static-page", "/pages/content"],
     ["/crm/companies/100", "/crm/companies"],
-    ["/crm/settings/templates/3", "/crm/settings"],
+    ["/outreach/sequences/templates/3", "/outreach/sequences"],
+    ["/outreach/sequences/texts", "/outreach/sequences"],
+    ["/outreach/settings/sending", "/outreach/settings"],
   ])("%s lights %s", (path, entry) => {
     expect(litEntry(path)).toBe(entry);
   });
@@ -184,10 +188,10 @@ describe("buildCrumbs", () => {
       label: t("emails.template_types"),
       to: { name: "EmailTemplateList", params: { emailType: "order" } },
     });
-    const template = crumbsAt("/crm/settings/templates/3");
+    const template = crumbsAt("/outreach/sequences/templates/3");
     expect(template.map((c) => c.to)).toEqual([
-      "/crm/today",
-      { path: "/crm/settings", query: {} },
+      "/outreach/inbox",
+      { path: "/outreach/sequences", query: {} },
       { name: "CommunicatorTemplates", params: {} },
       undefined,
     ]);
@@ -195,9 +199,9 @@ describe("buildCrumbs", () => {
 });
 
 // Acceptance CM7 (plan 22): a crumbParent that is the nav entry's page is not repeated, on every Leads route.
-describe("buildCrumbs on the Leads routes", () => {
+describe("buildCrumbs on the CRM and Outreach routes", () => {
   it("never repeats a level", () => {
-    const leadsPaths = router.getRoutes().filter((r) => r.meta?.panel === "leads" && r.name).map((r) => r.path.replace(/:(\w+)(\([^)]*\))?/g, "1"));
+    const leadsPaths = router.getRoutes().filter((r) => ["leads", "outreach"].includes(r.meta?.panel) && r.name).map((r) => r.path.replace(/:(\w+)(\([^)]*\))?/g, "1"));
     expect(leadsPaths.length).toBeGreaterThan(20);
     for (const path of leadsPaths) {
       // a record's page names itself (the view passes its title); a fixed page reads its titleKey
@@ -208,6 +212,7 @@ describe("buildCrumbs on the Leads routes", () => {
 
   it("Settings once above a settings section", () => {
     expect(crumbsAt("/crm/settings/custom-fields").map((c) => c.label)).toEqual([t("panels.leads"), t("nav.leads_settings"), t("leads.fields.title")]);
+    expect(crumbsAt("/outreach/settings/mailboxes").map((c) => c.label)).toEqual([t("panels.outreach"), t("nav.leads_settings"), t("leads.mailboxes.title")]);
   });
 });
 

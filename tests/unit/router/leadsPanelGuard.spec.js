@@ -31,21 +31,23 @@ vi.mock("@/api/leads/api", () => ({ GET_Companies, GET_Stages: empty, GET_LeadTy
 import router from "@/router";
 import { panels } from "@/configs/access";
 
-describe("Leads panel routing", () => {
+describe("CRM and Outreach panel routing", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setActivePinia(createPinia());
-    mockIsPanelEnabled.mockImplementation((p) => p === "leads");
+    mockIsPanelEnabled.mockImplementation((p) => p === "leads" || p === "outreach");
     mockIsModuleEnabled.mockReturnValue(true);
   });
 
-  it("registers the Leads panel with Today as root", () => {
-    expect(panels.find((p) => p.idx === "leads")).toMatchObject({ root: "/crm/today", icon: "inbox" });
+  it("registers CRM with the pipeline as root (Tasks as fallback) and Outreach with the Inbox", () => {
+    expect(panels.find((p) => p.idx === "leads")).toMatchObject({ root: "/crm/deals/board", fallback: "/crm/today", icon: "handshake" });
+    expect(panels.find((p) => p.idx === "outreach")).toMatchObject({ root: "/outreach/inbox", icon: "paper-plane" });
   });
 
   it("resolves the inbox, review and thread routes when modules are enabled", async () => {
-    await router.push("/crm/inbox/7");
+    await router.push("/outreach/inbox/7");
     expect(router.currentRoute.value.name).toBe("LeadsReview");
+    expect(router.currentRoute.value.meta.panel).toBe("outreach");
     await router.push("/crm/companies/42");
     expect(router.currentRoute.value.name).toBe("LeadsThread");
     expect(mockIsModuleEnabled).toHaveBeenCalledWith("leads");
@@ -53,16 +55,16 @@ describe("Leads panel routing", () => {
 
   it("sends a disabled panel home", async () => {
     mockIsPanelEnabled.mockReturnValue(false);
-    await router.push("/crm/inbox/8");
+    await router.push("/outreach/inbox/8");
     expect(router.currentRoute.value.path).toBe("/");
   });
 
-  it("leads-only: the review route stays dormant and the panel opens Today, not home", async () => {
+  it("leads-only: the review route stays dormant (Outreach has no fallback: Home); an older leads opens CRM on Tasks", async () => {
     mockIsModuleEnabled.mockImplementation((m) => m !== "communicator");
     await router.push("/crm/companies/43");
-    await router.push("/crm/inbox/9");
+    await router.push("/outreach/inbox/9");
     expect(mockIsModuleEnabled).toHaveBeenCalledWith("communicator");
-    expect(router.currentRoute.value.name).toBe("LeadsToday");
+    expect(router.currentRoute.value.path).toBe("/");
     await router.push("/crm/companies/44");
     await router.push("/crm");
     expect(router.currentRoute.value.name).toBe("LeadsToday");
@@ -84,10 +86,10 @@ describe("Leads panel routing", () => {
     vi.unstubAllGlobals();
   });
 
-  it("without leads and communicator a module route lands on Today (it gates its own blocks), never a loop", async () => {
+  it("without leads a CRM module route lands on Tasks (it gates its own blocks), never a loop", async () => {
     await router.push("/crm/companies/45");
     mockIsModuleEnabled.mockReturnValue(false);
-    await router.push("/crm/inbox");
+    await router.push("/crm/companies");
     expect(router.currentRoute.value.path).toBe("/crm/today");
   });
 });

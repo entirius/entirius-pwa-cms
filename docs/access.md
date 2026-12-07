@@ -88,7 +88,7 @@ and supplier tabs are read-only by their own areas (`pricemanager.prices`, `qms.
 `pim.products`, and are not shown without read on them. The audit also follows `@update:model-value`, `@change`,
 `@end` and `@drop`.
 
-Other in-view gates: Builder's Publish needs `content.publish:write`; the Leads → Settings hub lists only the sections
+Other in-view gates: Builder's Publish needs `content.publish:write`; the CRM and Outreach Settings hubs list only the sections
 the user can read; the configuration-health poll runs only with read on `munin.config`. Editing your own grants on the
 staff page asks `me` again at once (`refresh(true)`). A deep link opened before login is guarded again after it.
 

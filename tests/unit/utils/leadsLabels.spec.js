@@ -26,7 +26,7 @@ describe("leads labels", () => {
 
   // FIX-17b item 1: activity lines are sentences built from labels, never raw codes.
   it("builds sentences for stage, legal basis and blocked activities", () => {
-    expect(activityText("stage new -> contacted")).toBe("Stage: new → contacted");
+    expect(activityText("stage new -> contacted")).toBe("Status: new → contacted");
     expect(activityText("legal basis None -> legitimate_interest")).toBe("Legal basis set to legitimate interest");
     expect(activityText("legal basis  -> consent")).toBe("Legal basis set to consent");
     expect(activityText("legal basis consent -> contract")).toBe("Legal basis changed from consent to contract");
@@ -100,8 +100,8 @@ describe("activityText of an activity", () => {
 
   it("a stage move uses the channel's stage labels, else the key's label", () => {
     const stage = (data) => activityText({ kind: "stage", message: "stage new -> replied", data });
-    expect(stage({ from: "new", to: "replied", from_label: "New lead", to_label: "Replied" })).toBe("Stage: New lead → Replied");
-    expect(stage({ from: "new", to: "replied" })).toBe("Stage: New → Replied");
+    expect(stage({ from: "new", to: "replied", from_label: "New lead", to_label: "Replied" })).toBe("Status: New lead → Replied");
+    expect(stage({ from: "new", to: "replied" })).toBe("Status: New → Replied");
   });
 
   it("a line without a known event keeps its message", () => {

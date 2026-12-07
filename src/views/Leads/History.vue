@@ -1,7 +1,11 @@
 <template>
   <PageLayout data-testid="leads-history">
     <template #header>
-      <PageHeader :title="$t('leads.journal.title')" />
+      <PageHeader :title="$t('nav.leads_reports')" :crumbs="[]">
+        <template #tabs>
+          <RouteTabs :tabs="LEADS_REPORTS_TABS" />
+        </template>
+      </PageHeader>
     </template>
     <template #toolbar>
       <div class="flex ai-fe flex-wrap gap-5">
@@ -22,24 +26,26 @@
       </div>
     </template>
 
-    <Loader v-if="loading && !rows.length" block />
-    <p v-else-if="error && !rows.length" class="t-negative m-0" role="alert" data-testid="history-error">{{ error }}</p>
-    <DataTable
-      v-else
-      :columns="columns"
-      :rows="tableRows"
-      row-key="id"
-      :row-attrs="() => ({ 'data-testid': 'history-row' })"
-      :empty-text="emptyText"
-      data-testid="history-table"
-    >
-      <template #cell-on="{ row }">
-        <router-link v-if="row.companyId" :to="{ name: 'LeadsThread', params: { id: row.companyId } }" data-testid="history-company-link">
-          {{ row.on }}
-        </router-link>
-        <span v-else>{{ row.on }}</span>
-      </template>
-    </DataTable>
+    <div v-bind="tabPanel">
+      <Loader v-if="loading && !rows.length" block />
+      <p v-else-if="error && !rows.length" class="t-negative m-0" role="alert" data-testid="history-error">{{ error }}</p>
+      <DataTable
+        v-else
+        :columns="columns"
+        :rows="tableRows"
+        row-key="id"
+        :row-attrs="() => ({ 'data-testid': 'history-row' })"
+        :empty-text="emptyText"
+        data-testid="history-table"
+      >
+        <template #cell-on="{ row }">
+          <router-link v-if="row.companyId" :to="{ name: 'LeadsThread', params: { id: row.companyId } }" data-testid="history-company-link">
+            {{ row.on }}
+          </router-link>
+          <span v-else>{{ row.on }}</span>
+        </template>
+      </DataTable>
+    </div>
     <template #footer>
       <Pagination v-model:page="page" :pages="pages" />
     </template>
@@ -48,6 +54,8 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
+import RouteTabs from "@/components/Navigation/RouteTabs.vue";
+import { LEADS_REPORTS_TABS, routeTabPanel } from "@/components/Navigation/nav-routes";
 import { useRoute, useRouter } from "vue-router";
 import { t } from "@/i18n";
 import { GET_Companies, GET_History, GET_HistoryActors } from "@/api/leads/api";
@@ -55,6 +63,8 @@ import { extractApiMessage } from "@/composables/useFormErrors";
 import { useNotifyStore } from "@/stores/notify";
 import { RANGE_SEPARATOR, formatLeadsDateTime } from "@/utils/leadsTime";
 import { historyRow, HISTORY_KINDS, kindLabel } from "./history";
+
+const tabPanel = routeTabPanel(LEADS_REPORTS_TABS, "LeadsHistory");
 
 // History (U11): every change of the CRM as one journal — when, who, what, on what, why. Filters: person, kind,
 // period (days, both included), company; the server pages it. The filters and the page live in the URL, so Back from

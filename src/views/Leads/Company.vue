@@ -50,13 +50,12 @@
       <BasicTabs class="company__tabs" wrap id-prefix="company" :options="tabOptions" :model-value="tab" @update:model-value="openTab" />
       <div :id="`company-panel-${tab}`" class="company__panel" role="tabpanel" :aria-labelledby="`company-tab-${tab}`">
         <section v-if="tab === 'overview'" class="flex-column gap-8">
-          <template v-if="crm">
-            <CompanyDetails :company="company" :fields="fields" @saved="company = $event" />
-            <ScoreCard :key="company.id" :company="company" />
-          </template>
+          <CompanyDetails v-if="crm" :company="company" :fields="fields" @saved="company = $event" />
+          <IntelTab :key="`audit-${company.id}`" :company="company" />
+          <ScoreCard v-if="crm" :key="`score-${company.id}`" :company="company" />
           <OverviewTab :company="company" />
+          <IntelCard :context="company" expanded />
         </section>
-        <IntelTab v-else-if="tab === 'intel'" :company="company" />
         <DealsTab v-else-if="tab === 'deals'" :key="company.id" :company="company" />
         <ContactsTab v-else-if="tab === 'contacts'" :company="company" @changed="reload" />
         <ReadonlyArea v-else-if="tab === 'tasks'" :area="AREAS.TODO_TASKS">
@@ -106,13 +105,16 @@ import DealsTab from "./tabs/DealsTab.vue";
 import TasksTab from "./tabs/TasksTab.vue";
 import Thread from "./Thread.vue";
 import ContactsTab from "./tabs/ContactsTab.vue";
+import IntelCard from "./IntelCard.vue";
 import IntelTab from "./tabs/IntelTab.vue";
 import OverviewTab from "./tabs/OverviewTab.vue";
 
 // Company card: the page frame (name as H1, domain, stage and lead-type selects in the meta, actions), the tabs. Leads
 // CRM (leads >= 0.5.0): Details and Score on Overview, Tasks (django-todo), Write mail; History = the mail thread and
-// the company's events; Deals (its deals, Open deal).
-const TABS = ["overview", "contacts", "timeline", "tasks", "deals", "intel"];
+// the company's events; Deals (its deals, Open deal). Intel sits on Overview below the company data; an old
+// `?tab=intel` link opens Overview (TAB_ALIASES).
+const TABS = ["overview", "timeline", "deals", "tasks", "contacts"];
+const TAB_ALIASES = { intel: "overview" };
 const route = useRoute();
 const router = useRouter();
 const notify = useNotifyStore();
@@ -147,7 +149,8 @@ const tabs = computed(() => TABS.filter((value) => TAB_GATES[value]?.() ?? true)
 const tabCount = (value) =>
   ({ tasks: taskCount.value, deals: company.value?.deals?.open ?? null })[value] ?? null;
 const tab = computed(() => {
-  if (tabs.value.includes(route.query.tab)) return route.query.tab;
+  const asked = TAB_ALIASES[route.query.tab] || route.query.tab;
+  if (tabs.value.includes(asked)) return asked;
   return isDesktop.value ? "overview" : "timeline";
 });
 const tabOptions = computed(() =>
@@ -271,6 +274,14 @@ watch(
 .company__select {
   flex: 1 1 10rem;
   max-width: 14rem;
+}
+/* A narrow phone (480 px has no breakpoint mixin: written out) stacks the two selects at full width: side by side
+   they would cut the status and type names. */
+@media (max-width: 479px) {
+  .company__select {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
 /* The tabs wrap onto a second line instead of running past the edge (no hidden Deals / Intel) */
 .company__tabs {

@@ -5,7 +5,7 @@ const en = require('../../src/i18n/locales/en.json');
 const pl = require('../../src/i18n/locales/pl.json');
 
 /**
- * P5 Leads inbox smoke (plan 54): the Inbox → its first conversation → the thread, and the Review screen with its
+ * P5 Outreach inbox smoke (plan 54): the Inbox (Outreach; a row with a company opens its card in CRM) → its first conversation → the thread, and the Review screen with its
  * action bar (on a desktop and at 390 px, where the bar stays pinned in view). Read-only: opens lists, a draft, the
  * more menu and the rewrite dialog; never sends, skips, rewrites, edits or confirms. A stack without conversations
  * checks the empty state and annotates the run; without a draft the Review tests are skipped with the reason in the
@@ -17,7 +17,7 @@ const either = (pick) => escapedEither(pick(en), pick(pl));
 const h1 = (page) => page.getByRole('heading', { level: 1 });
 
 async function openInbox(page, filter) {
-  await page.goto('/crm/inbox');
+  await page.goto('/outreach/inbox');
   await expect(page.getByTestId('inbox-summary').or(page.getByTestId('inbox-empty')).first()).toBeVisible();
   await page.getByTestId(`inbox-filter-${filter}`).click();
   await page.waitForLoadState('networkidle');
@@ -44,7 +44,7 @@ async function openFirstDraft(page) {
     test.skip(true, 'no draft on the stack — runs at the W5 close after `bdd @funnel`');
   }
   await page.getByTestId('inbox-item').first().getByRole('link').click();
-  await page.waitForURL(/\/crm\/inbox\/\d+/);
+  await page.waitForURL(/\/outreach\/inbox\/\d+/);
 }
 
 test.describe('P5 Leads inbox (desktop)', () => {
@@ -64,8 +64,8 @@ test.describe('P5 Leads inbox (desktop)', () => {
       await expect(page.getByTestId('inbox-empty')).toBeVisible();
     } else {
       await rows.first().getByRole('link').click();
-      await page.waitForURL(/\/crm\/(inbox|conversations|companies)\/\d+/);
-      if (/\/crm\/inbox\//.test(page.url())) {
+      await page.waitForURL(/\/(outreach\/inbox|outreach\/conversations|crm\/companies)\/\d+/);
+      if (/\/outreach\/inbox\//.test(page.url())) {
         await checkReview(page);
       } else {
         if (/\/crm\/companies\//.test(page.url())) await page.getByTestId('company-tab-timeline').click();

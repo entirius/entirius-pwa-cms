@@ -22,23 +22,24 @@ describe("Leads CRM routing and access", () => {
   beforeEach(() => mockIsModuleAtLeast.mockReturnValue(true));
 
   it.each([
-    ["/leads", "/crm/today"],
+    ["/leads", "/crm/deals/board"],
     ["/leads/today", "/crm/today"],
     ["/leads/companies/7?tab=tasks", "/crm/companies/7?tab=tasks"],
     ["/leads/companies?stage=won&page=2", "/crm/companies?stage=won&page=2"],
-    ["/leads/settings/templates/3", "/crm/settings/templates/3"],
+    ["/leads/settings/templates/3", "/outreach/sequences/templates/3"],
     ["/leads/companies/a%20b%3Fc?tab=tasks#notes", "/crm/companies/a%20b%3Fc?tab=tasks#notes"],
   ])("the old address %s redirects to %s, path and query kept", async (from, to) => {
     await router.push(from);
     expect(router.currentRoute.value.fullPath).toBe(to);
   });
 
-  it("Today is the panel root; its blocks gate themselves (no area, no module)", async () => {
+  it("the pipeline is the panel root; Tasks, the fallback, gates its own blocks (no area, no module)", async () => {
     const leads = panels.find((p) => p.idx === "leads");
-    expect(leads.root).toBe("/crm/today");
+    expect(leads).toMatchObject({ root: "/crm/deals/board", fallback: "/crm/today" });
     expect(leads.areas).toContain(AREAS.TODO_TASKS);
+    expect(leads.areas.some((area) => area.startsWith("communicator."))).toBe(false);
     await router.push("/crm");
-    expect(router.currentRoute.value.name).toBe("LeadsToday");
+    expect(router.currentRoute.value.name).toBe("LeadsDealsBoard");
     expect(router.resolve("/crm/today").meta).toMatchObject({ page: true, panel: "leads" });
     expect(router.resolve("/crm/today").meta.area).toBeUndefined();
   });
@@ -46,6 +47,7 @@ describe("Leads CRM routing and access", () => {
   it("Companies is a full-width page; Reports a desk page on leads 0.5.0", () => {
     expect(router.resolve("/crm/companies").meta).toMatchObject({ page: true, area: AREAS.LEADS_COMPANIES });
     expect(router.resolve("/crm/reports").meta).toMatchObject({ desktop: true, moduleVersion: "0.5.0", area: AREAS.LEADS_COMPANIES });
+    expect(router.resolve("/crm/history").meta).toMatchObject({ desktop: true, moduleVersion: "0.5.0", area: AREAS.LEADS_COMPANIES });
     expect(router.resolve("/crm/companies/5").meta.crumbParent).toBe("LeadsCompanies");
   });
 
@@ -55,6 +57,7 @@ describe("Leads CRM routing and access", () => {
       expect(section).toMatchObject({ module: "leads", minVersion: "0.5.0" });
       expect(router.resolve({ name: section.route }).meta).toMatchObject({ area: AREAS.LEADS_SETTINGS, moduleVersion: "0.5.0" });
     });
+    await router.push("/crm/companies");
     mockIsModuleAtLeast.mockReturnValue(false);
     await router.push("/crm/settings/scoring");
     expect(router.currentRoute.value.path).toBe("/crm/today");
@@ -78,14 +81,20 @@ describe("Leads CRM routing and access", () => {
 describe("Leads CRM deals routing", () => {
   beforeEach(() => mockIsModuleAtLeast.mockReturnValue(true));
 
-  it("Deals list, board and card ride leads.companies on leads 0.5.0; the board is a desk page", () => {
+  it("Deals list, board and card ride leads.companies on leads 0.5.0; the board (the panel root) works on every width", () => {
     expect(router.resolve("/crm/deals").meta).toMatchObject({ page: true, area: AREAS.LEADS_COMPANIES, moduleVersion: "0.5.0" });
     expect(router.resolve("/crm/deals").meta.desktop).toBeUndefined();
-    expect(router.resolve("/crm/deals/board").meta).toMatchObject({ desktop: true, crumbParent: "LeadsDeals", desktopBack: { name: "LeadsDeals", labelKey: "leads.desktop_only.back_deals" } });
-    expect(router.resolve("/crm/deals/5")).toMatchObject({ name: "LeadsDeal", meta: { crumbParent: "LeadsDeals", area: AREAS.LEADS_COMPANIES } });
+    expect(router.resolve("/crm/deals").meta.crumbParent).toBeUndefined();
+    const board = router.resolve("/crm/deals/board").meta;
+    expect(board).toMatchObject({ page: true, titleKey: "leads.pipeline.title", area: AREAS.LEADS_COMPANIES });
+    expect(board.desktop).toBeUndefined();
+    expect(board.desktopBack).toBeUndefined();
+    expect(board.crumbParent).toBeUndefined();
+    expect(router.resolve("/crm/deals/5")).toMatchObject({ name: "LeadsDeal", meta: { crumbParent: "LeadsDealsBoard", area: AREAS.LEADS_COMPANIES } });
   });
 
   it("an older backend: every deal route goes to the panel root", async () => {
+    await router.push("/crm/companies");
     mockIsModuleAtLeast.mockReturnValue(false);
     await router.push("/crm/deals/5");
     expect(router.currentRoute.value.path).toBe("/crm/today");

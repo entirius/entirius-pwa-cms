@@ -50,6 +50,7 @@ import IconButton from "@/boots/IconButton/index.vue";
 import Stages from "@/views/Leads/Stages.vue";
 import LeadTypes from "@/views/Leads/LeadTypes.vue";
 import SequenceList from "@/views/Communicator/SequenceList.vue";
+import SequenceTexts from "@/views/Communicator/SequenceTexts.vue";
 import TemplateList from "@/views/Communicator/TemplateList.vue";
 import CommunicatorSettings from "@/views/Communicator/Settings.vue";
 import { communicatorFrame } from "../Communicator/communicatorFrame";
@@ -113,8 +114,12 @@ describe("Leads settings sections, read-only", () => {
     expectReadonly(await both(LeadTypes, "leads.settings"), ["lead-type-add", "lead-type-save", "lead-type-delete"]);
   });
 
-  it("Sequences: no new sequence, no new text, no text edit or removal", async () => {
-    expectReadonly(await both(SequenceList, "communicator.content"), ["sequence-add", "sequence-save", "sequence-add-text", "pool-text-edit", "pool-text-remove"]);
+  it("Sequences: no new sequence", async () => {
+    expectReadonly(await both(SequenceList, "communicator.content"), ["sequence-add", "sequence-save"]);
+  });
+
+  it("Texts: no new text, no text edit or removal", async () => {
+    expectReadonly(await both(SequenceTexts, "communicator.content"), ["sequence-add-text", "pool-text-edit", "pool-text-remove"]);
   });
 
   it("Templates: the notice; the list only reads", async () => {

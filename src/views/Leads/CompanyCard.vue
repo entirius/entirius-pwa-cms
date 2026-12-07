@@ -22,7 +22,7 @@
       size="sm"
       :label="$t('leads.company.do_not_contact')"
     />
-    <StageMenu class="card__control" :stages="stages" :current="company.stage.key" testid="board-card" @move="$emit('move', company, $event)" />
+    <StageMenu class="card__control" :stages="stages" :current="company.stage.key" testid="board-card" label-key="leads.board.change_status" @move="$emit('move', company, $event)" />
   </article>
 </template>
 

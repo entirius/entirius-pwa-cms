@@ -5,7 +5,8 @@ const en = require('../../src/i18n/locales/en.json');
 const pl = require('../../src/i18n/locales/pl.json');
 
 /**
- * P5 Leads companies smoke (plan 53): companies → the first company card and its tabs, add lead, board, import,
+ * P5 Leads companies smoke (plan 53): companies → the first company card and its five tabs (intel in Overview, an old
+ * `?tab=intel` link lands there), add lead, board, import,
  * stages and lead types — desktop only (board and import are desktop screens). Read-only: opens lists, the card, a
  * select and the do-not-contact confirmation, never saves, moves, uploads, confirms or deletes.
  */
@@ -48,11 +49,23 @@ test.describe('P5 Leads companies (desktop)', () => {
       await expect(page.getByRole('option').first()).toBeVisible();
       await page.keyboard.press('Escape');
 
-      for (const [tab, panel] of [['intel', 'company-intel'], ['contacts', 'contacts-tab'], ['overview', 'company-overview']]) {
+      // Five tabs in this order; the intel analysis is part of Overview (no tab of its own).
+      await expect(page.locator('[data-testid^="company-tab-"]')).toHaveCount(5);
+      const tabIds = await page.locator('[data-testid^="company-tab-"]').evaluateAll((els) => els.map((el) => el.dataset.testid));
+      expect(tabIds).toEqual(['overview', 'timeline', 'deals', 'tasks', 'contacts'].map((tab) => `company-tab-${tab}`));
+      for (const tab of ['timeline', 'deals', 'tasks', 'contacts', 'overview']) {
         await page.getByTestId(`company-tab-${tab}`).click();
         await expect(page.getByTestId(`company-tab-${tab}`)).toHaveAttribute('aria-selected', 'true');
-        await expect(page.getByTestId(panel)).toBeVisible();
+        await expect(page).toHaveURL(new RegExp(`[?&]tab=${tab}(&|$)`));
       }
+      await expect(page.getByTestId('contacts-tab')).toHaveCount(0);
+      await expect(page.getByTestId('company-overview')).toBeVisible();
+      await expect(page.getByTestId('company-intel')).toBeVisible();
+
+      // An old `?tab=intel` link lands on Overview.
+      await page.goto(page.url().replace(/tab=overview/, 'tab=intel'));
+      await expect(page.getByTestId('company-tab-overview')).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByTestId('company-intel')).toBeVisible();
 
       // The do-not-contact confirmation opens and closes without a request.
       if (await page.getByTestId('company-dnc').count()) {

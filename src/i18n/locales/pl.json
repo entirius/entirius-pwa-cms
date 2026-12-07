@@ -48,10 +48,7 @@
     "leads_inbox": "Skrzynka",
     "leads_companies": "Firmy",
     "leads_settings": "Ustawienia",
-    "leads_board": "Pipeline",
-    "leads_import": "Import",
-    "leads_stages": "Etapy",
-    "communicator_templates": "Szablony",
+    "leads_stages": "Statusy firm",
     "communicator_sequences": "Sekwencje",
     "communicator_settings": "Ustawienia wysyłki",
     "ui_catalogue": "Katalog komponentów",
@@ -67,17 +64,16 @@
     "enrichment_profile": "Profil firmy",
     "enrichment_memory": "Pamięć",
     "enrichment_settings": "Ustawienia",
-    "leads_approvals": "Do zatwierdzenia",
-    "leads_automatic_moves": "Automatyczne przejścia",
+    "leads_approvals": "Akceptacja",
+    "leads_automatic_moves": "Reakcje na odpowiedzi",
     "leads_reply_classification": "Klasyfikacja odpowiedzi",
     "leads_mailboxes": "Konta pocztowe",
     "leads_sending_health": "Kondycja wysyłki",
     "leads_do_not_contact": "Nie kontaktować",
-    "leads_today": "Dziś",
+    "leads_today": "Zadania",
     "leads_reports": "Raporty",
-    "leads_history": "Historia",
-    "leads_deals": "Transakcje",
-    "leads_deal_stages": "Etapy transakcji"
+    "leads_deal_stages": "Etapy lejka",
+    "leads_pipeline": "Lejek"
   },
   "login": {
     "welcome": "Zaloguj się",
@@ -606,13 +602,13 @@
     "pricefighter": "PriceFighter",
     "pricefighter_desc": "Konkurencyjne ceny — analiza luk, strategie, wsadowe zastosowanie",
     "leads": "CRM",
-    "leads_desc": "Skrzynka sprzedaży — przegląd szkiców, odpowiedzi, rozmowy z firmami",
-    "communicator": "Communicator",
-    "communicator_desc": "Szablony wiadomości, sekwencje follow-upów, polityka wysyłki i tryb kanału",
+    "leads_desc": "Lejek, firmy, zadania i raporty",
     "greeting": "Dzień dobry",
     "greeting_name": "Dzień dobry, {name}",
     "access": "Dostęp",
-    "access_desc": "Role pracowników i to, co każda rola może czytać i zmieniać"
+    "access_desc": "Role pracowników i to, co każda rola może czytać i zmieniać",
+    "outreach": "Outreach",
+    "outreach_desc": "Poczta sprzedażowa — skrzynka, akceptacja, sekwencje, wysyłka"
   },
   "stock": {
     "manage": "Stany",
@@ -4331,15 +4327,14 @@
   "leads": {
     "inbox": {
       "title": "Skrzynka",
-      "conversations": "Rozmowy",
       "empty_title": "Brak szkiców do przejrzenia",
       "empty_message": "Zaplanowane: {count}, {state}",
-      "empty_message_none": "Nic nie jest zaplanowane — nowe szkice pojawią się, gdy firma wejdzie w etap kontaktu",
+      "empty_message_none": "Nic nie jest zaplanowane — nowe szkice pojawią się, gdy firma dostanie status, który zaczyna kontakt",
       "refresh": "Odśwież",
       "untitled": "(bez tematu)",
       "pick": "Wybierz szkic do przejrzenia",
       "detail_empty_title": "Brak szkiców do przeglądu",
-      "detail_empty": "Tablica pokazuje każdą firmę i jej etap — otwórz kartę, aby do niej napisać lub ponowić audyt.",
+      "detail_empty": "Tablica pokazuje każdą firmę i jej status — otwórz kartę, aby do niej napisać lub ponowić audyt.",
       "open_board": "Otwórz tablicę",
       "filter": {
         "all": "Wszystkie",
@@ -4358,7 +4353,7 @@
       "pick_replied": "Wybierz odpowiedź, aby ją przeczytać"
     },
     "review": {
-      "title": "Przegląd",
+      "title": "Sprawdź szkic",
       "back": "Skrzynka",
       "to": "Do",
       "send": "Wyślij",
@@ -4412,6 +4407,7 @@
       "platform": "Platforma",
       "industry": "Branża",
       "no_hooks": "Brak wskazówek do wiadomości — pojawią się po analizie audytu strony tej firmy. Jeśli się nie pojawią, uruchom „Odśwież audyt strony” na karcie firmy (komputer).",
+      "audit_title": "Audyt strony",
       "no_audit": "Brak audytu strony",
       "audit_status": "Status audytu",
       "strategy": {
@@ -4421,14 +4417,28 @@
       "sources": "Źródła",
       "unavailable": "Niedostępne",
       "test": "Test",
-      "score": "Wynik"
+      "score": "Wynik",
+      "status": {
+        "pending": "Oczekuje",
+        "running": "W toku",
+        "completed": "Ukończony",
+        "partially_completed": "Ukończony częściowo",
+        "partial": "Częściowy",
+        "failed": "Nieudany",
+        "expired": "Wygasł"
+      },
+      "source_names": {
+        "heuristic": "Analiza strony",
+        "lighthouse": "Lighthouse",
+        "urlscan": "urlscan.io"
+      }
     },
     "thread": {
       "title": "Rozmowa z firmą",
       "conversation": "Rozmowa",
       "show_thread": "Pokaż rozmowę",
       "hide_thread": "Ukryj rozmowę",
-      "empty": "Z tą firmą nie było jeszcze wiadomości — „Napisz wiadomość” zaczyna rozmowę, a szkic z reguły etapu czeka w skrzynce.",
+      "empty": "Z tą firmą nie było jeszcze wiadomości — „Napisz wiadomość” zaczyna rozmowę, a szkic z reguły statusu czeka w skrzynce.",
       "note": "Notatka",
       "followup": "Przypomnienie",
       "from": "Od {address}",
@@ -4440,10 +4450,9 @@
       "optout_done": "Rezygnacja potwierdzona — nie piszemy do {contact}",
       "open_company": "Otwórz firmę: {name}",
       "optout_confirmed": "Rezygnacja potwierdzona",
-      "no_thread": "Brak rozmowy",
       "company_unavailable": "Dane firmy są teraz niedostępne",
       "mail_unavailable": "Historia korespondencji jest niedostępna — nie można pokazać rozmowy",
-      "desktop_hint": "Zmiana etapu, „Napisz”, „Odśwież audyt strony” i „Nie kontaktować” są dostępne na komputerze",
+      "desktop_hint": "Zmiana statusu, „Napisz”, „Odśwież audyt strony” i „Nie kontaktować” są dostępne na komputerze",
       "earlier": "Wcześniejsze rozmowy ({count})",
       "earlier_optout": "możliwa rezygnacja: {count}",
       "earlier_more": "Pokaż więcej rozmów",
@@ -4489,12 +4498,11 @@
       "title": "Otwórz na komputerze",
       "message": "Ten ekran wymaga co najmniej 1024 px szerokości.",
       "back": "Wróć do skrzynki",
-      "back_deals": "Otwórz listę transakcji",
-      "back_companies": "Wróć do firm"
+      "back_companies": "Wróć do firm",
+      "back_pipeline": "Wróć do lejka"
     },
     "companies": {
       "title": "Firmy",
-      "pick": "Wybierz firmę, aby otworzyć jej kartę",
       "empty": "Żadna firma nie pasuje",
       "add": "Dodaj firmę",
       "import": "Import",
@@ -4504,7 +4512,7 @@
       "all": "Wszystkie",
       "view_list": "Lista",
       "view_board": "Tablica",
-      "stage": "Etap",
+      "stage": "Status",
       "segment": "Segment",
       "origin": "Źródło",
       "lead_type": "Typ firmy",
@@ -4541,11 +4549,12 @@
       "more": "Załaduj więcej",
       "has_reply": "Z odpowiedzią",
       "move_to": "Zmień etap",
+      "change_status": "Zmień status",
       "move_failed": "Nie udało się przenieść firmy",
       "rules_one": "1 reguła",
       "rules_few": "{count} reguły",
       "rules_many": "{count} reguł",
-      "more_stages": "Więcej etapów",
+      "more_stages": "Więcej statusów",
       "last_activity": "ostatnia aktywność {time}",
       "no_activity": "Brak aktywności",
       "filters": "Filtry"
@@ -4563,14 +4572,13 @@
       "customer_done": "Klient powiązany",
       "tabs": {
         "overview": "Przegląd",
-        "intel": "Wywiad",
         "contacts": "Kontakty",
         "timeline": "Historia",
         "tasks": "Zadania",
         "deals": "Transakcje"
       },
       "name": "Nazwa",
-      "stage": "Etap",
+      "stage": "Status firmy",
       "type": "Typ firmy",
       "last_activity": "Ostatnia aktywność",
       "customer": "Klient",
@@ -4638,13 +4646,13 @@
       "column_contact": "first_name, last_name, email (opcjonalne) — dane kontaktu",
       "column_legal_basis": "legal_basis (opcjonalna) — jedna z wartości: consent, legitimate_interest, contract",
       "after_title": "Po wysłaniu pliku",
-      "after": "Każda firma trafia do pierwszego etapu tablicy. Dalej działają reguły etapu — audyt strony albo szkic czekający w skrzynce. Nic nie wychodzi bez Twojego przeglądu.",
+      "after": "Każda firma dostaje pierwszy status tablicy. Dalej działają reguły statusu — audyt strony albo szkic czekający w skrzynce. Nic nie wychodzi bez Twojego przeglądu.",
       "sample": "Pobierz przykładowy plik CSV",
       "choose": "Wybierz plik (.xlsx lub .csv)",
       "no_file": "Nie wybrano jeszcze pliku",
       "run_rules": "Uruchom automatyzację dla nowych firm",
-      "run_rules_note": "Każda nowa firma wchodzi w pierwszy etap i działają reguły tego etapu — szkice i audyty AI mogą ruszyć od razu i zużyć środki AI.",
-      "after_rules": "Każda firma trafia do pierwszego etapu. Jego reguły działają tylko z zaznaczonym „Uruchom automatyzację”; w przeciwnym razie przenieś firmy na tablicy lub ręcznie.",
+      "run_rules_note": "Każda nowa firma dostaje pierwszy status i działają reguły tego statusu — szkice i audyty AI mogą ruszyć od razu i zużyć środki AI.",
+      "after_rules": "Każda firma dostaje pierwszy status. Jego reguły działają tylko z zaznaczonym „Uruchom automatyzację”; w przeciwnym razie przenieś firmy na tablicy lub ręcznie.",
       "owner": "Opiekun",
       "owner_hint": "Opiekun każdej nowej firmy z pliku; puste pole = bez opiekuna. Firmy, które już są w CRM, zachowują swojego.",
       "no_owner": "Bez opiekuna",
@@ -4673,7 +4681,7 @@
         "legacy_message": "starszej wysyłki nie da się wznowić — wyślij plik ponownie",
         "csv_error": "plik nie jest czytelnym CSV",
         "encoding_error": "plik nie jest tekstem UTF-8",
-        "no_stages": "kanał nie ma etapów — dodaj je w Ustawieniach → Etapy",
+        "no_stages": "kanał nie ma statusów firm — dodaj je w Ustawieniach → Statusy firm",
         "internal_error": "błąd po stronie serwera — spróbuj ponownie albo zapytaj administratora"
       },
       "file": "Plik",
@@ -4781,23 +4789,23 @@
       }
     },
     "stages": {
-      "title": "Etapy",
+      "title": "Statusy firm",
       "label": "Etykieta",
       "up": "W górę",
       "down": "W dół",
       "delete": "Usuń",
       "key": "Klucz",
-      "add": "Dodaj etap",
-      "order_failed": "Nie udało się zapisać kolejności etapów — wczytano aktualną kolejność",
-      "delete_title": "Usuń etap",
-      "delete_confirm": "Usunąć etap „{label}”? Nie ma w nim firm.",
-      "delete_uncounted": "Usunąć etap „{label}”? Nie udało się policzyć jego firm — etapu, w którym są firmy, nie można usunąć.",
-      "help": "Użyj strzałek, aby ułożyć etapy w kolejności tablicy. Nazwę etapu zmienisz w jego polu; znacznik pokazuje klucz i rodzaj etapu.",
+      "add": "Dodaj status",
+      "order_failed": "Nie udało się zapisać kolejności statusów — wczytano aktualną kolejność",
+      "delete_title": "Usuń status",
+      "delete_confirm": "Usunąć status „{label}”? Żadna firma go nie ma.",
+      "delete_uncounted": "Usunąć status „{label}”? Nie udało się policzyć jego firm — statusu, który mają firmy, nie można usunąć.",
+      "help": "Użyj strzałek, aby ułożyć statusy w kolejności tablicy. Nazwę statusu zmienisz w jego polu; znacznik pokazuje klucz i rodzaj statusu.",
       "key_help": "Klucz — stała nazwa używana przez reguły i importy; nie można jej później zmienić",
       "label_help": "Etykieta — nazwa widoczna na tablicy",
-      "delete_busy_one": "Etap „{label}” zawiera 1 firmę. Najpierw przenieś ją do innego etapu — etapu, w którym są firmy, nie można usunąć.",
-      "delete_busy_few": "Etap „{label}” zawiera {count} firmy. Najpierw przenieś je do innego etapu — etapu, w którym są firmy, nie można usunąć.",
-      "delete_busy_many": "Etap „{label}” zawiera {count} firm. Najpierw przenieś je do innego etapu — etapu, w którym są firmy, nie można usunąć.",
+      "delete_busy_one": "1 firma ma status „{label}”. Najpierw zmień jej status — statusu, który mają firmy, nie można usunąć.",
+      "delete_busy_few": "{count} firmy mają status „{label}”. Najpierw zmień ich status — statusu, który mają firmy, nie można usunąć.",
+      "delete_busy_many": "{count} firm ma status „{label}”. Najpierw zmień ich status — statusu, który mają firmy, nie można usunąć.",
       "key_invalid": "Klucz może zawierać tylko litery, cyfry, „-” i „_”"
     },
     "legal_basis": {
@@ -4813,7 +4821,7 @@
     },
     "activity": {
       "draft": "Szkic — {status}",
-      "stage": "Etap: {from} → {to}",
+      "stage": "Status: {from} → {to}",
       "legal_basis_set": "Podstawa prawna ustawiona: {to}",
       "legal_basis_changed": "Podstawa prawna zmieniona z {from} na {to}",
       "blocked": "Zablokowano: {reason}",
@@ -4823,8 +4831,8 @@
         "import": "Zaimportowano",
         "form": "Przyszło z formularza",
         "form_import_failed": "Nie udało się zaimportować zgłoszenia z formularza",
-        "stage": "Zmieniono etap",
-        "rule": "Reguła etapu zadziałała",
+        "stage": "Zmieniono status",
+        "rule": "Reguła statusu zadziałała",
         "draft": "Napisano szkic",
         "sent": "Wysłano wiadomość",
         "reply": "Otrzymano odpowiedź",
@@ -4868,7 +4876,7 @@
         "suppressed": "Wiadomość zablokowana: adres jest na liście „Nie kontaktować”",
         "linked_customer": "Powiązano z kontem klienta",
         "analysis_failed": "Analiza audytu strony nie powiodła się ({code})",
-        "rule_error": "Reguła etapu nie zadziałała ({error})"
+        "rule_error": "Reguła statusu nie zadziałała ({error})"
       }
     },
     "block_reason": {
@@ -4925,7 +4933,8 @@
       "groups": {
         "sales": "Proces sprzedaży",
         "automation": "Automatyzacja",
-        "sending": "Wysyłka"
+        "sending": "Wysyłka",
+        "replies": "Odpowiedzi"
       },
       "none": "Brak dostępnych ustawień",
       "about": {
@@ -4934,10 +4943,8 @@
         "lead-types": "Rodzaje firm, którym sprzedajesz; szablon może celować w jeden",
         "custom-fields": "Własne pola firm, kontaktów i transakcji",
         "scoring": "Jak punkty oceniają firmę i dzielą na segmenty S1–S4",
-        "rules": "Co się dzieje, gdy firma wchodzi w etap: szkic, audyt, ocena",
-        "automatic-moves": "Do jakiego etapu przechodzi firma po odpowiedzi lub rezygnacji",
-        "sequences": "Wiadomości przypominające, gdy nikt nie odpowiada",
-        "templates": "Teksty, z których AI pisze szkice",
+        "rules": "Co się dzieje, gdy firma dostaje status: szkic, audyt, ocena",
+        "automatic-moves": "Jaki status dostaje firma po odpowiedzi lub rezygnacji",
         "reply-classification": "Jak AI dzieli odpowiedzi na typy",
         "mailboxes": "Adresy, z których wychodzi poczta, ich logowanie i dzienne limity",
         "sending-health": "Odbicia, rezygnacje i skargi; kiedy skrzynka wstrzymuje się sama",
@@ -5002,7 +5009,7 @@
       }
     },
     "approvals": {
-      "title": "Do zatwierdzenia",
+      "title": "Akceptacja",
       "search": "Szukaj odbiorcy lub firmy",
       "filters": "Filtry",
       "channel": "Kanał",
@@ -5059,7 +5066,7 @@
       "clear": "Wyczyść zaznaczenie",
       "loading": "Ładowanie szkiców…",
       "load_error": "Nie udało się wczytać szkiców — spróbuj ponownie.",
-      "empty_message": "Szkic trafia tutaj, gdy reguła etapu napisze wiadomość do firmy, a wiadomość czeka na człowieka.",
+      "empty_message": "Szkic trafia tutaj, gdy reguła statusu napisze wiadomość do firmy, a wiadomość czeka na człowieka.",
       "age_today": "dziś",
       "age_days_one": "{n} dzień",
       "age_days_few": "{n} dni",
@@ -5212,8 +5219,8 @@
       "reason_line": "{rate} z {sent} wysłanych"
     },
     "moves": {
-      "title": "Automatyczne przejścia",
-      "description": "Automatyczne przejścia nigdy nie wyprowadzają z etapu wygranej ani przegranej. Odpowiedź „Wypisanie” to prośba kontaktu o koniec poczty; staje się rezygnacją, gdy człowiek ją potwierdzi.",
+      "title": "Reakcje na odpowiedzi",
+      "description": "Reakcje na odpowiedzi nigdy nie zmieniają statusu wygranej ani przegranej. Odpowiedź „Wypisanie” to prośba kontaktu o koniec poczty; staje się rezygnacją, gdy człowiek ją potwierdzi.",
       "event": {
         "first_sent": "Wysłano pierwszą wiadomość",
         "reply": "Każda odpowiedź",
@@ -5223,8 +5230,8 @@
       "move_to": "Przenieś do",
       "no_move": "Bez przejścia",
       "same_as_reply": "Jak przy każdej odpowiedzi",
-      "keep_stage": "Zostaw etap",
-      "forward_only": "Tylko do przodu — nigdy do wcześniejszego etapu",
+      "keep_stage": "Zostaw status",
+      "forward_only": "Tylko do przodu — nigdy do wcześniejszego statusu",
       "sequence": "Sekwencja",
       "seq": {
         "stop": "Zatrzymaj",
@@ -5235,9 +5242,9 @@
       "alert": "Powiadomienie",
       "needs_review": "Do sprawdzenia",
       "use_default": "Przywróć domyślne",
-      "no_stages": "Najpierw dodaj etapy",
+      "no_stages": "Najpierw dodaj statusy firm",
       "partial": "Niezapisane: {n}",
-      "load_error": "Nie udało się wczytać automatycznych przejść — spróbuj ponownie.",
+      "load_error": "Nie udało się wczytać reakcji na odpowiedzi — spróbuj ponownie.",
       "alert_level": {
         "high": "Wysokie",
         "medium": "Średnie",
@@ -5246,7 +5253,7 @@
     },
     "classify": {
       "title": "Klasyfikacja odpowiedzi",
-      "description": "Co dzieje się po każdym rodzaju odpowiedzi: Ustawienia → Automatyczne przejścia",
+      "description": "Co dzieje się po każdym rodzaju odpowiedzi: Ustawienia → Reakcje na odpowiedzi",
       "active": "Aktywna",
       "model_card": "Model",
       "prompt_card": "Prompt",
@@ -5316,7 +5323,7 @@
       "custom_fields": "Pola własne"
     },
     "today": {
-      "title": "Dziś",
+      "title": "Zadania",
       "waiting": "Czeka",
       "drafts_one": "{count} szkic do zatwierdzenia",
       "drafts_few": "{count} szkice do zatwierdzenia",
@@ -5521,11 +5528,11 @@
       "title": "Reguły",
       "add": "Dodaj regułę",
       "edit": "Edytuj regułę",
-      "stage": "Etap",
+      "stage": "Status",
       "stage_all": "Wszystkie",
       "when": "Kiedy",
       "trigger": {
-        "stage_entered": "wchodzi w etap",
+        "stage_entered": "dostaje status",
         "intel_ready": "wywiad gotowy"
       },
       "do": "Akcja",
@@ -5586,30 +5593,34 @@
       "origin_all": "Wszystkie",
       "origin_none": "(brak)",
       "period": "Okres",
-      "col_stage": "Etap",
+      "col_stage": "Status",
       "col_now": "Teraz",
       "col_entered": "Weszło",
       "col_left": "Wyszło",
-      "col_mean": "Średni czas w etapie",
+      "col_mean": "Średni czas w statusie",
       "moves": "Przejścia",
       "col_move": "Skąd → dokąd",
       "col_companies": "Firmy",
       "col_mean_before": "Średni czas przed przejściem",
       "origins": "Źródła",
-      "no_moves": "Brak przejść między etapami w tym okresie",
+      "no_moves": "Brak zmian statusu w tym okresie",
       "empty": "Brak danych",
       "days": "{n} d",
       "hours": "{n} godz.",
       "loading": "Ładowanie raportu…",
       "funnel": "Lejek",
-      "funnel_help": "Gdzie odpadają firmy: jaka część firm, które weszły w pierwszy etap w tym okresie, weszła w każdy kolejny.",
-      "col_reached": "% pierwszego etapu"
+      "funnel_help": "Gdzie odpadają firmy: jaka część firm, które dostały pierwszy status w tym okresie, dostała każdy kolejny.",
+      "col_reached": "% pierwszego statusu",
+      "tabs": {
+        "pipeline": "Lejek",
+        "history": "Historia"
+      }
     },
     "deals": {
       "title": "Transakcje",
       "open_deal": "Otwórz transakcję",
       "search": "Szukaj transakcji lub firmy",
-      "status": "Status transakcji",
+      "status": "Stan transakcji",
       "stage": "Etap transakcji",
       "expected_close": "Planowane zamknięcie",
       "col_deal": "Transakcja",
@@ -5623,16 +5634,13 @@
       "empty_message": "Otwórz ją z karty firmy",
       "empty": "Brak transakcji",
       "none_match": "Żadna transakcja nie pasuje",
-      "no_stages": "Najpierw ustaw etapy transakcji",
       "cannot_close": "Transakcji nie da się zamknąć, dopóki nie ma etapu wygranej i przegranej",
       "move_failed": "Nie przeniesiono transakcji",
       "clear_filters": "Wyczyść filtry",
       "loading": "Ładowanie transakcji…",
       "close_on": "zamknięcie {date}",
-      "board_title": "Tablica transakcji",
       "col_stage": "Etap transakcji",
       "column_empty": "Nic tu jeszcze nie ma",
-      "board_desktop_only": "Tablica jest na większy ekran; oto transakcje jako lista.",
       "none_mine": "Nie masz otwartych transakcji",
       "show_all_deals": "Pokaż wszystkie transakcje",
       "none_archived": "Brak zarchiwizowanych transakcji",
@@ -5640,7 +5648,8 @@
       "archived": "Zarchiwizowane",
       "archived_title": "Zarchiwizowane transakcje",
       "none_in_chip": "Brak transakcji w „{kind}”",
-      "none_in_chip_others": "Brak transakcji w „{kind}” — {others}"
+      "none_in_chip_others": "Brak transakcji w „{kind}” — {others}",
+      "add_deal": "Dodaj transakcję"
     },
     "deal": {
       "title": "Transakcja",
@@ -5693,8 +5702,31 @@
       "won": "Wygrany",
       "lost": "Przegrany"
     },
+    "pipeline": {
+      "title": "Lejek",
+      "view": "Widok lejka",
+      "view_board": "Tablica",
+      "view_list": "Lista",
+      "new_deal": "Transakcja",
+      "stages": "Etapy lejka",
+      "open_summary": "Otwarte: {count}",
+      "add_deal": "+ Dodaj transakcję",
+      "create_stages": "Utwórz te etapy",
+      "create_failed": "Nie wszystkie etapy zostały utworzone",
+      "sketch_caption": "Tak może wyglądać twój lejek. Nazwy zmienisz później w Ustawieniach.",
+      "sketch_admin": "Lejek nie ma jeszcze etapów. Etapy ustawia administrator.",
+      "sketch": {
+        "new": "Nowa",
+        "offer": "Oferta",
+        "negotiation": "Negocjacje",
+        "won": "Wygrana",
+        "lost": "Przegrana"
+      },
+      "load_failed": "Nie udało się wczytać lejka",
+      "retry": "Spróbuj ponownie"
+    },
     "deal_stages": {
-      "title": "Etapy transakcji",
+      "title": "Etapy lejka",
       "description": "Nowa transakcja zaczyna się w pierwszym otwartym etapie.",
       "stages": "Etapy",
       "add_title": "Dodaj etap",
@@ -5703,9 +5735,9 @@
       "label": "Etykieta",
       "kind": "Rodzaj",
       "in_use": "Ten etap ma transakcje — najpierw je przenieś",
-      "empty": "Brak etapów transakcji — dodaj pierwszy poniżej",
+      "empty": "Brak etapów lejka — dodaj pierwszy poniżej",
       "delete_confirm": "Usunąć etap {label}?",
-      "saved": "Etapy transakcji zapisane",
+      "saved": "Etapy lejka zapisane",
       "delete_busy_one": "W tym etapie stoi {count} transakcja. Najpierw ją przenieś.",
       "delete_busy_few": "W tym etapie stoją {count} transakcje. Najpierw je przenieś.",
       "delete_busy_many": "W tym etapie stoi {count} transakcji. Najpierw je przenieś.",
@@ -5728,7 +5760,7 @@
         "email": "Podaj adres e-mail",
         "reason": "Podaj powód",
         "template_key": "Wybierz szablon",
-        "stage_id": "Wybierz etap",
+        "stage_id": "Wybierz status",
         "action": "Wybierz, co zrobić",
         "field": "Wybierz pole"
       },
@@ -5823,14 +5855,14 @@
       "title": "Sekwencje",
       "inactive": "nieaktywna",
       "days": "Dni po poprzedniej",
-      "texts": "Pula tekstów follow-up",
       "texts_random": "Każdy follow-up dostaje losowy tekst, którego ta rozmowa jeszcze nie dostała — kolejność na liście nie ma znaczenia.",
       "new_text": "Nowy tekst follow-up",
       "add_text": "Dodaj tekst",
       "add": "Nowa sekwencja",
       "add_step": "Dodaj krok",
       "save": "Utwórz sekwencję",
-      "step_template": "Szablon"
+      "step_template": "Szablon",
+      "add_text_error": "Nie udało się dodać tekstu — spróbuj ponownie."
     },
     "settings": {
       "title": "Ustawienia wysyłki"
@@ -6410,7 +6442,7 @@
       },
       "leads": {
         "companies": "Firmy, kontakty i importy",
-        "settings": "Etapy lejka, typy firm, reguły i profile",
+        "settings": "Statusy firm, etapy lejka, typy firm, reguły i profile",
         "gdpr": "Eksport i usuwanie danych (RODO)"
       },
       "communicator": {
@@ -6482,5 +6514,24 @@
     "title": "Ta strona nie istnieje",
     "go_to": "Przejdź do: {page}",
     "home": "Przejdź do strony startowej"
+  },
+  "outreach": {
+    "sequences": {
+      "tabs": {
+        "sequences": "Sekwencje",
+        "templates": "Szablony",
+        "texts": "Teksty"
+      }
+    },
+    "texts": {
+      "empty": "Nie ma jeszcze sekwencji: dodaj ją w zakładce Sekwencje."
+    },
+    "inbox": {
+      "channel": "kanał {channel}",
+      "empty": "Brak rozmów w tym kanale"
+    },
+    "approvals": {
+      "all_channels": "wszystkie kanały"
+    }
   }
 }

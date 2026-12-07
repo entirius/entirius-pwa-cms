@@ -92,7 +92,7 @@ describe("Leads → Settings → Deal stages", () => {
     await flushPromises();
     expect(leads.PATCH_DealStage).toHaveBeenCalledTimes(1);
     expect(leads.PATCH_DealStage).toHaveBeenCalledWith(1, { label: "Qualified", kind: "lost" });
-    expect(notify.spawnNotification).toHaveBeenCalledWith({ msg: "Deal stages saved", type: "positive" });
+    expect(notify.spawnNotification).toHaveBeenCalledWith({ msg: "Pipeline stages saved", type: "positive" });
     expect(byTestid(wrapper, "deal-stages-unsaved").exists()).toBe(false);
     control(wrapper, "deal-stage-new-key").vm.$emit("update:modelValue", "lost");
     control(wrapper, "deal-stage-new-label").vm.$emit("update:modelValue", "Lost");
