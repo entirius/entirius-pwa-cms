@@ -63,9 +63,10 @@ const groups = computed(() =>
 </script>
 
 <style scoped>
+/* Each hub has two groups since the CRM / Outreach split: they share the width instead of leaving a third track empty. */
 .settings-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: var(--space-8);
   align-items: start;
 }

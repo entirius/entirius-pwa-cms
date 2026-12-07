@@ -1,7 +1,8 @@
 <template>
   <PageLayout data-testid="leads-deals">
     <template #header>
-      <PageHeader :title="archivedView ? $t('leads.deals.archived_title') : $t('leads.deals.title')">
+      <!-- Lejek's List view: a sibling of the board under the one nav entry, so the board's title and no crumbs or back -->
+      <PageHeader :title="archivedView ? $t('leads.deals.archived_title') : $t('leads.pipeline.title')" :crumbs="[]">
         <template #meta>
           <PipelineViewSwitch value="list" :owner="query.owner" />
         </template>
@@ -127,7 +128,7 @@ const closable = computed(() => canClose(stages.value));
 const options = computed(() => stageOptions(stages.value));
 const canSetUp = computed(() => access.can(AREAS.LEADS_SETTINGS));
 const tasksOn = computed(() => munin.isModuleInstalled("todo"));
-const openAction = () => ({ key: "open", label: t("leads.deals.open_deal"), role: "primary", mutates: true, testid: "deals-open", onClick: () => (dialogOpen.value = true) });
+const openAction = () => ({ key: "open", label: t("leads.pipeline.new_deal"), icon: "add", role: "primary", mutates: true, testid: "deals-open", onClick: () => (dialogOpen.value = true) });
 // The tabs only read: a read-only role sees them too. Active brings the list back with its filters as they were.
 const tabOptions = computed(() => [
   { value: "active", label: t("leads.deals.tab_active"), testid: "deals-tab-active" },

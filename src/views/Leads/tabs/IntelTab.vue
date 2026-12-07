@@ -1,21 +1,24 @@
 <template>
   <section class="flex-column gap-5" data-testid="company-intel">
     <IntelCard :context="company" expanded />
-    <EmptyState v-if="!audit" icon="empty" size="sm" :title="$t('leads.intel.no_audit')" data-testid="intel-no-audit" />
-    <template v-else>
-      <p class="m-0">{{ $t("leads.intel.audit_status") }}: <strong data-testid="intel-audit-status">{{ audit.status }}</strong></p>
-      <DataTable :columns="columns" :rows="scoreRows" row-key="strategy" data-testid="intel-scores">
-        <template #cell-score="{ row }">
-          <span :data-testid="`intel-score-${row.strategy}`">{{ row.score }}</span>
-        </template>
-      </DataTable>
-      <h3 class="fs-400 fw-600 m-0">{{ $t("leads.intel.sources") }}</h3>
-      <ul class="intel__sources m-0">
-        <li v-for="report in audit.reports" :key="report.source" data-testid="intel-source">
-          {{ report.source }} — {{ report.status }}
-        </li>
-      </ul>
-    </template>
+    <!-- the site audit is a card of the Overview, as Details and Score above it -->
+    <BasicCard :title="$t('leads.intel.audit_title')" gap>
+      <EmptyState v-if="!audit" icon="empty" size="sm" :title="$t('leads.intel.no_audit')" data-testid="intel-no-audit" />
+      <template v-else>
+        <p class="m-0">{{ $t("leads.intel.audit_status") }}: <strong data-testid="intel-audit-status">{{ audit.status }}</strong></p>
+        <DataTable :columns="columns" :rows="scoreRows" row-key="strategy" data-testid="intel-scores">
+          <template #cell-score="{ row }">
+            <span :data-testid="`intel-score-${row.strategy}`">{{ row.score }}</span>
+          </template>
+        </DataTable>
+        <h3 class="fs-400 fw-600 m-0">{{ $t("leads.intel.sources") }}</h3>
+        <ul class="intel__sources m-0">
+          <li v-for="report in audit.reports" :key="report.source" data-testid="intel-source">
+            {{ report.source }} — {{ report.status }}
+          </li>
+        </ul>
+      </template>
+    </BasicCard>
   </section>
 </template>
 

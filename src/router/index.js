@@ -1116,7 +1116,7 @@ const routes = [
         path: "deals",
         name: "LeadsDeals",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Deals.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.deals.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true },
+        meta: { requiresAuth: true, titleKey: "leads.pipeline.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true },
       },
       {
         path: "deals/board",
