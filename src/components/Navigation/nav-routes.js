@@ -9,27 +9,29 @@
 // Keeping the list here (not inline in Navigation) lets both consumers agree on the count without
 // duplicating the route table.
 
+import { OUTBOUND_VERSION } from "@/utils/leadsOutbound";
+
 // The settings hubs of CRM and Outreach (one Settings.vue, `meta.panel` picks the hub): the sections behind the one
 // "Settings" entry of each panel; nav glyphs like the entries below, not icons.js meanings; `module` hides a section
 // whose backend is off, `minVersion` (with `module`) one that needs a newer backend (`isModuleAtLeast`); `group` = its
 // hub card. Sales settings sit in CRM, sending settings in Outreach; templates and sequences are the Sequences entry.
 export const LEADS_SETTINGS_SECTIONS = [
   { key: "stages", route: "LeadsStages", labelKey: "nav.leads_stages", icon: "list-ol", module: "leads", group: "sales" },
-  { key: "deal-stages", route: "LeadsDealStages", labelKey: "nav.leads_deal_stages", icon: "layer-group", module: "leads", minVersion: "0.5.0", group: "sales" },
+  { key: "deal-stages", route: "LeadsDealStages", labelKey: "nav.leads_deal_stages", icon: "layer-group", module: "leads", minVersion: OUTBOUND_VERSION, group: "sales" },
   { key: "lead-types", route: "LeadsLeadTypes", labelKey: "leads.lead_types.title", icon: "tags", module: "leads", group: "sales" },
-  { key: "custom-fields", route: "LeadsCustomFields", labelKey: "leads.fields.title", icon: "list-check", module: "leads", minVersion: "0.5.0", group: "sales" },
-  { key: "scoring", route: "LeadsScoring", labelKey: "leads.scoring.title", icon: "ranking-star", module: "leads", minVersion: "0.5.0", group: "sales" },
-  { key: "rules", route: "LeadsRules", labelKey: "leads.rules.title", icon: "bolt", module: "leads", minVersion: "0.5.0", group: "automation" },
+  { key: "custom-fields", route: "LeadsCustomFields", labelKey: "leads.fields.title", icon: "list-check", module: "leads", minVersion: OUTBOUND_VERSION, group: "sales" },
+  { key: "scoring", route: "LeadsScoring", labelKey: "leads.scoring.title", icon: "ranking-star", module: "leads", minVersion: OUTBOUND_VERSION, group: "sales" },
+  { key: "rules", route: "LeadsRules", labelKey: "leads.rules.title", icon: "bolt", module: "leads", minVersion: OUTBOUND_VERSION, group: "automation" },
 ];
 
 // Reply actions (automatic moves) are leads data (`leads.settings`) set off by a reply: they sit with the reply types.
 export const OUTREACH_SETTINGS_SECTIONS = [
-  { key: "mailboxes", route: "LeadsMailboxes", labelKey: "nav.leads_mailboxes", icon: "at", module: "communicator", minVersion: "0.5.0", group: "sending" },
+  { key: "mailboxes", route: "LeadsMailboxes", labelKey: "nav.leads_mailboxes", icon: "at", module: "communicator", minVersion: OUTBOUND_VERSION, group: "sending" },
   { key: "sending", route: "CommunicatorSettings", labelKey: "nav.communicator_settings", icon: "paper-plane", module: "communicator", group: "sending" },
-  { key: "sending-health", route: "LeadsSendingHealth", labelKey: "nav.leads_sending_health", icon: "heart-pulse", module: "communicator", minVersion: "0.5.0", group: "sending" },
-  { key: "do-not-contact", route: "LeadsDoNotContact", labelKey: "nav.leads_do_not_contact", icon: "ban", module: "communicator", minVersion: "0.5.0", group: "sending" },
-  { key: "reply-classification", route: "LeadsReplyClassification", labelKey: "nav.leads_reply_classification", icon: "wand-magic-sparkles", module: "communicator", minVersion: "0.5.0", group: "replies" },
-  { key: "automatic-moves", route: "LeadsAutomaticMoves", labelKey: "nav.leads_automatic_moves", icon: "diagram-next", module: "leads", minVersion: "0.5.0", group: "replies" },
+  { key: "sending-health", route: "LeadsSendingHealth", labelKey: "nav.leads_sending_health", icon: "heart-pulse", module: "communicator", minVersion: OUTBOUND_VERSION, group: "sending" },
+  { key: "do-not-contact", route: "LeadsDoNotContact", labelKey: "nav.leads_do_not_contact", icon: "ban", module: "communicator", minVersion: OUTBOUND_VERSION, group: "sending" },
+  { key: "reply-classification", route: "LeadsReplyClassification", labelKey: "nav.leads_reply_classification", icon: "wand-magic-sparkles", module: "communicator", minVersion: OUTBOUND_VERSION, group: "replies" },
+  { key: "automatic-moves", route: "LeadsAutomaticMoves", labelKey: "nav.leads_automatic_moves", icon: "diagram-next", module: "leads", minVersion: OUTBOUND_VERSION, group: "replies" },
 ];
 
 // `{ [panelIdx]: { groups, sections } }`: the hub of each panel, its cards in this order.
@@ -375,7 +377,7 @@ export function buildNavRoutes() {
       query: {},
       app: ["leads"],
       requiresModule: "leads",
-      minVersion: "0.5.0",
+      minVersion: OUTBOUND_VERSION,
       activeOn: ["/crm/deals"],
     },
     {
@@ -405,7 +407,7 @@ export function buildNavRoutes() {
       query: {},
       app: ["leads"],
       requiresModule: "leads",
-      minVersion: "0.5.0",
+      minVersion: OUTBOUND_VERSION,
       desktopOnly: true,
       activeOn: ["/crm/history"],
     },
@@ -437,7 +439,7 @@ export function buildNavRoutes() {
       query: {},
       app: ["outreach"],
       requiresModule: "communicator",
-      minVersion: "0.5.0",
+      minVersion: OUTBOUND_VERSION,
       badge: "approvals",
     },
     {

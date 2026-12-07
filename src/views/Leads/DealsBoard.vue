@@ -17,10 +17,14 @@
       </div>
     </template>
     <Loader v-if="loading && !columns.length" block />
+    <!-- the first read failed: say so and offer it again, never a blank page -->
+    <EmptyState v-else-if="failed && !loaded" icon="warning" size="md" :title="$t('leads.pipeline.load_failed')" data-testid="pipeline-load-error">
+      <BasicButton data-testid="pipeline-retry" @click="load">{{ $t("leads.pipeline.retry") }}</BasicButton>
+    </EmptyState>
     <PipelineSketch v-else-if="loaded && !columns.length" :can-create="canSetUp" />
     <div v-else-if="columns.length" class="flex-column gap-4">
       <p v-if="!closable" class="t-warning m-0" data-testid="deals-cannot-close">{{ $t("leads.deals.cannot_close") }}</p>
-      <div v-if="isDesktop" class="board" data-testid="deals-board-columns">
+      <div v-if="isDesktop" class="board-grid" data-testid="deals-board-columns">
         <!-- every load remounts the columns: a drag after a refused move or a closed reason dialog starts on fresh lists (N15) -->
         <DealBoardColumn
           v-for="(column, index) in columns"
@@ -49,7 +53,6 @@ import { notifyApiError } from "@/composables/useNotify";
 import { useIsDesktop } from "@/composables/useIsDesktop";
 import { usePageReadonly } from "@/composables/useReadonly";
 import { defaultOwner } from "@/utils/leadsOutbound";
-import { AREAS } from "@/configs/areas";
 import { useAccessStore } from "@/stores/access";
 import { useNotifyStore } from "@/stores/notify";
 import DealBoardColumn from "./DealBoardColumn.vue";
@@ -59,7 +62,7 @@ import LostReasonDialog from "./LostReasonDialog.vue";
 import PipelineSketch from "./PipelineSketch.vue";
 import PipelineStages from "./PipelineStages.vue";
 import PipelineViewSwitch from "./PipelineViewSwitch.vue";
-import { canClose, createSketchStages, openSummary } from "./deals";
+import { canClose, canSetUpStages, newDealAction, openSummary, useCreateStagesAction } from "./deals";
 import { useDealMove } from "./useDealMove";
 
 // Lejek, the CRM's start screen: one column per deal stage from `GET deals/board/`, totals per currency; a drop or the
@@ -75,30 +78,21 @@ const isDesktop = useIsDesktop();
 const columns = ref([]);
 const loading = ref(true);
 const loaded = ref(false); // one read answered: an empty answer is "no stages", not a failed read
-const creating = ref(false);
+const failed = ref(false); // the last read failed (before the first answer: the error state instead of the board)
 const dialogOpen = ref(false);
 const stages = computed(() => columns.value.map((column) => column.stage));
 const closable = computed(() => canClose(stages.value));
-const canSetUp = computed(() => access.can(AREAS.LEADS_SETTINGS, "write"));
+const canSetUp = computed(() => canSetUpStages(access));
 const query = computed(() => ({ owner: defaultOwner(readonly.value), ...route.query }));
 const summary = computed(() => openSummary(columns.value));
 const addable = computed(() => !readonly.value && columns.value.every((column) => !column.count));
 const version = ref(0);
 // A refused move or a closed reason dialog reads the board again: the card is back where the server has it.
 const { lost, move, submitLost, cancelLost } = useDealMove(stages, { moved: load, refused: load });
-const openAction = () => ({ key: "open", label: t("leads.pipeline.new_deal"), icon: "add", role: "primary", mutates: true, testid: "deals-open", onClick: openDialog });
-const createAction = () => ({
-  key: "create-stages",
-  label: t("leads.pipeline.create_stages"),
-  role: "primary",
-  mutates: true,
-  loading: creating.value,
-  testid: "pipeline-create-stages",
-  onClick: createStages,
-});
+const createAction = useCreateStagesAction(notify, () => load());
 const pageActions = computed(() => {
   if (readonly.value || !loaded.value) return [];
-  if (columns.value.length) return [openAction()];
+  if (columns.value.length) return [newDealAction(openDialog)];
   return canSetUp.value ? [createAction()] : [];
 });
 
@@ -112,6 +106,7 @@ let latest = 0;
 async function load() {
   const run = ++latest;
   loading.value = true;
+  failed.value = false;
   try {
     const owner = query.value.owner === "all" ? undefined : query.value.owner;
     const results = (await GET_DealBoard({ owner })).data.results;
@@ -119,7 +114,9 @@ async function load() {
     columns.value = results;
     loaded.value = true;
   } catch (err) {
-    notifyApiError(notify, err, t("leads.common.error"));
+    if (run !== latest) return;
+    failed.value = true;
+    if (loaded.value) notifyApiError(notify, err, t("leads.common.error"));
   } finally {
     if (run === latest) {
       loading.value = false;
@@ -128,34 +125,13 @@ async function load() {
   }
 }
 
-// Five POSTs in order; a refusal half way leaves the stages made so far: the board reads them and shows what exists.
-async function createStages() {
-  creating.value = true;
-  try {
-    await createSketchStages();
-  } catch (err) {
-    notifyApiError(notify, err, t("leads.pipeline.create_failed"));
-  } finally {
-    creating.value = false;
-  }
-  await load();
-}
-
 watch(() => route.query, () => route.name === "LeadsDealsBoard" && load());
 onMounted(load);
 </script>
 
-<style scoped>
-/* The stages share the width (up to six fit 1280 px beside the side nav); only a wider pipeline scrolls. */
-.board {
-  display: grid;
-  padding-bottom: var(--space-5);
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(7rem, 1fr);
-  gap: var(--space-3);
-  align-items: stretch;
-  overflow-x: auto;
-}
+<style lang="scss" scoped>
+@import "./board";
+
 /* The owner chips left, the open deals' count and sum right; a narrow screen puts the sum under the chips. */
 .pipeline__toolbar {
   display: flex;

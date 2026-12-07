@@ -48,10 +48,7 @@
     "leads_inbox": "Inbox",
     "leads_companies": "Companies",
     "leads_settings": "Settings",
-    "leads_board": "Company board",
-    "leads_import": "Import",
     "leads_stages": "Company statuses",
-    "communicator_templates": "Templates",
     "communicator_sequences": "Sequences",
     "communicator_settings": "Send settings",
     "ui_catalogue": "Component catalogue",
@@ -75,8 +72,6 @@
     "leads_do_not_contact": "Do not contact",
     "leads_today": "Tasks",
     "leads_reports": "Reports",
-    "leads_history": "History",
-    "leads_deals": "Deals",
     "leads_deal_stages": "Pipeline stages",
     "leads_pipeline": "Pipeline"
   },
@@ -608,8 +603,6 @@
     "pricefighter_desc": "Competitive pricing — gap analysis, strategies, batch apply",
     "leads": "CRM",
     "leads_desc": "Pipeline, companies, tasks and reports",
-    "communicator": "Communicator",
-    "communicator_desc": "Outreach templates, follow-up sequences, send policy and channel mode",
     "greeting": "Hello",
     "greeting_name": "Hello, {name}",
     "access": "Access",
@@ -4335,7 +4328,6 @@
   "leads": {
     "inbox": {
       "title": "Inbox",
-      "conversations": "Conversations",
       "empty_title": "No drafts to review",
       "empty_message": "{count} scheduled, {state}",
       "empty_message_none": "Nothing scheduled — new drafts appear when a company gets a status that starts outreach",
@@ -4362,7 +4354,7 @@
       "pick_replied": "Pick a reply to read it"
     },
     "review": {
-      "title": "Review",
+      "title": "Review draft",
       "back": "Inbox",
       "to": "To",
       "send": "Send",
@@ -4426,7 +4418,21 @@
       "sources": "Sources",
       "unavailable": "Not available",
       "test": "Test",
-      "score": "Score"
+      "score": "Score",
+      "status": {
+        "pending": "Pending",
+        "running": "Running",
+        "completed": "Completed",
+        "partially_completed": "Partially completed",
+        "partial": "Partial",
+        "failed": "Failed",
+        "expired": "Expired"
+      },
+      "source_names": {
+        "heuristic": "Page analysis",
+        "lighthouse": "Lighthouse",
+        "urlscan": "urlscan.io"
+      }
     },
     "thread": {
       "title": "Company conversation",
@@ -4445,7 +4451,6 @@
       "optout_done": "Opt-out confirmed — {contact} will not be mailed",
       "open_company": "Open the company: {name}",
       "optout_confirmed": "Opt-out confirmed",
-      "no_thread": "No conversation yet",
       "company_unavailable": "Company details are unavailable right now",
       "mail_unavailable": "Mail history is unavailable — the conversation cannot be shown",
       "desktop_hint": "Status, Communicate, Refresh site audit and do-not-contact are available on desktop",
@@ -4494,12 +4499,11 @@
       "title": "Open on a desktop",
       "message": "This screen needs at least 1024 px of width.",
       "back": "Back to the Inbox",
-      "back_deals": "Open the deal list",
-      "back_companies": "Back to companies"
+      "back_companies": "Back to companies",
+      "back_pipeline": "Back to the pipeline"
     },
     "companies": {
       "title": "Companies",
-      "pick": "Pick a company to open its card",
       "empty": "No company matches",
       "add": "Add company",
       "import": "Import",
@@ -4569,7 +4573,6 @@
       "customer_done": "Customer linked",
       "tabs": {
         "overview": "Overview",
-        "intel": "Intel",
         "contacts": "Contacts",
         "timeline": "History",
         "tasks": "Tasks",
@@ -4943,8 +4946,6 @@
         "scoring": "How points rate a company into segments S1–S4",
         "rules": "What runs when a company gets a status: a draft, an audit, a score",
         "automatic-moves": "Which status a company gets after a reply or an opt-out",
-        "sequences": "Follow-up mails sent when nobody answers",
-        "templates": "The texts the AI writes drafts from",
         "reply-classification": "How the AI sorts replies into types",
         "mailboxes": "The addresses mail leaves from, their logins and daily caps",
         "sending-health": "Bounces, opt-outs and complaints; when a mailbox pauses itself",
@@ -5634,13 +5635,11 @@
       "empty_message": "Open one from a company card",
       "empty": "No deals yet",
       "none_match": "No deal matches",
-      "no_stages": "Set up pipeline stages first",
       "cannot_close": "Deals cannot be closed until there is a won and a lost stage",
       "move_failed": "The deal was not moved",
       "clear_filters": "Clear filters",
       "loading": "Loading deals…",
       "close_on": "close {date}",
-      "board_title": "Pipeline",
       "col_stage": "Deal stage",
       "column_empty": "Nothing here yet",
       "none_mine": "No open deals of yours",
@@ -5650,7 +5649,8 @@
       "archived": "Archived",
       "archived_title": "Archived deals",
       "none_in_chip": "No deals under {kind}",
-      "none_in_chip_others": "No deals under {kind} — {others}"
+      "none_in_chip_others": "No deals under {kind} — {others}",
+      "add_deal": "Add deal"
     },
     "deal": {
       "title": "Deal",
@@ -5722,7 +5722,9 @@
         "negotiation": "Negotiation",
         "won": "Won",
         "lost": "Lost"
-      }
+      },
+      "load_failed": "The pipeline could not be loaded",
+      "retry": "Try again"
     },
     "deal_stages": {
       "title": "Pipeline stages",
@@ -5854,14 +5856,14 @@
       "title": "Sequences",
       "inactive": "inactive",
       "days": "Days after previous",
-      "texts": "Follow-up text pool",
       "texts_random": "Each follow-up gets a random text this conversation has not had yet — the list order does not matter.",
       "new_text": "New follow-up text",
       "add_text": "Add text",
       "add": "New sequence",
       "add_step": "Add step",
       "save": "Create sequence",
-      "step_template": "Template"
+      "step_template": "Template",
+      "add_text_error": "The text could not be added — try again."
     },
     "settings": {
       "title": "Send settings"
@@ -6524,6 +6526,13 @@
     },
     "texts": {
       "empty": "No sequences yet: add one on the Sequences tab."
+    },
+    "inbox": {
+      "channel": "channel {channel}",
+      "empty": "No conversations in this channel"
+    },
+    "approvals": {
+      "all_channels": "all channels"
     }
   }
 }

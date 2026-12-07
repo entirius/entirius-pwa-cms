@@ -5,7 +5,7 @@ import { useMuninStore } from "@/stores/munin";
 import { useAccessStore } from "@/stores/access";
 import { panels } from "@/configs/access";
 import { AREAS } from "@/configs/areas";
-import { ENRICHMENT_SETTINGS_TABS, buildNavRoutes } from "@/components/Navigation/nav-routes";
+import { ENRICHMENT_SETTINGS_TABS, buildNavRoutes, filterNavRoutes } from "@/components/Navigation/nav-routes";
 import { OUTBOUND_VERSION as OUTBOUND } from "@/utils/leadsOutbound";
 
 import Home from "../views/Home/index.vue";
@@ -15,6 +15,25 @@ import Builder from "../views/Builder/Builder.vue";
 
 // A redirect of an address that moved: `from` (a path prefix) becomes `to`, the rest of the path, query and hash kept.
 const movedTo = (from, to) => (route) => ({ path: to + route.path.slice(from.length), query: route.query, hash: route.hash });
+
+// Addresses that moved, `[from, to, tail]`: `tail` is the route pattern after `from` (none = that address alone).
+// The panel was /leads/… before it was called CRM; the communicator screens were /crm/… (and /communicator/… before
+// that) until Outreach became a panel.
+const REST = "/:rest(.*)?";
+const OUTREACH_SETTINGS = "mailboxes|sending|sending-health|do-not-contact|reply-classification|automatic-moves";
+const MOVED_PATHS = [
+  ["/leads", "/crm", REST],
+  ["/crm/inbox", "/outreach/inbox", REST],
+  ["/crm/conversations", "/outreach/conversations", REST],
+  ["/crm/approvals", "/outreach/approvals"],
+  ["/crm/settings/sequences", "/outreach/sequences"],
+  ["/crm/settings/templates", "/outreach/sequences/templates", REST],
+  ["/crm/settings", "/outreach/settings", `/:section(${OUTREACH_SETTINGS})${REST}`],
+  ["/communicator", "/outreach"],
+  ["/communicator/templates", "/outreach/sequences/templates", REST],
+  ["/communicator/sequences", "/outreach/sequences"],
+  ["/communicator/settings", "/outreach/settings/sending"],
+];
 
 const routes = [
   {
@@ -1085,13 +1104,13 @@ const routes = [
         path: "reports",
         name: "LeadsReports",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Reports.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.reports.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, desktop: true },
+        meta: { requiresAuth: true, titleKey: "leads.reports.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, desktop: true, desktopBack: { name: "LeadsDealsBoard", labelKey: "leads.desktop_only.back_pipeline" } },
       },
       {
         path: "history",
         name: "LeadsHistory",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/History.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.journal.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, desktop: true },
+        meta: { requiresAuth: true, titleKey: "leads.journal.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, desktop: true, desktopBack: { name: "LeadsDealsBoard", labelKey: "leads.desktop_only.back_pipeline" } },
       },
       {
         path: "companies",
@@ -1252,12 +1271,13 @@ const routes = [
         component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/SequenceTexts.vue"),
         meta: { requiresAuth: true, titleKey: "outreach.sequences.tabs.texts", panel: "outreach", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true },
       },
-      // Settings: the sending sections (SETTINGS_HUBS.outreach)
+      // Settings: the sending sections (SETTINGS_HUBS.outreach); also the panel's access fallback. Without communicator
+      // it is the fallback refused by the module gate: Home, never an empty hub.
       {
         path: "settings",
         name: "OutreachSettings",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Settings.vue"),
-        meta: { requiresAuth: true, titleKey: "nav.leads_settings", panel: "outreach", page: true },
+        meta: { requiresAuth: true, titleKey: "nav.leads_settings", panel: "outreach", module: "communicator", page: true },
       },
       {
         path: "settings/mailboxes",
@@ -1304,25 +1324,8 @@ const routes = [
     ],
   },
 
-  // Old addresses keep working: path rest, query and hash carry over. The panel was /leads/… before it was called CRM;
-  // the communicator screens were /crm/… (and /communicator/… before that) until Outreach became a panel.
-  {
-    path: "/leads/:rest(.*)?",
-    redirect: movedTo("/leads", "/crm"),
-  },
-  { path: "/crm/inbox/:rest(.*)?", redirect: movedTo("/crm/inbox", "/outreach/inbox") },
-  { path: "/crm/conversations/:rest(.*)?", redirect: movedTo("/crm/conversations", "/outreach/conversations") },
-  { path: "/crm/approvals", redirect: movedTo("/crm/approvals", "/outreach/approvals") },
-  { path: "/crm/settings/sequences", redirect: movedTo("/crm/settings/sequences", "/outreach/sequences") },
-  { path: "/crm/settings/templates/:rest(.*)?", redirect: movedTo("/crm/settings/templates", "/outreach/sequences/templates") },
-  {
-    path: "/crm/settings/:section(mailboxes|sending|sending-health|do-not-contact|reply-classification|automatic-moves)/:rest(.*)?",
-    redirect: movedTo("/crm/settings", "/outreach/settings"),
-  },
-  { path: "/communicator", redirect: movedTo("/communicator", "/outreach") },
-  { path: "/communicator/templates/:rest(.*)?", redirect: movedTo("/communicator/templates", "/outreach/sequences/templates") },
-  { path: "/communicator/sequences", redirect: movedTo("/communicator/sequences", "/outreach/sequences") },
-  { path: "/communicator/settings", redirect: movedTo("/communicator/settings", "/outreach/settings/sending") },
+  // Old addresses keep working: path rest, query and hash carry over (MOVED_PATHS).
+  ...MOVED_PATHS.map(([from, to, tail = ""]) => ({ path: from + tail, redirect: movedTo(from, to) })),
 
   // Enrichment review panel (etap-06 / etap-06b): Proposals | Runs, two tabs of one screen
   {
@@ -1844,22 +1847,30 @@ router.beforeEach(async (to) => {
   return true;
 });
 
-// A refused panel root (the Home card, the sidebar leaf) opens the panel's first readable page; anything else goes
-// Home, which names the panel — unless the permissions failed to load (Home says that instead).
+// A refused panel root (the Home card, the sidebar leaf) opens the panel's first readable page, else the panel's
+// fallback (CRM: Tasks, readable with any CRM area; Outreach: the settings hub, which lists only readable sections);
+// anything else goes Home, which names the panel — unless the permissions failed to load (Home says that instead).
 function accessFallback(to, panel) {
   const access = useAccessStore();
   const root = panels.find((p) => p.idx === panel);
-  // A refused root tries the panel's fallback first (CRM: Tasks, readable with any CRM area); the guard re-runs there.
-  if (root?.fallback && to.path === root.root) return root.fallback;
-  const landing =
-    [root?.root, root?.fallback].includes(to.path) &&
-    buildNavRoutes().find((entry) => {
-      const area = entry.app.includes(panel) && router.resolve(entry.route).meta?.area;
-      return area && access.can(area);
-    });
+  const landing = [root?.root, root?.fallback].includes(to.path) && firstReadableEntry(panel);
   if (landing) return { path: landing.route, query: landing.query };
+  if (root?.fallback && to.path === root.root) return root.fallback;
   if (access.status !== "error") access.deniedPanel = panel;
   return "/";
+}
+
+// The panel's first nav entry whose page the user can read, judged by the sidebar's own filter (module, version,
+// area), so the landing is never a page the module gate sends back to the root. The PIM quality probe is not asked
+// here (`qualityAvailable: true`): its screen redirects itself on an old backend.
+function firstReadableEntry(panel) {
+  const munin = useMuninStore();
+  const access = useAccessStore();
+  const entries = buildNavRoutes().map((entry) => ({ ...entry, area: router.resolve(entry.route).meta?.area }));
+  const ctx = { panel, qualityAvailable: true, isDesktop: true, canRead: access.can };
+  return filterNavRoutes(entries, { ...ctx, isModuleEnabled: munin.isModuleEnabled, isModuleAtLeast: munin.isModuleAtLeast }).find(
+    (entry) => entry.area
+  );
 }
 
 // The Enricher Settings tab to open: the first one the user can read (the first one when none, the guard refuses it).

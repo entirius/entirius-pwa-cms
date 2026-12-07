@@ -48,10 +48,7 @@
     "leads_inbox": "Skrzynka",
     "leads_companies": "Firmy",
     "leads_settings": "Ustawienia",
-    "leads_board": "Tablica firm",
-    "leads_import": "Import",
     "leads_stages": "Statusy firm",
-    "communicator_templates": "Szablony",
     "communicator_sequences": "Sekwencje",
     "communicator_settings": "Ustawienia wysyłki",
     "ui_catalogue": "Katalog komponentów",
@@ -75,8 +72,6 @@
     "leads_do_not_contact": "Nie kontaktować",
     "leads_today": "Zadania",
     "leads_reports": "Raporty",
-    "leads_history": "Historia",
-    "leads_deals": "Transakcje",
     "leads_deal_stages": "Etapy lejka",
     "leads_pipeline": "Lejek"
   },
@@ -608,8 +603,6 @@
     "pricefighter_desc": "Konkurencyjne ceny — analiza luk, strategie, wsadowe zastosowanie",
     "leads": "CRM",
     "leads_desc": "Lejek, firmy, zadania i raporty",
-    "communicator": "Communicator",
-    "communicator_desc": "Szablony wiadomości, sekwencje follow-upów, polityka wysyłki i tryb kanału",
     "greeting": "Dzień dobry",
     "greeting_name": "Dzień dobry, {name}",
     "access": "Dostęp",
@@ -4334,7 +4327,6 @@
   "leads": {
     "inbox": {
       "title": "Skrzynka",
-      "conversations": "Rozmowy",
       "empty_title": "Brak szkiców do przejrzenia",
       "empty_message": "Zaplanowane: {count}, {state}",
       "empty_message_none": "Nic nie jest zaplanowane — nowe szkice pojawią się, gdy firma dostanie status, który zaczyna kontakt",
@@ -4361,7 +4353,7 @@
       "pick_replied": "Wybierz odpowiedź, aby ją przeczytać"
     },
     "review": {
-      "title": "Przegląd",
+      "title": "Sprawdź szkic",
       "back": "Skrzynka",
       "to": "Do",
       "send": "Wyślij",
@@ -4425,7 +4417,21 @@
       "sources": "Źródła",
       "unavailable": "Niedostępne",
       "test": "Test",
-      "score": "Wynik"
+      "score": "Wynik",
+      "status": {
+        "pending": "Oczekuje",
+        "running": "W toku",
+        "completed": "Ukończony",
+        "partially_completed": "Ukończony częściowo",
+        "partial": "Częściowy",
+        "failed": "Nieudany",
+        "expired": "Wygasł"
+      },
+      "source_names": {
+        "heuristic": "Analiza strony",
+        "lighthouse": "Lighthouse",
+        "urlscan": "urlscan.io"
+      }
     },
     "thread": {
       "title": "Rozmowa z firmą",
@@ -4444,7 +4450,6 @@
       "optout_done": "Rezygnacja potwierdzona — nie piszemy do {contact}",
       "open_company": "Otwórz firmę: {name}",
       "optout_confirmed": "Rezygnacja potwierdzona",
-      "no_thread": "Brak rozmowy",
       "company_unavailable": "Dane firmy są teraz niedostępne",
       "mail_unavailable": "Historia korespondencji jest niedostępna — nie można pokazać rozmowy",
       "desktop_hint": "Zmiana statusu, „Napisz”, „Odśwież audyt strony” i „Nie kontaktować” są dostępne na komputerze",
@@ -4493,12 +4498,11 @@
       "title": "Otwórz na komputerze",
       "message": "Ten ekran wymaga co najmniej 1024 px szerokości.",
       "back": "Wróć do skrzynki",
-      "back_deals": "Otwórz listę transakcji",
-      "back_companies": "Wróć do firm"
+      "back_companies": "Wróć do firm",
+      "back_pipeline": "Wróć do lejka"
     },
     "companies": {
       "title": "Firmy",
-      "pick": "Wybierz firmę, aby otworzyć jej kartę",
       "empty": "Żadna firma nie pasuje",
       "add": "Dodaj firmę",
       "import": "Import",
@@ -4568,7 +4572,6 @@
       "customer_done": "Klient powiązany",
       "tabs": {
         "overview": "Przegląd",
-        "intel": "Wywiad",
         "contacts": "Kontakty",
         "timeline": "Historia",
         "tasks": "Zadania",
@@ -4942,8 +4945,6 @@
         "scoring": "Jak punkty oceniają firmę i dzielą na segmenty S1–S4",
         "rules": "Co się dzieje, gdy firma dostaje status: szkic, audyt, ocena",
         "automatic-moves": "Jaki status dostaje firma po odpowiedzi lub rezygnacji",
-        "sequences": "Wiadomości przypominające, gdy nikt nie odpowiada",
-        "templates": "Teksty, z których AI pisze szkice",
         "reply-classification": "Jak AI dzieli odpowiedzi na typy",
         "mailboxes": "Adresy, z których wychodzi poczta, ich logowanie i dzienne limity",
         "sending-health": "Odbicia, rezygnacje i skargi; kiedy skrzynka wstrzymuje się sama",
@@ -5619,7 +5620,7 @@
       "title": "Transakcje",
       "open_deal": "Otwórz transakcję",
       "search": "Szukaj transakcji lub firmy",
-      "status": "Status transakcji",
+      "status": "Stan transakcji",
       "stage": "Etap transakcji",
       "expected_close": "Planowane zamknięcie",
       "col_deal": "Transakcja",
@@ -5633,13 +5634,11 @@
       "empty_message": "Otwórz ją z karty firmy",
       "empty": "Brak transakcji",
       "none_match": "Żadna transakcja nie pasuje",
-      "no_stages": "Najpierw ustaw etapy lejka",
       "cannot_close": "Transakcji nie da się zamknąć, dopóki nie ma etapu wygranej i przegranej",
       "move_failed": "Nie przeniesiono transakcji",
       "clear_filters": "Wyczyść filtry",
       "loading": "Ładowanie transakcji…",
       "close_on": "zamknięcie {date}",
-      "board_title": "Lejek",
       "col_stage": "Etap transakcji",
       "column_empty": "Nic tu jeszcze nie ma",
       "none_mine": "Nie masz otwartych transakcji",
@@ -5649,7 +5648,8 @@
       "archived": "Zarchiwizowane",
       "archived_title": "Zarchiwizowane transakcje",
       "none_in_chip": "Brak transakcji w „{kind}”",
-      "none_in_chip_others": "Brak transakcji w „{kind}” — {others}"
+      "none_in_chip_others": "Brak transakcji w „{kind}” — {others}",
+      "add_deal": "Dodaj transakcję"
     },
     "deal": {
       "title": "Transakcja",
@@ -5721,7 +5721,9 @@
         "negotiation": "Negocjacje",
         "won": "Wygrana",
         "lost": "Przegrana"
-      }
+      },
+      "load_failed": "Nie udało się wczytać lejka",
+      "retry": "Spróbuj ponownie"
     },
     "deal_stages": {
       "title": "Etapy lejka",
@@ -5853,14 +5855,14 @@
       "title": "Sekwencje",
       "inactive": "nieaktywna",
       "days": "Dni po poprzedniej",
-      "texts": "Pula tekstów follow-up",
       "texts_random": "Każdy follow-up dostaje losowy tekst, którego ta rozmowa jeszcze nie dostała — kolejność na liście nie ma znaczenia.",
       "new_text": "Nowy tekst follow-up",
       "add_text": "Dodaj tekst",
       "add": "Nowa sekwencja",
       "add_step": "Dodaj krok",
       "save": "Utwórz sekwencję",
-      "step_template": "Szablon"
+      "step_template": "Szablon",
+      "add_text_error": "Nie udało się dodać tekstu — spróbuj ponownie."
     },
     "settings": {
       "title": "Ustawienia wysyłki"
@@ -6523,6 +6525,13 @@
     },
     "texts": {
       "empty": "Nie ma jeszcze sekwencji: dodaj ją w zakładce Sekwencje."
+    },
+    "inbox": {
+      "channel": "kanał {channel}",
+      "empty": "Brak rozmów w tym kanale"
+    },
+    "approvals": {
+      "all_channels": "wszystkie kanały"
     }
   }
 }

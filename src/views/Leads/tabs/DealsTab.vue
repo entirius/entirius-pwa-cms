@@ -51,7 +51,7 @@ const dialogOpen = ref(false);
 
 const counts = computed(() => props.company.deals || {});
 const actions = computed(() => [
-  { key: "open", label: t("leads.deals.open_deal"), role: "secondary", mutates: true, testid: "company-open-deal", onClick: () => (dialogOpen.value = true) },
+  { key: "open", label: t("leads.deals.add_deal"), role: "secondary", mutates: true, testid: "company-open-deal", onClick: () => (dialogOpen.value = true) },
 ]);
 const columns = computed(() => [
   { key: "title", label: t("leads.deals.col_deal"), width: "1fr" },

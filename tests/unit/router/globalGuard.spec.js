@@ -181,7 +181,7 @@ describe("router.beforeEach", () => {
       expect(at().path).toBe("/crm/today");
     });
 
-    it("a missing module on a root without a fallback goes Home", async () => {
+    it("a missing module on the root goes to the fallback, which the gate refuses too: Home", async () => {
       state.moduleEnabled = (m) => m !== "communicator";
       await router.push("/outreach/inbox");
       expect(at().path).toBe("/");
@@ -228,6 +228,26 @@ describe("router.beforeEach", () => {
     it("a refused root without a fallback opens the first readable page of its panel", async () => {
       state.readable.add("communicator.content");
       await router.push("/outreach/inbox");
+      expect(at().path).toBe("/outreach/sequences");
+    });
+
+    it("a refused root skips an entry whose module version the gate would refuse: no Inbox ↔ Approvals loop", async () => {
+      state.readable.add("communicator.review");
+      state.atLeast = (m) => m !== "communicator";
+      await router.push("/outreach/inbox");
+      expect(at().path).toBe("/outreach/settings");
+    });
+
+    it("a refused root of a panel whose entries are all refused lands on the panel fallback (Outreach: settings hub)", async () => {
+      state.readable.add("communicator.settings");
+      await router.push("/outreach/inbox");
+      expect(at().path).toBe("/outreach/settings");
+      expect(access.deniedPanel).toBeNull();
+    });
+
+    it("a readable entry wins over the fallback: a content reader opens Sequences, not the settings hub", async () => {
+      state.readable.add("communicator.content");
+      await router.push("/outreach");
       expect(at().path).toBe("/outreach/sequences");
     });
 

@@ -26,6 +26,7 @@ const modules = vi.hoisted(() => new Set());
 vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isModuleEnabled: (key) => modules.has(key), isModuleAtLeast: () => false }) }));
 
 import Inbox from "@/views/Leads/Inbox.vue";
+import { useLeadsChannelStore } from "@/stores/leadsChannel";
 import { useLeadsReviewStore } from "@/stores/leadsReview";
 import { applyPolicy, formatTime } from "@/utils/leadsTime";
 import { clearCompanyNames } from "@/utils/leadsCompanyNames";
@@ -175,10 +176,17 @@ describe("Leads Inbox (one list: drafts, waiting mails, conversations)", () => {
     const wrapper = mountInbox();
     await flushPromises();
     expect(wrapper.find('[data-testid="inbox-summary"]').exists()).toBe(true);
-    expect(wrapper.get('[data-testid="inbox-empty"]').text()).toBe("No conversation yet");
+    expect(wrapper.get('[data-testid="inbox-empty"]').text()).toBe("No conversations in this channel");
     await chip(wrapper, "replied").trigger("click");
     await flushPromises();
     expect(wrapper.get('[data-testid="inbox-empty"]').text()).toBe("No replies yet");
+  });
+
+  it("names the Leads channel it lists under the title", async () => {
+    useLeadsChannelStore().setActiveChannel("sloik-eu");
+    const wrapper = mountInbox();
+    await flushPromises();
+    expect(wrapper.get('[data-testid="inbox-channel"]').text()).toContain("sloik-eu");
   });
 
   it("polls every 30 s while the tab is visible, so a new reply shows up under Replies", async () => {

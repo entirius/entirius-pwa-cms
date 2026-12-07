@@ -39,11 +39,18 @@ const MODULE_TO_PANEL = {
 
 // Env fallback: parse VUE_APP_PANELS the same way access.js used to
 const ENV_PANELS_RAW = process.env.VUE_APP_PANELS || "";
-const envPanelSet = new Set(
-  ENV_PANELS_RAW.split(",")
-    .map((s) => s.trim())
-    .filter(Boolean)
-);
+// Outreach split off the CRM (`leads`) and deploys never list it: `leads` brings it along, as a gap filler like the rest.
+export function parseEnvPanels(raw) {
+  const set = new Set(
+    raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+  );
+  if (set.has("leads")) set.add("outreach");
+  return set;
+}
+const envPanelSet = parseEnvPanels(ENV_PANELS_RAW);
 
 // Env fallback for individual module keys (e.g. VUE_APP_MODULES=checkout,vouchers)
 const ENV_MODULES_RAW = process.env.VUE_APP_MODULES || "";

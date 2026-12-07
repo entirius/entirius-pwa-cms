@@ -70,7 +70,7 @@ async function drag(page, deal, stageKey) {
   // a closing dialog fades out over the board for a moment: press once the card is what the pointer would hit
   const hit = ([x, y, id]) => Boolean(document.elementFromPoint(x, y)?.closest(`[data-deal="${id}"]`));
   await expect.poll(() => page.evaluate(hit, [from.x + 6, from.y + 6, deal.id]), { message: `card ${deal.title} under the pointer` }).toBe(true);
-  const to = await column(page, stageKey).locator('.column__body').boundingBox();
+  const to = await column(page, stageKey).locator('.stage-body').boundingBox();
   await page.mouse.move(from.x + 6, from.y + 6);
   await page.mouse.down();
   await page.mouse.move(from.x + 20, from.y + 20, { steps: 5 });

@@ -6,6 +6,7 @@ const leads = vi.hoisted(() => ({
   GET_Deals: vi.fn(),
   GET_DealStages: vi.fn(),
   POST_DealTransition: vi.fn(),
+  POST_DealStage: vi.fn(),
 }));
 const desktop = vi.hoisted(() => ({ on: true }));
 vi.mock("@/api/leads/api", () => leads);
@@ -247,11 +248,26 @@ describe("Leads → Deals list", () => {
     expect(wrapper.findAll('[data-testid="deal-row"]').map((row) => row.attributes("data-deal"))).toEqual(["3"]);
   });
 
-  it("no deal stages: the set-up empty state", async () => {
+  it("no deal stages: the board's sketch with Create these stages, no deal action and no filters", async () => {
     leads.GET_DealStages.mockResolvedValue({ data: { results: [] } });
     leads.GET_Deals.mockResolvedValue({ data: { count: 0, results: [] } });
     const wrapper = await mounted();
-    expect(byTestid(wrapper, "deals-no-stages").exists()).toBe(true);
+    expect(byTestid(wrapper, "pipeline-sketch").exists()).toBe(true);
+    expect(byTestid(wrapper, "pipeline-create-stages").exists()).toBe(true);
+    expect(byTestid(wrapper, "deals-open").exists()).toBe(false);
+    expect(byTestid(wrapper, "deals-tabs").exists()).toBe(false);
+  });
+
+  it("no deal stages: Create these stages posts the sketch and reads the stages and the list again", async () => {
+    leads.GET_DealStages.mockResolvedValueOnce({ data: { results: [] } });
+    leads.GET_Deals.mockResolvedValue({ data: { count: 0, results: [] } });
+    leads.POST_DealStage.mockResolvedValue({ data: {} });
+    const wrapper = await mounted();
+    await byTestid(wrapper, "pipeline-create-stages").trigger("click");
+    await flushPromises();
+    expect(leads.POST_DealStage).toHaveBeenCalledTimes(5);
+    expect(leads.GET_DealStages).toHaveBeenCalledTimes(2);
+    expect(byTestid(wrapper, "pipeline-sketch").exists()).toBe(false);
   });
 });
 

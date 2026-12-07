@@ -50,12 +50,11 @@
       <BasicTabs class="company__tabs" wrap id-prefix="company" :options="tabOptions" :model-value="tab" @update:model-value="openTab" />
       <div :id="`company-panel-${tab}`" class="company__panel" role="tabpanel" :aria-labelledby="`company-tab-${tab}`">
         <section v-if="tab === 'overview'" class="flex-column gap-8">
-          <template v-if="crm">
-            <CompanyDetails :company="company" :fields="fields" @saved="company = $event" />
-            <ScoreCard :key="company.id" :company="company" />
-          </template>
+          <CompanyDetails v-if="crm" :company="company" :fields="fields" @saved="company = $event" />
+          <IntelTab :key="`audit-${company.id}`" :company="company" />
+          <ScoreCard v-if="crm" :key="`score-${company.id}`" :company="company" />
           <OverviewTab :company="company" />
-          <IntelTab :key="company.id" :company="company" />
+          <IntelCard :context="company" expanded />
         </section>
         <DealsTab v-else-if="tab === 'deals'" :key="company.id" :company="company" />
         <ContactsTab v-else-if="tab === 'contacts'" :company="company" @changed="reload" />
@@ -106,6 +105,7 @@ import DealsTab from "./tabs/DealsTab.vue";
 import TasksTab from "./tabs/TasksTab.vue";
 import Thread from "./Thread.vue";
 import ContactsTab from "./tabs/ContactsTab.vue";
+import IntelCard from "./IntelCard.vue";
 import IntelTab from "./tabs/IntelTab.vue";
 import OverviewTab from "./tabs/OverviewTab.vue";
 
@@ -274,6 +274,14 @@ watch(
 .company__select {
   flex: 1 1 10rem;
   max-width: 14rem;
+}
+/* A narrow phone (480 px has no breakpoint mixin: written out) stacks the two selects at full width: side by side
+   they would cut the status and type names. */
+@media (max-width: 479px) {
+  .company__select {
+    flex-basis: 100%;
+    max-width: none;
+  }
 }
 /* The tabs wrap onto a second line instead of running past the edge (no hidden Deals / Intel) */
 .company__tabs {

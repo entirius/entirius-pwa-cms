@@ -363,6 +363,9 @@ describe("Company card header", () => {
       expect(wrapper.find("company-details-stub").exists()).toBe(true);
       expect(wrapper.find("score-card-stub").exists()).toBe(true);
       expect(leads.GET_Attributes).toHaveBeenCalledWith("company");
+      // the site audit sits directly below Details
+      const overview = wrapper.find('[role="tabpanel"] > section').element.children;
+      expect([...overview].map((el) => el.tagName.toLowerCase()).slice(0, 2)).toEqual(["company-details-stub", "intel-tab-stub"]);
     });
 
     it("an older backend or no todo: no Tasks tab, no Details or Score", async () => {

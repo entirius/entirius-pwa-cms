@@ -11,8 +11,11 @@ All notable changes to this project will be documented in this file.
 - Pipeline (the deal board) is the CRM start screen, with a Board | List switch for the deal list. The company-status board stays a view of Companies.
 - Reports has two tabs, Pipeline | History. Sequences has three, Sequences | Templates | Texts; templates and sequences are no longer Settings sections.
 - Settings split: sales sections (company statuses, pipeline stages, company types, custom fields, scoring, rules) in CRM; mail accounts, sending, sending health, do not contact, reply classification and Reply actions in Outreach. Reply actions still need the leads module.
-- The company card has five tabs: Overview (with the intel card) · History · Deals · Tasks · Contacts. `?tab=intel` opens Overview.
-- Labels only (PL and EN; API and route names unchanged): Deals board is Pipeline, company stages are Company statuses, deal stages are Pipeline stages, Today is Tasks, Automatic moves is Reply actions. Panel names CRM and Outreach.
+- The company card has five tabs: Overview (with the intel card) · History · Deals · Tasks · Contacts. `?tab=intel` opens Overview. In Overview the site audit card stands right below Details, with its status and sources in words; below 480 px the status and type selects stack at full width.
+- Labels only (PL and EN; API and route names unchanged): Deals board is Pipeline, company stages are Company statuses, deal stages are Pipeline stages, Today is Tasks, Automatic moves is Reply actions, Review is Review draft ("Sprawdź szkic"), the company card's Open deal is Add deal, the deal status filter is "Stan transakcji" in Polish. Panel names CRM and Outreach.
+- With munin unreachable, `leads` in `VUE_APP_PANELS` brings Outreach along.
+- A user who cannot read a panel's start lands on the first entry they can read that the backend version allows (no more Inbox ↔ Approvals loop on communicator < 0.5.0); Outreach falls back to its settings hub, so a user who reads only the sending settings is no longer sent Home.
+- Reports and History on a phone lead back to the Pipeline with a button.
 - Old addresses redirect with path, query and hash kept: `/crm/inbox`, `/crm/conversations`, `/crm/approvals`, `/crm/settings/{sequences,templates,mailboxes,sending,sending-health,do-not-contact,reply-classification,automatic-moves}` and `/communicator/*` go to `/outreach/...`. Route names are unchanged.
 
 ### Added
@@ -20,6 +23,14 @@ All notable changes to this project will be documented in this file.
 - Pipeline on a phone: stage chips over the picked stage's cards, a stage changes through the card's "Change stage" menu (no drag).
 - Empty pipeline: with no stages, a dashed sketch of five columns and "Create these stages" (five calls; needs write on `leads.settings`, otherwise a note that an administrator sets the stages up); with stages and no deals, the columns at zero and "+ Add deal" in the first one. The open-deals count and sum show beside the owner chips.
 - Sequences → Texts: the follow-up text pool of every sequence on one screen.
+- The Inbox names its channel under the title; Approvals says it covers all channels.
+- Pipeline: a failed first load shows an error with "Try again" instead of a blank page; on a phone the picked stage stays picked after a card moves. The deal list without stages shows the same sketch and "Create these stages".
+
+### Fixed
+
+- Company card Overview: no site-audit request (and no access-denied toast) for a user without read on the audits.
+- Boards: an open "Change stage" menu is no longer covered by the next card's button.
+- Phone touch targets of 40 px: the Board | List switch, the "Change stage" button and its items, the Approvals row checkboxes and Open.
 
 ## [3.9.1] (2026-11-29)
 

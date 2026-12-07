@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from "pinia";
 const api = vi.hoisted(() => ({ GET_Modules: vi.fn() }));
 vi.mock("@/api/munin/api", () => api);
 
-import { useMuninStore } from "@/stores/munin";
+import { useMuninStore, parseEnvPanels } from "@/stores/munin";
 
 // CRM (panel `leads`) and Outreach follow their backend modules: leads → CRM, communicator → Outreach. Neither module
 // turns the other panel on, and Outreach needs no VUE_APP_PANELS entry.
@@ -29,5 +29,15 @@ describe("munin: the CRM and Outreach panels", () => {
     [{ siteintel: true, notifications: true }, []],
   ])("modules %o enable %o", async (modules, expected) => {
     expect(await panelsFor(modules)).toEqual(expected);
+  });
+});
+
+describe("munin: the VUE_APP_PANELS fallback", () => {
+  it("leads brings Outreach along (deploys never list it)", () => {
+    expect([...parseEnvPanels("pim, leads")]).toEqual(["pim", "leads", "outreach"]);
+  });
+
+  it("without leads there is no Outreach", () => {
+    expect([...parseEnvPanels("pim")]).toEqual(["pim"]);
   });
 });

@@ -1,5 +1,8 @@
+import { ref } from "vue";
 import { t } from "@/i18n";
 import { GET_LeadsChannel, POST_DealStage } from "@/api/leads/api";
+import { notifyApiError } from "@/composables/useNotify";
+import { AREAS } from "@/configs/areas";
 import { GET_RegionalCurrencies } from "@/api/regional/api";
 import { formatMoney } from "@/utils/format";
 import { activityText } from "@/utils/leadsLabels";
@@ -86,6 +89,30 @@ export async function createSketchStages() {
   for (const [index, stage] of SKETCH_STAGES.entries()) {
     await POST_DealStage({ ...stage, label: sketchLabel(stage.key), order: index * SKETCH_ORDER_STEP });
   }
+}
+
+// Who may create the deal stages (the sketch's "Create these stages", the settings link): write on Leads settings.
+export const canSetUpStages = (access) => access.can(AREAS.LEADS_SETTINGS, "write");
+
+// The pipeline's "+ Deal" page action (the board and the list).
+export const newDealAction = (onClick) => ({ key: "open", label: t("leads.pipeline.new_deal"), icon: "add", role: "primary", mutates: true, testid: "deals-open", onClick });
+
+// "Create these stages" (empty state A of the board and the list) as a page action: the five POSTs, a refusal said in a
+// toast, then `done` (read what exists). Returns the action's factory, its spinner reactive.
+export function useCreateStagesAction(notify, done) {
+  const creating = ref(false);
+  async function create() {
+    creating.value = true;
+    try {
+      await createSketchStages();
+    } catch (err) {
+      notifyApiError(notify, err, t("leads.pipeline.create_failed"));
+    } finally {
+      creating.value = false;
+    }
+    await done();
+  }
+  return () => ({ key: "create-stages", label: t("leads.pipeline.create_stages"), role: "primary", mutates: true, loading: creating.value, testid: "pipeline-create-stages", onClick: create });
 }
 
 // Currency codes a deal can pick: the known ones, the channel default and the deal's own (it still reads).

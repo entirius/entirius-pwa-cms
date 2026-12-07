@@ -140,6 +140,37 @@ describe("Leads → Deals board", () => {
     expect(byTestid(wrapper, "deals-cannot-close").exists()).toBe(true);
   });
 
+  it("a failed first read shows an error with Try again (no blank page); the retry reads the board", async () => {
+    leads.GET_DealBoard.mockRejectedValueOnce({ response: { status: 500 } });
+    const wrapper = await mounted();
+    expect(byTestid(wrapper, "pipeline-load-error").exists()).toBe(true);
+    expect(byTestid(wrapper, "pipeline-sketch").exists()).toBe(false);
+    await byTestid(wrapper, "pipeline-retry").trigger("click");
+    await flushPromises();
+    expect(leads.GET_DealBoard).toHaveBeenCalledTimes(2);
+    expect(byTestid(wrapper, "pipeline-load-error").exists()).toBe(false);
+    expect(wrapper.findAllComponents({ name: "DealBoardColumn" })).toHaveLength(3);
+  });
+
+  it("a failed later read keeps the board and says so in a toast", async () => {
+    const wrapper = await mounted();
+    leads.POST_DealTransition.mockRejectedValue({ response: { data: { detail: "Not allowed" } } });
+    leads.GET_DealBoard.mockRejectedValueOnce({ response: { data: { detail: "Down" } } });
+    drop(wrapper, "won", column(wrapper, "qualified").props("column").deals[0]);
+    await flushPromises();
+    expect(leads.GET_DealBoard).toHaveBeenCalledTimes(2);
+    expect(wrapper.findAllComponents({ name: "DealBoardColumn" })).toHaveLength(3);
+    expect(byTestid(wrapper, "pipeline-load-error").exists()).toBe(false);
+    expect(notify.spawnNotification).toHaveBeenCalledWith(expect.objectContaining({ msg: "Down", type: "negative" }));
+  });
+
+  it("won and lost columns colour their label (the sketch's colours)", async () => {
+    const wrapper = await mounted();
+    expect(column(wrapper, "won").classes()).toContain("column--won");
+    expect(byTestid(column(wrapper, "won"), "deals-column-count").exists()).toBe(true);
+    expect(column(wrapper, "won").find(".column__label").text()).toBe("won");
+  });
+
   it("Lejek: the open deals' count and sums in the toolbar, the switch opens the list with the owner chip", async () => {
     const wrapper = await mounted();
     expect(wrapper.find("h1").text()).toBe("leads.pipeline.title");
@@ -250,6 +281,21 @@ describe("Leads → Lejek on a phone", () => {
     expect(byTestid(wrapper, "deals-column-empty").exists()).toBe(true);
   });
 
+  it("the picked stage stays after a reload, even when its last card moved away", async () => {
+    leads.POST_DealTransition.mockResolvedValue({ data: { ...deal(1, stage("qualified", "open", 0)), stage: stage("won", "won", 10) } });
+    const wrapper = await mounted();
+    expect(byTestid(wrapper, "pipeline-stage-deals").attributes("data-stage")).toBe("qualified");
+    const moved = board();
+    moved[1] = { ...moved[1], count: 1, deals: [deal(1, moved[1].stage)] };
+    moved[0] = { ...moved[0], count: 0, deals: [] };
+    leads.GET_DealBoard.mockImplementation(() => Promise.resolve({ data: { results: moved } }));
+    byTestid(wrapper, "pipeline-stage-deals").findComponent({ name: "BasicMenu" }).vm.$emit("select", { key: "won" });
+    await flushPromises();
+    expect(leads.GET_DealBoard).toHaveBeenCalledTimes(2);
+    expect(byTestid(wrapper, "pipeline-stage-deals").attributes("data-stage")).toBe("qualified");
+    expect(chips(wrapper)[0].attributes("data-active")).toBe("true");
+  });
+
   it("a card's Change stage menu moves the deal", async () => {
     leads.POST_DealTransition.mockResolvedValue({ data: { ...deal(1, stage("qualified", "open", 0)), stage: stage("won", "won", 10) } });
     const wrapper = await mounted();
@@ -265,8 +311,11 @@ describe("Leads → Lejek on a phone", () => {
     expect(byTestid(wrapper, "pipeline-add-deal").exists()).toBe(true);
   });
 
-  it("A: the sketch shows on a phone too", async () => {
+  it("A: the sketch shows on a phone too, its stages as disabled chips", async () => {
     leads.GET_DealBoard.mockResolvedValue({ data: { results: [] } });
-    expect(byTestid(await mounted(), "pipeline-sketch").exists()).toBe(true);
+    const wrapper = await mounted();
+    const sketchChips = byTestid(wrapper, "pipeline-sketch").findAll(".filter-chip-row [data-stage]");
+    expect(sketchChips.map((chip) => chip.attributes("data-stage"))).toEqual(["new", "offer", "negotiation", "won", "lost"]);
+    sketchChips.forEach((chip) => expect(chip.attributes("disabled")).toBeDefined());
   });
 });

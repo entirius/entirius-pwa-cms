@@ -74,7 +74,7 @@ const groups = computed(() =>
   display: flex;
   align-items: center;
   gap: var(--space-8);
-  min-height: 56px;
+  min-height: var(--space-12);
   padding: 0 var(--space-8);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
@@ -83,7 +83,7 @@ const groups = computed(() =>
   text-decoration: none;
 }
 .settings-row__icon {
-  width: 1.25rem;
+  width: var(--space-5);
   color: var(--text-muted);
 }
 .settings-row__text {

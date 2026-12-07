@@ -171,11 +171,13 @@ export const panels = [
   },
   {
     // django-communicator: the mail of the CRM (inbox, approvals, sequences, sending). A user who cannot read the
-    // conversations lands on the first entry they can read (access gate), so no fallback.
+    // conversations lands on the first entry they can read (access gate); one who reads only the settings lands on
+    // the settings hub (`fallback`), which lists the sections they can read.
     name: "Outreach",
     idx: "outreach",
     icon: "paper-plane",
     root: "/outreach/inbox",
+    fallback: "/outreach/settings",
     labelKey: "panels.outreach",
     descriptionKey: "panels.outreach_desc",
     areas: [AREAS.COMMUNICATOR_CONVERSATIONS, AREAS.COMMUNICATOR_REVIEW, AREAS.COMMUNICATOR_CONTENT, AREAS.COMMUNICATOR_SETTINGS],

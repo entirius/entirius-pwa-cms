@@ -1,6 +1,6 @@
 <template>
   <ReadonlyOff>
-    <SegmentedControl :options="options" :model-value="value" :aria-label="$t('leads.pipeline.view')" data-testid="pipeline-view-switch" @update:model-value="open" />
+    <SegmentedControl class="pipeline-view-switch" :options="options" :model-value="value" :aria-label="$t('leads.pipeline.view')" data-testid="pipeline-view-switch" @update:model-value="open" />
   </ReadonlyOff>
 </template>
 
@@ -27,3 +27,14 @@ function open(value) {
   router.push({ name: ROUTES[value], query: { owner: props.owner } });
 }
 </script>
+
+<style lang="scss" scoped>
+@import "@/assets/scss/utils/media-query";
+
+// A phone: 40 px options. The control scrolls inside itself and would clip a touch-target `::after`, so it grows.
+@include max-tablet {
+  .pipeline-view-switch {
+    --seg-height: var(--space-10);
+  }
+}
+</style>

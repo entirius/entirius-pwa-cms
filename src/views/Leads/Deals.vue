@@ -11,7 +11,7 @@
         </template>
       </PageHeader>
     </template>
-    <template #toolbar>
+    <template v-if="!noStages" #toolbar>
       <!-- U7: Active and Archived as tabs under the header, as on the company card (`?archived=1` stays the state) -->
       <BasicTabs id-prefix="deals" :options="tabOptions" :model-value="archivedView ? 'archived' : 'active'" data-testid="deals-tabs" @update:model-value="openTab" />
       <DealFilters :query="query" :stages="stages" :archived="archivedView" @set="setFilter" />
@@ -19,9 +19,8 @@
 
     <div :id="`deals-panel-${archivedView ? 'archived' : 'active'}`" class="flex-column gap-4" role="tabpanel" :aria-labelledby="`deals-tab-${archivedView ? 'archived' : 'active'}`">
       <Loader v-if="loading && !deals.length" block />
-      <EmptyState v-else-if="stagesLoaded && !stages.length" icon="empty" size="md" :title="$t('leads.deals.no_stages')" data-testid="deals-no-stages">
-        <router-link v-if="canSetUp" class="t-accent" :to="{ name: 'LeadsDealStages' }">{{ $t("leads.deal_stages.title") }}</router-link>
-      </EmptyState>
+      <!-- no deal stages: the board's empty state A, the sketch with "Create these stages" in the header -->
+      <PipelineSketch v-else-if="noStages" :can-create="canSetUp" />
       <EmptyState v-else-if="!deals.length && archivedView && !narrowed" icon="empty" size="md" :title="$t('leads.deals.none_archived')" data-testid="deals-empty-archived" />
       <!-- Mine is empty while the channel has deals: say so and offer them all (N18) -->
       <EmptyState v-else-if="!deals.length && !filtered && othersExist" icon="empty" size="md" :title="$t('leads.deals.none_mine')" data-testid="deals-empty-mine">
@@ -79,7 +78,6 @@ import { notifyApiError } from "@/composables/useNotify";
 import { useMediaQuery } from "@/composables/useMediaQuery";
 import { usePageReadonly } from "@/composables/useReadonly";
 import { defaultOwner } from "@/utils/leadsOutbound";
-import { AREAS } from "@/configs/areas";
 import { useAccessStore } from "@/stores/access";
 import { useMuninStore } from "@/stores/munin";
 import { useNotifyStore } from "@/stores/notify";
@@ -88,12 +86,25 @@ import { formatDay } from "@/utils/format";
 import DealDialog from "./DealDialog.vue";
 import DealFilters from "./DealFilters.vue";
 import LostReasonDialog from "./LostReasonDialog.vue";
+import PipelineSketch from "./PipelineSketch.vue";
 import PipelineViewSwitch from "./PipelineViewSwitch.vue";
-import { DEFAULT_DEAL_KIND, canClose, dealKindTone, dealValue, oneOffText, recurringValueText, stageOptions } from "./deals";
+import {
+  DEFAULT_DEAL_KIND,
+  canClose,
+  canSetUpStages,
+  dealKindTone,
+  dealValue,
+  newDealAction,
+  oneOffText,
+  recurringValueText,
+  stageOptions,
+  useCreateStagesAction,
+} from "./deals";
 import { useDealMove } from "./useDealMove";
 
-// Deals (ux/screens/deals.md): the list on every width — on a phone it is the screen (no drag and drop below
-// 1024 px); filters, sort and page in the URL. The row's stage select moves a deal; a lost stage asks the reason.
+// Lejek's List view (ux/screens/deals.md): the list on every width (the board's phone view is its stage chips); filters,
+// sort and page in the URL. The row's stage select moves a deal; a lost stage asks the reason. No deal stage yet: the
+// board's sketch.
 const PAGE_SIZE = 20;
 const SORTS = { close: "expected_close_date", one_off: "value_one_off", recurring: "value_recurring" };
 const DEFAULT_SORT = "expected_close_date";
@@ -126,16 +137,22 @@ const archivedView = computed(() => query.value.archived === "1");
 const closedFilter = computed(() => archivedView.value || ["won", "lost"].includes(query.value.kind));
 const closable = computed(() => canClose(stages.value));
 const options = computed(() => stageOptions(stages.value));
-const canSetUp = computed(() => access.can(AREAS.LEADS_SETTINGS));
+const canSetUp = computed(() => canSetUpStages(access));
+const noStages = computed(() => stagesLoaded.value && !stages.value.length);
 const tasksOn = computed(() => munin.isModuleInstalled("todo"));
-const openAction = () => ({ key: "open", label: t("leads.pipeline.new_deal"), icon: "add", role: "primary", mutates: true, testid: "deals-open", onClick: () => (dialogOpen.value = true) });
+const openAction = () => newDealAction(() => (dialogOpen.value = true));
+const createAction = useCreateStagesAction(notify, () => Promise.all([loadStages().catch(() => {}), load()]));
 // The tabs only read: a read-only role sees them too. Active brings the list back with its filters as they were.
 const tabOptions = computed(() => [
   { value: "active", label: t("leads.deals.tab_active"), testid: "deals-tab-active" },
   { value: "archived", label: t("leads.deals.archived"), testid: "deals-tab-archived" },
 ]);
 const openTab = (value) => setFilter({ archived: value === "archived" ? "1" : undefined });
-const pageActions = computed(() => [!readonly.value && openAction()].filter(Boolean));
+const pageActions = computed(() => {
+  if (readonly.value) return [];
+  if (noStages.value) return canSetUp.value ? [createAction()] : [];
+  return [openAction()];
+});
 const columns = computed(() =>
   [
     { key: "title", label: t("leads.deals.col_deal"), width: "1fr", truncate: false },
