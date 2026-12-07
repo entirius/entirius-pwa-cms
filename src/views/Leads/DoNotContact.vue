@@ -1,7 +1,7 @@
 <template>
   <PageLayout data-testid="leads-do-not-contact">
     <template #header>
-      <PageHeader :title="$t('leads.dnc.title')" :back="{ name: 'LeadsSettings' }">
+      <PageHeader :title="$t('leads.dnc.title')" :back="{ name: 'OutreachSettings' }">
         <template #actions>
           <ActionBar :actions="actions" />
         </template>

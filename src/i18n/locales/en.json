@@ -48,9 +48,9 @@
     "leads_inbox": "Inbox",
     "leads_companies": "Companies",
     "leads_settings": "Settings",
-    "leads_board": "Pipeline",
+    "leads_board": "Company board",
     "leads_import": "Import",
-    "leads_stages": "Stages",
+    "leads_stages": "Company statuses",
     "communicator_templates": "Templates",
     "communicator_sequences": "Sequences",
     "communicator_settings": "Send settings",
@@ -68,16 +68,17 @@
     "enrichment_memory": "Memory",
     "enrichment_settings": "Settings",
     "leads_approvals": "Approvals",
-    "leads_automatic_moves": "Automatic moves",
+    "leads_automatic_moves": "Reply actions",
     "leads_reply_classification": "Reply classification",
     "leads_mailboxes": "Mailboxes",
     "leads_sending_health": "Sending health",
     "leads_do_not_contact": "Do not contact",
-    "leads_today": "Today",
+    "leads_today": "Tasks",
     "leads_reports": "Reports",
     "leads_history": "History",
     "leads_deals": "Deals",
-    "leads_deal_stages": "Deal stages"
+    "leads_deal_stages": "Pipeline stages",
+    "leads_pipeline": "Pipeline"
   },
   "login": {
     "welcome": "Sign in",
@@ -606,13 +607,15 @@
     "pricefighter": "PriceFighter",
     "pricefighter_desc": "Competitive pricing — gap analysis, strategies, batch apply",
     "leads": "CRM",
-    "leads_desc": "Sales inbox — review drafts, read replies, company conversations",
+    "leads_desc": "Pipeline, companies, tasks and reports",
     "communicator": "Communicator",
     "communicator_desc": "Outreach templates, follow-up sequences, send policy and channel mode",
     "greeting": "Hello",
     "greeting_name": "Hello, {name}",
     "access": "Access",
-    "access_desc": "Staff roles and what each role may read and change"
+    "access_desc": "Staff roles and what each role may read and change",
+    "outreach": "Outreach",
+    "outreach_desc": "Sales mail — inbox, approvals, sequences, sending"
   },
   "stock": {
     "manage": "Stocks",
@@ -4571,7 +4574,7 @@
         "deals": "Deals"
       },
       "name": "Name",
-      "stage": "Stage",
+      "stage": "Company status",
       "type": "Company type",
       "last_activity": "Last activity",
       "customer": "Customer",
@@ -4782,7 +4785,7 @@
       }
     },
     "stages": {
-      "title": "Stages",
+      "title": "Company statuses",
       "label": "Label",
       "up": "Move up",
       "down": "Move down",
@@ -4926,7 +4929,8 @@
       "groups": {
         "sales": "Sales process",
         "automation": "Automation",
-        "sending": "Sending"
+        "sending": "Sending",
+        "replies": "Replies"
       },
       "none": "No settings available",
       "about": {
@@ -5213,8 +5217,8 @@
       "reason_line": "{rate} of {sent} sent"
     },
     "moves": {
-      "title": "Automatic moves",
-      "description": "Stage moves never leave a won or lost stage. An Unsubscribe reply is how a contact asks to stop mail; it becomes an opt-out once a person confirms it.",
+      "title": "Reply actions",
+      "description": "Reply actions never leave a won or lost stage. An Unsubscribe reply is how a contact asks to stop mail; it becomes an opt-out once a person confirms it.",
       "event": {
         "first_sent": "First mail sent",
         "reply": "Any reply",
@@ -5247,7 +5251,7 @@
     },
     "classify": {
       "title": "Reply classification",
-      "description": "What happens after each reply type: Settings → Automatic moves",
+      "description": "What happens after each reply type: Settings → Reply actions",
       "active": "Active",
       "model_card": "Model",
       "prompt_card": "Prompt",
@@ -5317,7 +5321,7 @@
       "custom_fields": "Custom fields"
     },
     "today": {
-      "title": "Today",
+      "title": "Tasks",
       "waiting": "Waiting",
       "drafts_one": "{count} draft to approve",
       "drafts_few": "{count} drafts to approve",
@@ -5604,7 +5608,11 @@
       "loading": "Loading the report…",
       "funnel": "Funnel",
       "funnel_help": "Where companies drop out: of the companies that entered the first stage in the period, the share that entered each next one.",
-      "col_reached": "% of the first stage"
+      "col_reached": "% of the first stage",
+      "tabs": {
+        "pipeline": "Pipeline",
+        "history": "History"
+      }
     },
     "deals": {
       "title": "Deals",
@@ -5630,10 +5638,9 @@
       "clear_filters": "Clear filters",
       "loading": "Loading deals…",
       "close_on": "close {date}",
-      "board_title": "Deal board",
+      "board_title": "Pipeline",
       "col_stage": "Deal stage",
       "column_empty": "Nothing here yet",
-      "board_desktop_only": "The board is for a larger screen; here are the deals as a list.",
       "none_mine": "No open deals of yours",
       "show_all_deals": "Show all deals",
       "none_archived": "No archived deals",
@@ -5694,8 +5701,29 @@
       "won": "Won",
       "lost": "Lost"
     },
+    "pipeline": {
+      "title": "Pipeline",
+      "view": "Pipeline view",
+      "view_board": "Board",
+      "view_list": "List",
+      "new_deal": "Deal",
+      "stages": "Pipeline stages",
+      "open_summary": "Open: {count}",
+      "add_deal": "+ Add deal",
+      "create_stages": "Create these stages",
+      "create_failed": "Not every stage was created",
+      "sketch_caption": "This is how your pipeline could look. You can rename the stages later in Settings.",
+      "sketch_admin": "The pipeline has no stages yet. Stages are set up by an administrator.",
+      "sketch": {
+        "new": "New",
+        "offer": "Proposal",
+        "negotiation": "Negotiation",
+        "won": "Won",
+        "lost": "Lost"
+      }
+    },
     "deal_stages": {
-      "title": "Deal stages",
+      "title": "Pipeline stages",
       "description": "A new deal starts in the first open stage.",
       "stages": "Stages",
       "add_title": "Add a stage",
@@ -6483,5 +6511,17 @@
     "title": "This page does not exist",
     "go_to": "Go to {page}",
     "home": "Go to the start page"
+  },
+  "outreach": {
+    "sequences": {
+      "tabs": {
+        "sequences": "Sequences",
+        "templates": "Templates",
+        "texts": "Texts"
+      }
+    },
+    "texts": {
+      "empty": "No sequences yet: add one on the Sequences tab."
+    }
   }
 }

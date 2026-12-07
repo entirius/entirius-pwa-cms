@@ -1,7 +1,7 @@
 <template>
   <PageLayout data-testid="leads-reply-classification">
     <template #header>
-      <PageHeader :title="$t('leads.classify.title')" :back="{ name: 'LeadsSettings' }">
+      <PageHeader :title="$t('leads.classify.title')" :back="{ name: 'OutreachSettings' }">
         <template v-if="!loading" #actions>
           <StatusBadge v-if="isDirty" tone="warning" :dot="false" :label="$t('unsaved.changes')" />
           <ActionBar :actions="actions" />

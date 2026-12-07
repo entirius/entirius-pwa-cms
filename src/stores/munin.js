@@ -30,10 +30,10 @@ const MODULE_TO_PANEL = {
   pim_translator: "translation",
   contentdb_translator: "translation",
   // siteintel and notifications gate in-view (isModuleEnabled) — mapping them would
-  // show the Leads panel without leads/communicator.
+  // show the CRM panel without leads.
   leads: "leads",
-  // communicator's screens are sections of Leads → Settings (UX-002d); there is no Communicator panel
-  communicator: "leads",
+  // The Outreach panel needs no VUE_APP_PANELS entry: it turns on when munin reports communicator.
+  communicator: "outreach",
   access: "access",
 };
 

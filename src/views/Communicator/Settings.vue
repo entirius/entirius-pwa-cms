@@ -1,7 +1,7 @@
 <template>
   <PageLayout data-testid="communicator-settings">
     <template #header>
-      <PageHeader :title="$t('communicator.settings.title')" :back="{ name: 'LeadsSettings' }">
+      <PageHeader :title="$t('communicator.settings.title')" :back="{ name: 'OutreachSettings' }">
         <template #actions>
           <StatusBadge v-if="dirty" tone="warning" :dot="false" :label="$t('unsaved.changes')" data-testid="settings-unsaved" />
           <ActionBar :actions="actions" />

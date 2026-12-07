@@ -48,9 +48,9 @@
     "leads_inbox": "Skrzynka",
     "leads_companies": "Firmy",
     "leads_settings": "Ustawienia",
-    "leads_board": "Pipeline",
+    "leads_board": "Tablica firm",
     "leads_import": "Import",
-    "leads_stages": "Etapy",
+    "leads_stages": "Statusy firm",
     "communicator_templates": "Szablony",
     "communicator_sequences": "Sekwencje",
     "communicator_settings": "Ustawienia wysyłki",
@@ -67,17 +67,18 @@
     "enrichment_profile": "Profil firmy",
     "enrichment_memory": "Pamięć",
     "enrichment_settings": "Ustawienia",
-    "leads_approvals": "Do zatwierdzenia",
-    "leads_automatic_moves": "Automatyczne przejścia",
+    "leads_approvals": "Akceptacja",
+    "leads_automatic_moves": "Reakcje na odpowiedzi",
     "leads_reply_classification": "Klasyfikacja odpowiedzi",
     "leads_mailboxes": "Konta pocztowe",
     "leads_sending_health": "Kondycja wysyłki",
     "leads_do_not_contact": "Nie kontaktować",
-    "leads_today": "Dziś",
+    "leads_today": "Zadania",
     "leads_reports": "Raporty",
     "leads_history": "Historia",
     "leads_deals": "Transakcje",
-    "leads_deal_stages": "Etapy transakcji"
+    "leads_deal_stages": "Etapy lejka",
+    "leads_pipeline": "Lejek"
   },
   "login": {
     "welcome": "Zaloguj się",
@@ -606,13 +607,15 @@
     "pricefighter": "PriceFighter",
     "pricefighter_desc": "Konkurencyjne ceny — analiza luk, strategie, wsadowe zastosowanie",
     "leads": "CRM",
-    "leads_desc": "Skrzynka sprzedaży — przegląd szkiców, odpowiedzi, rozmowy z firmami",
+    "leads_desc": "Lejek, firmy, zadania i raporty",
     "communicator": "Communicator",
     "communicator_desc": "Szablony wiadomości, sekwencje follow-upów, polityka wysyłki i tryb kanału",
     "greeting": "Dzień dobry",
     "greeting_name": "Dzień dobry, {name}",
     "access": "Dostęp",
-    "access_desc": "Role pracowników i to, co każda rola może czytać i zmieniać"
+    "access_desc": "Role pracowników i to, co każda rola może czytać i zmieniać",
+    "outreach": "Outreach",
+    "outreach_desc": "Poczta sprzedażowa — skrzynka, akceptacja, sekwencje, wysyłka"
   },
   "stock": {
     "manage": "Stany",
@@ -4570,7 +4573,7 @@
         "deals": "Transakcje"
       },
       "name": "Nazwa",
-      "stage": "Etap",
+      "stage": "Status firmy",
       "type": "Typ firmy",
       "last_activity": "Ostatnia aktywność",
       "customer": "Klient",
@@ -4781,7 +4784,7 @@
       }
     },
     "stages": {
-      "title": "Etapy",
+      "title": "Statusy firm",
       "label": "Etykieta",
       "up": "W górę",
       "down": "W dół",
@@ -4925,7 +4928,8 @@
       "groups": {
         "sales": "Proces sprzedaży",
         "automation": "Automatyzacja",
-        "sending": "Wysyłka"
+        "sending": "Wysyłka",
+        "replies": "Odpowiedzi"
       },
       "none": "Brak dostępnych ustawień",
       "about": {
@@ -5002,7 +5006,7 @@
       }
     },
     "approvals": {
-      "title": "Do zatwierdzenia",
+      "title": "Akceptacja",
       "search": "Szukaj odbiorcy lub firmy",
       "filters": "Filtry",
       "channel": "Kanał",
@@ -5212,8 +5216,8 @@
       "reason_line": "{rate} z {sent} wysłanych"
     },
     "moves": {
-      "title": "Automatyczne przejścia",
-      "description": "Automatyczne przejścia nigdy nie wyprowadzają z etapu wygranej ani przegranej. Odpowiedź „Wypisanie” to prośba kontaktu o koniec poczty; staje się rezygnacją, gdy człowiek ją potwierdzi.",
+      "title": "Reakcje na odpowiedzi",
+      "description": "Reakcje na odpowiedzi nigdy nie wyprowadzają z etapu wygranej ani przegranej. Odpowiedź „Wypisanie” to prośba kontaktu o koniec poczty; staje się rezygnacją, gdy człowiek ją potwierdzi.",
       "event": {
         "first_sent": "Wysłano pierwszą wiadomość",
         "reply": "Każda odpowiedź",
@@ -5246,7 +5250,7 @@
     },
     "classify": {
       "title": "Klasyfikacja odpowiedzi",
-      "description": "Co dzieje się po każdym rodzaju odpowiedzi: Ustawienia → Automatyczne przejścia",
+      "description": "Co dzieje się po każdym rodzaju odpowiedzi: Ustawienia → Reakcje na odpowiedzi",
       "active": "Aktywna",
       "model_card": "Model",
       "prompt_card": "Prompt",
@@ -5316,7 +5320,7 @@
       "custom_fields": "Pola własne"
     },
     "today": {
-      "title": "Dziś",
+      "title": "Zadania",
       "waiting": "Czeka",
       "drafts_one": "{count} szkic do zatwierdzenia",
       "drafts_few": "{count} szkice do zatwierdzenia",
@@ -5603,7 +5607,11 @@
       "loading": "Ładowanie raportu…",
       "funnel": "Lejek",
       "funnel_help": "Gdzie odpadają firmy: jaka część firm, które weszły w pierwszy etap w tym okresie, weszła w każdy kolejny.",
-      "col_reached": "% pierwszego etapu"
+      "col_reached": "% pierwszego etapu",
+      "tabs": {
+        "pipeline": "Lejek",
+        "history": "Historia"
+      }
     },
     "deals": {
       "title": "Transakcje",
@@ -5629,10 +5637,9 @@
       "clear_filters": "Wyczyść filtry",
       "loading": "Ładowanie transakcji…",
       "close_on": "zamknięcie {date}",
-      "board_title": "Tablica transakcji",
+      "board_title": "Lejek",
       "col_stage": "Etap transakcji",
       "column_empty": "Nic tu jeszcze nie ma",
-      "board_desktop_only": "Tablica jest na większy ekran; oto transakcje jako lista.",
       "none_mine": "Nie masz otwartych transakcji",
       "show_all_deals": "Pokaż wszystkie transakcje",
       "none_archived": "Brak zarchiwizowanych transakcji",
@@ -5693,8 +5700,29 @@
       "won": "Wygrany",
       "lost": "Przegrany"
     },
+    "pipeline": {
+      "title": "Lejek",
+      "view": "Widok lejka",
+      "view_board": "Tablica",
+      "view_list": "Lista",
+      "new_deal": "Transakcja",
+      "stages": "Etapy lejka",
+      "open_summary": "Otwarte: {count}",
+      "add_deal": "+ Dodaj transakcję",
+      "create_stages": "Utwórz te etapy",
+      "create_failed": "Nie wszystkie etapy zostały utworzone",
+      "sketch_caption": "Tak może wyglądać twój lejek. Nazwy zmienisz później w Ustawieniach.",
+      "sketch_admin": "Lejek nie ma jeszcze etapów. Etapy ustawia administrator.",
+      "sketch": {
+        "new": "Nowa",
+        "offer": "Oferta",
+        "negotiation": "Negocjacje",
+        "won": "Wygrana",
+        "lost": "Przegrana"
+      }
+    },
     "deal_stages": {
-      "title": "Etapy transakcji",
+      "title": "Etapy lejka",
       "description": "Nowa transakcja zaczyna się w pierwszym otwartym etapie.",
       "stages": "Etapy",
       "add_title": "Dodaj etap",
@@ -6482,5 +6510,17 @@
     "title": "Ta strona nie istnieje",
     "go_to": "Przejdź do: {page}",
     "home": "Przejdź do strony startowej"
+  },
+  "outreach": {
+    "sequences": {
+      "tabs": {
+        "sequences": "Sekwencje",
+        "templates": "Szablony",
+        "texts": "Teksty"
+      }
+    },
+    "texts": {
+      "empty": "Nie ma jeszcze sekwencji: dodaj ją w zakładce Sekwencje."
+    }
   }
 }

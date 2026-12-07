@@ -23,6 +23,7 @@
 import { computed, onMounted, ref } from "vue";
 import { t } from "@/i18n";
 import { GET_LatestAudit } from "@/api/siteintel/api";
+import { useMuninStore } from "@/stores/munin";
 import IntelCard from "../IntelCard.vue";
 
 // Intel of the company: hooks + platform, lighthouse performance per strategy and every source of the latest audit.
@@ -51,8 +52,14 @@ function scoreText(summary) {
   return typeof score === "number" ? `${Math.round(score * 100)} / 100` : t("leads.intel.unavailable");
 }
 
+// Part of the Overview now, opened with every card: no siteintel or a failed call reads as "no audit".
 onMounted(async () => {
-  audit.value = await GET_LatestAudit(props.company.domain);
+  if (!useMuninStore().isModuleEnabled("siteintel")) return;
+  try {
+    audit.value = await GET_LatestAudit(props.company.domain);
+  } catch {
+    audit.value = null;
+  }
 });
 </script>
 

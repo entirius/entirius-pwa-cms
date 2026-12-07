@@ -26,7 +26,12 @@
           <DealCard :deal="element" :stages="stages" @move="(deal, key) => $emit('move', deal, key, false)" />
         </template>
       </draggable>
-      <p v-if="!column.deals.length" class="column__empty t-muted fs-200 m-0" data-testid="deals-column-empty">{{ $t("leads.deals.column_empty") }}</p>
+      <div v-if="!column.deals.length" class="column__empty">
+        <BasicButton v-if="addable" class="column__add" size="sm" variant="ghost" mutates data-testid="pipeline-add-deal" @click="$emit('add', column.stage)">
+          {{ $t("leads.pipeline.add_deal") }}
+        </BasicButton>
+        <p v-else class="t-muted fs-200 m-0" data-testid="deals-column-empty">{{ $t("leads.deals.column_empty") }}</p>
+      </div>
     </div>
     <router-link
       v-if="column.count > column.deals.length"
@@ -47,16 +52,22 @@ import DealCard from "./DealCard.vue";
 import { totalLines } from "./deals";
 
 // One deal stage of the board (one shape with BoardColumn.vue, board.scss): label, count, totals per currency (the
-// outcome's colour in a won or lost stage), the first 25 deals.
+// outcome's colour in a won or lost stage), the first 25 deals; an empty one shows a dashed slot.
 const props = defineProps({
   column: { type: Object, required: true },
   stages: { type: Array, default: () => [] },
   owner: { type: String, default: "me" },
+  // the board holds no deal: the first column offers "+ Add deal" in its empty slot (Lejek, empty state B)
+  addable: { type: Boolean, default: false },
 });
-const emit = defineEmits(["move"]);
+const emit = defineEmits(["move", "add"]);
 // The board page's read-only mode: a viewer drags no card (the card's stage select follows it on its own).
 const readonly = useReadonly();
-const totals = computed(() => totalLines(props.column.totals));
+// An open stage without a deal still reads its sum: 0 (a won or lost stage stays blank).
+const totals = computed(() => {
+  const lines = totalLines(props.column.totals);
+  return lines.length || props.column.stage.kind !== "open" ? lines : ["0"];
+});
 
 // vuedraggable already put the card into this column's list; the board confirms or snaps it back.
 function onChange(event) {
@@ -92,10 +103,20 @@ function onChange(event) {
   border-style: dashed;
   opacity: 0.4;
 }
+// The empty column's slot: a dashed card place with a muted line, or "+ Add deal" in the first one of an empty board.
 .column__empty {
   position: absolute;
-  top: 0;
+  inset: 0 0 auto;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-3);
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-base);
+  text-align: center;
   pointer-events: none;
+}
+.column__add {
+  pointer-events: auto;
 }
 /* A card hovering over the empty column sits in the list already: the text steps aside. */
 .column__cards:has(> *) + .column__empty {

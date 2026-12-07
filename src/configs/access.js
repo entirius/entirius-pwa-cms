@@ -157,25 +157,28 @@ export const panels = [
     areas: [AREAS.PRICEFIGHTER_DECISIONS, AREAS.PRICEFIGHTER_RULES],
   },
   {
-    name: "Leads",
+    name: "CRM",
     idx: "leads",
-    icon: "inbox",
-    // Today (Leads CRM): the day's work; a user who cannot read it lands on the first readable entry
-    root: "/crm/today",
-    fallback: "/crm/companies",
+    icon: "handshake",
+    // The pipeline of deals (leads >= 0.5.0) opens the panel. An older leads, or no leads at all (the panel kept on by
+    // VUE_APP_PANELS), goes to Tasks through `fallback` (the router's module gate); a user who cannot read the
+    // companies area goes there too (access gate: a refused root tries the fallback first). Tasks gates its own blocks.
+    root: "/crm/deals/board",
+    fallback: "/crm/today",
     labelKey: "panels.leads",
     descriptionKey: "panels.leads_desc",
-    areas: [
-      AREAS.LEADS_COMPANIES,
-      AREAS.LEADS_SETTINGS,
-      AREAS.LEADS_GDPR,
-      AREAS.TODO_TASKS,
-      AREAS.COMMUNICATOR_REVIEW,
-      AREAS.COMMUNICATOR_CONTENT,
-      AREAS.COMMUNICATOR_CONVERSATIONS,
-      AREAS.COMMUNICATOR_SETTINGS,
-      AREAS.SITEINTEL_AUDITS,
-    ],
+    areas: [AREAS.LEADS_COMPANIES, AREAS.LEADS_SETTINGS, AREAS.LEADS_GDPR, AREAS.TODO_TASKS, AREAS.SITEINTEL_AUDITS],
+  },
+  {
+    // django-communicator: the mail of the CRM (inbox, approvals, sequences, sending). A user who cannot read the
+    // conversations lands on the first entry they can read (access gate), so no fallback.
+    name: "Outreach",
+    idx: "outreach",
+    icon: "paper-plane",
+    root: "/outreach/inbox",
+    labelKey: "panels.outreach",
+    descriptionKey: "panels.outreach_desc",
+    areas: [AREAS.COMMUNICATOR_CONVERSATIONS, AREAS.COMMUNICATOR_REVIEW, AREAS.COMMUNICATOR_CONTENT, AREAS.COMMUNICATOR_SETTINGS],
   },
   {
     name: "Access",

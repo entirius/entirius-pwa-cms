@@ -36,26 +36,31 @@ describe("filterNavRoutes — requiresModule gating", () => {
 
 // FIX-17b item 5: a page without an entry of its own lights the entry it belongs to — never nothing selected.
 // UX-010: with communicator the Inbox entry owns both lists, so opening a company card never moves the lit entry.
-const leadsEntries = (modules) =>
+const panelEntries = (modules, panel) =>
   filterNavRoutes(buildNavRoutes(), {
-    panel: "leads",
+    panel,
     isDesktop: true,
     isModuleEnabled: (key) => modules.includes(key),
+    isModuleAtLeast: () => true,
   });
 const lit = (modules, path) =>
-  leadsEntries(modules)
+  panelEntries(modules, path.startsWith("/outreach") ? "outreach" : "leads")
     .filter((route) => isNavActive(route, path))
     .map((route) => route.route);
 
 describe("isNavActive — pages without an entry of their own", () => {
   it.each([
-    ["/crm/conversations/23", "/crm/inbox"],
-    ["/crm/inbox/51", "/crm/inbox"],
+    ["/outreach/conversations/23", "/outreach/inbox"],
+    ["/outreach/inbox/51", "/outreach/inbox"],
+    ["/outreach/settings/mailboxes/4", "/outreach/settings"],
+    ["/crm/deals", "/crm/deals/board"],
+    ["/crm/deals/7", "/crm/deals/board"],
+    ["/crm/history", "/crm/reports"],
     ["/crm/companies/new", "/crm/companies"],
     ["/crm/companies/100", "/crm/companies"],
     ["/crm/board", "/crm/companies"],
     ["/crm/import", "/crm/companies"],
-    ["/crm/settings/sending", "/crm/settings"],
+    ["/crm/settings/scoring", "/crm/settings"],
   ])("leads + communicator: %s lights %s only", (path, entry) => {
     expect(lit(["leads", "communicator"], path)).toEqual([entry]);
   });

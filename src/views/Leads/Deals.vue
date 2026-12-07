@@ -2,10 +2,8 @@
   <PageLayout data-testid="leads-deals">
     <template #header>
       <PageHeader :title="archivedView ? $t('leads.deals.archived_title') : $t('leads.deals.title')">
-        <template v-if="isDesktop" #meta>
-          <ReadonlyOff>
-            <SegmentedControl :options="viewOptions" model-value="list" data-testid="deals-view" @update:model-value="openBoard" />
-          </ReadonlyOff>
+        <template #meta>
+          <PipelineViewSwitch value="list" :owner="query.owner" />
         </template>
         <template #actions>
           <ActionBar :actions="pageActions" />
@@ -19,7 +17,6 @@
     </template>
 
     <div :id="`deals-panel-${archivedView ? 'archived' : 'active'}`" class="flex-column gap-4" role="tabpanel" :aria-labelledby="`deals-tab-${archivedView ? 'archived' : 'active'}`">
-      <p v-if="boardOnPhone" class="t-muted m-0" data-testid="deals-board-desktop-only">{{ $t("leads.deals.board_desktop_only") }}</p>
       <Loader v-if="loading && !deals.length" block />
       <EmptyState v-else-if="stagesLoaded && !stages.length" icon="empty" size="md" :title="$t('leads.deals.no_stages')" data-testid="deals-no-stages">
         <router-link v-if="canSetUp" class="t-accent" :to="{ name: 'LeadsDealStages' }">{{ $t("leads.deal_stages.title") }}</router-link>
@@ -74,14 +71,12 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
-import { listBoardOptions } from "@/utils/leadsLabels";
 import { useRoute, useRouter } from "vue-router";
 import { t } from "@/i18n";
 import { GET_DealStages, GET_Deals } from "@/api/leads/api";
 import { notifyApiError } from "@/composables/useNotify";
-import { useIsDesktop } from "@/composables/useIsDesktop";
 import { useMediaQuery } from "@/composables/useMediaQuery";
-import { ReadonlyOff, usePageReadonly } from "@/composables/useReadonly";
+import { usePageReadonly } from "@/composables/useReadonly";
 import { defaultOwner } from "@/utils/leadsOutbound";
 import { AREAS } from "@/configs/areas";
 import { useAccessStore } from "@/stores/access";
@@ -92,6 +87,7 @@ import { formatDay } from "@/utils/format";
 import DealDialog from "./DealDialog.vue";
 import DealFilters from "./DealFilters.vue";
 import LostReasonDialog from "./LostReasonDialog.vue";
+import PipelineViewSwitch from "./PipelineViewSwitch.vue";
 import { DEFAULT_DEAL_KIND, canClose, dealKindTone, dealValue, oneOffText, recurringValueText, stageOptions } from "./deals";
 import { useDealMove } from "./useDealMove";
 
@@ -107,7 +103,6 @@ const router = useRouter();
 const notify = useNotifyStore();
 const access = useAccessStore();
 const munin = useMuninStore();
-const isDesktop = useIsDesktop();
 const readonly = usePageReadonly();
 const deals = ref([]);
 const count = ref(0);
@@ -128,13 +123,10 @@ const filtered = computed(() => Object.keys(route.query).some((key) => FILTER_KE
 const narrowed = computed(() => Object.keys(route.query).some((key) => key !== "archived" && FILTER_KEYS.includes(key)));
 const archivedView = computed(() => query.value.archived === "1");
 const closedFilter = computed(() => archivedView.value || ["won", "lost"].includes(query.value.kind));
-// The board is a desk screen: a link that asks for it on a phone lands on the list and says so.
-const boardOnPhone = computed(() => !isDesktop.value && route.query.view === "board");
 const closable = computed(() => canClose(stages.value));
 const options = computed(() => stageOptions(stages.value));
 const canSetUp = computed(() => access.can(AREAS.LEADS_SETTINGS));
 const tasksOn = computed(() => munin.isModuleInstalled("todo"));
-const viewOptions = computed(listBoardOptions);
 const openAction = () => ({ key: "open", label: t("leads.deals.open_deal"), role: "primary", mutates: true, testid: "deals-open", onClick: () => (dialogOpen.value = true) });
 // The tabs only read: a read-only role sees them too. Active brings the list back with its filters as they were.
 const tabOptions = computed(() => [
@@ -181,7 +173,6 @@ function setFilter(changes) {
 }
 
 const clearFilters = () => router.replace({ query: { owner: "all", kind: "all", ...(archivedView.value && { archived: "1" }) } });
-const openBoard = (value) => value === "board" && router.push({ name: "LeadsDealsBoard", query: { owner: query.value.owner } });
 const openDeal = (row) => router.push({ name: "LeadsDeal", params: { id: row.id } });
 
 function sortBy({ key, direction }) {

@@ -1,7 +1,7 @@
 <template>
   <PageLayout data-testid="leads-sending-health">
     <template #header>
-      <PageHeader :title="$t('leads.health.title')" :back="{ name: 'LeadsSettings' }">
+      <PageHeader :title="$t('leads.health.title')" :back="{ name: 'OutreachSettings' }">
         <template v-if="!loading" #actions>
           <StatusBadge v-if="isDirty" tone="warning" :dot="false" :label="$t('unsaved.changes')" />
           <ActionBar :actions="actions" />

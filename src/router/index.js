@@ -13,6 +13,9 @@ import rv_builds from "../views/Builder/index.vue";
 import Builds from "../views/Builder/Builds.vue";
 import Builder from "../views/Builder/Builder.vue";
 
+// A redirect of an address that moved: `from` (a path prefix) becomes `to`, the rest of the path, query and hash kept.
+const movedTo = (from, to) => (route) => ({ path: to + route.path.slice(from.length), query: route.query, hash: route.hash });
+
 const routes = [
   {
     path: "/",
@@ -1063,15 +1066,15 @@ const routes = [
     }),
   },
 
-  // Leads panel (plan 13): Inbox as the left column, Review/Thread on the right at >= 1024 px
+  // CRM (django-leads + todo): the pipeline opens the panel; a company card shows the company list beside it at a desk
   {
     path: "/crm",
     component: () =>
       import(/* webpackChunkName: "leads" */ "../views/Leads/index.vue"),
     meta: { requiresAuth: true, panel: "leads" },
     children: [
-      { path: "", redirect: "/crm/today" },
-      // Leads CRM: the panel root — the day's tasks and what waits; its blocks gate themselves (no area, no module)
+      // the panel root; the guard sends an older leads (or none) to its fallback, Tasks
+      { path: "", redirect: "/crm/deals/board" },
       {
         path: "today",
         name: "LeadsToday",
@@ -1084,7 +1087,6 @@ const routes = [
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Reports.vue"),
         meta: { requiresAuth: true, titleKey: "leads.reports.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, desktop: true },
       },
-      // U11: the journal of every change in the CRM
       {
         path: "history",
         name: "LeadsHistory",
@@ -1092,35 +1094,11 @@ const routes = [
         meta: { requiresAuth: true, titleKey: "leads.journal.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, desktop: true },
       },
       {
-        path: "inbox",
-        name: "LeadsInbox",
-        component: () =>
-          import(/* webpackChunkName: "leads" */ "../views/Leads/Inbox.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.inbox.title", panel: "leads", area: AREAS.COMMUNICATOR_CONVERSATIONS, module: "communicator" },
-      },
-      {
-        path: "inbox/:id",
-        name: "LeadsReview",
-        component: () =>
-          import(/* webpackChunkName: "leads" */ "../views/Leads/Review.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.review.title", panel: "leads", area: AREAS.COMMUNICATOR_REVIEW, module: "communicator", noBottomBar: true },
-      },
-      // A thread by id — the screen of a conversation that belongs to no company, reached from the Inbox and the bell
-      { path: "conversations", redirect: "/crm/inbox" },
-      {
-        path: "conversations/:id",
-        name: "LeadsConversation",
-        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Conversation.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.inbox.title", panel: "leads", area: AREAS.COMMUNICATOR_CONVERSATIONS, module: "communicator" },
-      },
-      // The full company list (Leads CRM): a page; the narrow list stays the left column of a company card
-      {
         path: "companies",
         name: "LeadsCompanies",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/CompanyList.vue"),
         meta: { requiresAuth: true, titleKey: "leads.companies.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", page: true },
       },
-      // UX-006: one lead by hand — company + its contact, phone-usable
       {
         path: "companies/new",
         name: "LeadsCompanyNew",
@@ -1134,7 +1112,6 @@ const routes = [
           import(/* webpackChunkName: "leads" */ "../views/Leads/Company.vue"),
         meta: { requiresAuth: true, titleKey: "leads.company.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", crumbParent: "LeadsCompanies" },
       },
-      // Leads CRM plan 16 (leads >= 0.5.0): deals — the list on every width, the board at a desk, the deal card
       {
         path: "deals",
         name: "LeadsDeals",
@@ -1145,15 +1122,14 @@ const routes = [
         path: "deals/board",
         name: "LeadsDealsBoard",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/DealsBoard.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.deals.board_title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, desktop: true, desktopBack: { name: "LeadsDeals", labelKey: "leads.desktop_only.back_deals" }, crumbParent: "LeadsDeals" },
+        meta: { requiresAuth: true, titleKey: "leads.pipeline.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true },
       },
       {
         path: "deals/:id(\\d+)",
         name: "LeadsDeal",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Deal.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.deal.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, crumbParent: "LeadsDeals" },
+        meta: { requiresAuth: true, titleKey: "leads.deal.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, crumbParent: "LeadsDealsBoard" },
       },
-      // Plan 14 desktop screens: full width, "Open on a desktop" below 1024 px
       {
         path: "board",
         name: "LeadsBoard",
@@ -1166,8 +1142,7 @@ const routes = [
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Import.vue"),
         meta: { requiresAuth: true, titleKey: "leads.import.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", desktop: true, desktopBack: { name: "LeadsCompanies", labelKey: "leads.desktop_only.back_companies" }, crumbParent: "LeadsCompanies" },
       },
-      // Settings (UX-002d): one hub for the configuration of leads and communicator — each section its own route,
-      // shown only when its backend module is on; full width, reachable on a phone (`page`, no DesktopOnly wall)
+      // Settings: the sales sections (SETTINGS_HUBS.leads), each its own route, shown only when its backend is on
       { path: "stages", redirect: "/crm/settings/stages" },
       {
         path: "settings",
@@ -1195,37 +1170,6 @@ const routes = [
         meta: { requiresAuth: true, titleKey: "leads.lead_types.title", panel: "leads", area: AREAS.LEADS_SETTINGS, module: "leads", page: true },
       },
       {
-        path: "settings/templates",
-        name: "CommunicatorTemplates",
-        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/TemplateList.vue"),
-        meta: { requiresAuth: true, titleKey: "communicator.templates.title", panel: "leads", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true },
-      },
-      {
-        path: "settings/templates/:id",
-        name: "CommunicatorTemplateEdit",
-        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/TemplateEdit.vue"),
-        meta: { requiresAuth: true, titleKey: "communicator.template.title", panel: "leads", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true, crumbParent: "CommunicatorTemplates" },
-      },
-      {
-        path: "settings/sequences",
-        name: "CommunicatorSequences",
-        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/SequenceList.vue"),
-        meta: { requiresAuth: true, titleKey: "communicator.sequences.title", panel: "leads", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true },
-      },
-      {
-        path: "settings/sending",
-        name: "CommunicatorSettings",
-        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/Settings.vue"),
-        meta: { requiresAuth: true, titleKey: "communicator.settings.title", panel: "leads", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", page: true },
-      },
-      // Leads CRM plan 14 (backend >= 0.5.0, `meta.moduleVersion`): approvals and the outbound settings sections
-      {
-        path: "approvals",
-        name: "LeadsApprovals",
-        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Approvals.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.approvals.title", panel: "leads", area: AREAS.COMMUNICATOR_REVIEW, module: "communicator", moduleVersion: OUTBOUND, page: true },
-      },
-      {
         path: "settings/custom-fields",
         name: "LeadsCustomFields",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/CustomFieldsSettings.vue"),
@@ -1243,56 +1187,142 @@ const routes = [
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Rules.vue"),
         meta: { requiresAuth: true, titleKey: "leads.rules.title", panel: "leads", area: AREAS.LEADS_SETTINGS, module: "leads", moduleVersion: OUTBOUND, page: true, crumbParent: "LeadsSettings" },
       },
+    ],
+  },
+
+  // Outreach (django-communicator): Inbox as the left column, Review/Thread on the right at >= 1024 px; the route names
+  // are the ones of the CRM screens they were (LeadsInbox, CommunicatorTemplates …), so every push by name holds
+  {
+    path: "/outreach",
+    component: () =>
+      import(/* webpackChunkName: "leads" */ "../views/Leads/index.vue"),
+    meta: { requiresAuth: true, panel: "outreach" },
+    children: [
+      { path: "", redirect: "/outreach/inbox" },
       {
-        path: "settings/automatic-moves",
-        name: "LeadsAutomaticMoves",
-        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/AutomaticMoves.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.moves.title", panel: "leads", area: AREAS.LEADS_SETTINGS, module: "leads", moduleVersion: OUTBOUND, page: true },
+        path: "inbox",
+        name: "LeadsInbox",
+        component: () =>
+          import(/* webpackChunkName: "leads" */ "../views/Leads/Inbox.vue"),
+        meta: { requiresAuth: true, titleKey: "leads.inbox.title", panel: "outreach", area: AREAS.COMMUNICATOR_CONVERSATIONS, module: "communicator" },
       },
       {
-        path: "settings/reply-classification",
-        name: "LeadsReplyClassification",
-        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/ReplyClassification.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.classify.title", panel: "leads", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", moduleVersion: OUTBOUND, page: true },
+        path: "inbox/:id",
+        name: "LeadsReview",
+        component: () =>
+          import(/* webpackChunkName: "leads" */ "../views/Leads/Review.vue"),
+        meta: { requiresAuth: true, titleKey: "leads.review.title", panel: "outreach", area: AREAS.COMMUNICATOR_REVIEW, module: "communicator", noBottomBar: true },
+      },
+      // A thread by id — the screen of a conversation that belongs to no company, reached from the Inbox and the bell
+      { path: "conversations", redirect: "/outreach/inbox" },
+      {
+        path: "conversations/:id",
+        name: "LeadsConversation",
+        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Conversation.vue"),
+        meta: { requiresAuth: true, titleKey: "leads.inbox.title", panel: "outreach", area: AREAS.COMMUNICATOR_CONVERSATIONS, module: "communicator" },
+      },
+      {
+        path: "approvals",
+        name: "LeadsApprovals",
+        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Approvals.vue"),
+        meta: { requiresAuth: true, titleKey: "leads.approvals.title", panel: "outreach", area: AREAS.COMMUNICATOR_REVIEW, module: "communicator", moduleVersion: OUTBOUND, page: true },
+      },
+      // Sequences | Templates | Texts: one entry, three route tabs (OUTREACH_SEQUENCES_TABS)
+      {
+        path: "sequences",
+        name: "CommunicatorSequences",
+        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/SequenceList.vue"),
+        meta: { requiresAuth: true, titleKey: "communicator.sequences.title", panel: "outreach", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true },
+      },
+      {
+        path: "sequences/templates",
+        name: "CommunicatorTemplates",
+        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/TemplateList.vue"),
+        meta: { requiresAuth: true, titleKey: "communicator.templates.title", panel: "outreach", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true },
+      },
+      {
+        path: "sequences/templates/:id",
+        name: "CommunicatorTemplateEdit",
+        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/TemplateEdit.vue"),
+        meta: { requiresAuth: true, titleKey: "communicator.template.title", panel: "outreach", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true, crumbParent: "CommunicatorTemplates" },
+      },
+      {
+        path: "sequences/texts",
+        name: "CommunicatorTexts",
+        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/SequenceTexts.vue"),
+        meta: { requiresAuth: true, titleKey: "outreach.sequences.tabs.texts", panel: "outreach", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true },
+      },
+      // Settings: the sending sections (SETTINGS_HUBS.outreach)
+      {
+        path: "settings",
+        name: "OutreachSettings",
+        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Settings.vue"),
+        meta: { requiresAuth: true, titleKey: "nav.leads_settings", panel: "outreach", page: true },
       },
       {
         path: "settings/mailboxes",
         name: "LeadsMailboxes",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Mailboxes.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.mailboxes.title", panel: "leads", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", moduleVersion: OUTBOUND, page: true },
+        meta: { requiresAuth: true, titleKey: "leads.mailboxes.title", panel: "outreach", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", moduleVersion: OUTBOUND, page: true, crumbParent: "OutreachSettings" },
       },
       {
         path: "settings/mailboxes/:id",
         name: "LeadsMailboxEdit",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/MailboxEdit.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.mailbox.title", panel: "leads", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", moduleVersion: OUTBOUND, page: true, crumbParent: "LeadsMailboxes" },
+        meta: { requiresAuth: true, titleKey: "leads.mailbox.title", panel: "outreach", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", moduleVersion: OUTBOUND, page: true, crumbParent: "LeadsMailboxes" },
+      },
+      {
+        path: "settings/sending",
+        name: "CommunicatorSettings",
+        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/Settings.vue"),
+        meta: { requiresAuth: true, titleKey: "communicator.settings.title", panel: "outreach", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", page: true, crumbParent: "OutreachSettings" },
       },
       {
         path: "settings/sending-health",
         name: "LeadsSendingHealth",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/SendingHealth.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.health.title", panel: "leads", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", moduleVersion: OUTBOUND, page: true },
+        meta: { requiresAuth: true, titleKey: "leads.health.title", panel: "outreach", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", moduleVersion: OUTBOUND, page: true, crumbParent: "OutreachSettings" },
       },
       {
         path: "settings/do-not-contact",
         name: "LeadsDoNotContact",
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/DoNotContact.vue"),
-        meta: { requiresAuth: true, titleKey: "leads.dnc.title", panel: "leads", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", moduleVersion: OUTBOUND, page: true },
+        meta: { requiresAuth: true, titleKey: "leads.dnc.title", panel: "outreach", area: AREAS.COMMUNICATOR_SETTINGS, module: "communicator", moduleVersion: OUTBOUND, page: true, crumbParent: "OutreachSettings" },
+      },
+      {
+        path: "settings/reply-classification",
+        name: "LeadsReplyClassification",
+        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/ReplyClassification.vue"),
+        meta: { requiresAuth: true, titleKey: "leads.classify.title", panel: "outreach", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", moduleVersion: OUTBOUND, page: true, crumbParent: "OutreachSettings" },
+      },
+      {
+        path: "settings/automatic-moves",
+        name: "LeadsAutomaticMoves",
+        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/AutomaticMoves.vue"),
+        meta: { requiresAuth: true, titleKey: "leads.moves.title", panel: "outreach", area: AREAS.LEADS_SETTINGS, module: "leads", moduleVersion: OUTBOUND, page: true, crumbParent: "OutreachSettings" },
       },
     ],
   },
 
-  // The Communicator panel became Leads → Settings (UX-002d): old deep links land on the same screens
-  // The panel was /leads/… before it was called CRM: every old address keeps working (path, query and hash carry over)
+  // Old addresses keep working: path rest, query and hash carry over. The panel was /leads/… before it was called CRM;
+  // the communicator screens were /crm/… (and /communicator/… before that) until Outreach became a panel.
   {
     path: "/leads/:rest(.*)?",
-    redirect: (to) => ({ path: to.path.replace(/^\/leads/, "/crm"), query: to.query, hash: to.hash }),
+    redirect: movedTo("/leads", "/crm"),
   },
-  { path: "/communicator", redirect: "/crm/settings" },
-  { path: "/communicator/templates", redirect: "/crm/settings/templates" },
-  { path: "/communicator/templates/:id", redirect: (to) => `/crm/settings/templates/${to.params.id}` },
-  { path: "/communicator/sequences", redirect: "/crm/settings/sequences" },
-  { path: "/communicator/settings", redirect: "/crm/settings/sending" },
+  { path: "/crm/inbox/:rest(.*)?", redirect: movedTo("/crm/inbox", "/outreach/inbox") },
+  { path: "/crm/conversations/:rest(.*)?", redirect: movedTo("/crm/conversations", "/outreach/conversations") },
+  { path: "/crm/approvals", redirect: movedTo("/crm/approvals", "/outreach/approvals") },
+  { path: "/crm/settings/sequences", redirect: movedTo("/crm/settings/sequences", "/outreach/sequences") },
+  { path: "/crm/settings/templates/:rest(.*)?", redirect: movedTo("/crm/settings/templates", "/outreach/sequences/templates") },
+  {
+    path: "/crm/settings/:section(mailboxes|sending|sending-health|do-not-contact|reply-classification|automatic-moves)/:rest(.*)?",
+    redirect: movedTo("/crm/settings", "/outreach/settings"),
+  },
+  { path: "/communicator", redirect: movedTo("/communicator", "/outreach") },
+  { path: "/communicator/templates/:rest(.*)?", redirect: movedTo("/communicator/templates", "/outreach/sequences/templates") },
+  { path: "/communicator/sequences", redirect: movedTo("/communicator/sequences", "/outreach/sequences") },
+  { path: "/communicator/settings", redirect: movedTo("/communicator/settings", "/outreach/settings/sending") },
 
   // Enrichment review panel (etap-06 / etap-06b): Proposals | Runs, two tabs of one screen
   {
@@ -1772,7 +1802,7 @@ const router = createRouter({
 });
 
 // A route whose module is absent goes to its panel root; the root itself goes to the panel
-// fallback (Leads company list), and the fallback home — never a loop.
+// fallback (CRM: Tasks), and the fallback home — never a loop.
 function moduleFallback(panel, path) {
   if (path === panel?.root) return panel.fallback || "/";
   if (path === panel?.fallback) return "/";
@@ -1819,6 +1849,8 @@ router.beforeEach(async (to) => {
 function accessFallback(to, panel) {
   const access = useAccessStore();
   const root = panels.find((p) => p.idx === panel);
+  // A refused root tries the panel's fallback first (CRM: Tasks, readable with any CRM area); the guard re-runs there.
+  if (root?.fallback && to.path === root.root) return root.fallback;
   const landing =
     [root?.root, root?.fallback].includes(to.path) &&
     buildNavRoutes().find((entry) => {

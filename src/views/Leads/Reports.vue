@@ -1,7 +1,11 @@
 <template>
   <PageLayout data-testid="leads-reports">
     <template #header>
-      <PageHeader :title="$t('leads.reports.title')" />
+      <PageHeader :title="$t('nav.leads_reports')" :crumbs="[]">
+        <template #tabs>
+          <RouteTabs :tabs="LEADS_REPORTS_TABS" />
+        </template>
+      </PageHeader>
     </template>
     <template #toolbar>
       <div class="flex ai-fe flex-wrap gap-5">
@@ -11,32 +15,38 @@
         </FormField>
       </div>
     </template>
-    <Loader v-if="loading && !report" block />
-    <p v-else-if="error && !report" class="t-negative m-0" role="alert" data-testid="reports-error">{{ error }}</p>
-    <EmptyState v-else-if="!report || !hasCompanies" icon="empty" size="md" :title="$t('leads.reports.empty')" data-testid="reports-empty" />
-    <div v-else class="flex-column gap-8">
-      <BasicCard :title="$t('leads.reports.funnel')" gap data-testid="reports-funnel">
-        <p class="t-secondary m-0">{{ $t("leads.reports.funnel_help") }}</p>
-        <DataTable :columns="stageColumns" :rows="stageRows" row-key="key" :row-attrs="stageAttrs" data-testid="reports-stages" />
-      </BasicCard>
-      <BasicCard :title="$t('leads.reports.moves')" gap>
-        <DataTable :columns="moveColumns" :rows="moveRows" row-key="pair" :row-attrs="() => ({ 'data-testid': 'reports-move-row' })" :empty-text="$t('leads.reports.no_moves')" data-testid="reports-moves" />
-      </BasicCard>
-      <BasicCard :title="$t('leads.reports.origins')" gap>
-        <DataTable :columns="originColumns" :rows="originRows" row-key="key" data-testid="reports-origins" />
-      </BasicCard>
+    <div v-bind="tabPanel">
+      <Loader v-if="loading && !report" block />
+      <p v-else-if="error && !report" class="t-negative m-0" role="alert" data-testid="reports-error">{{ error }}</p>
+      <EmptyState v-else-if="!report || !hasCompanies" icon="empty" size="md" :title="$t('leads.reports.empty')" data-testid="reports-empty" />
+      <div v-else class="flex-column gap-8">
+        <BasicCard :title="$t('leads.reports.funnel')" gap data-testid="reports-funnel">
+          <p class="t-secondary m-0">{{ $t("leads.reports.funnel_help") }}</p>
+          <DataTable :columns="stageColumns" :rows="stageRows" row-key="key" :row-attrs="stageAttrs" data-testid="reports-stages" />
+        </BasicCard>
+        <BasicCard :title="$t('leads.reports.moves')" gap>
+          <DataTable :columns="moveColumns" :rows="moveRows" row-key="pair" :row-attrs="() => ({ 'data-testid': 'reports-move-row' })" :empty-text="$t('leads.reports.no_moves')" data-testid="reports-moves" />
+        </BasicCard>
+        <BasicCard :title="$t('leads.reports.origins')" gap>
+          <DataTable :columns="originColumns" :rows="originRows" row-key="key" data-testid="reports-origins" />
+        </BasicCard>
+      </div>
     </div>
   </PageLayout>
 </template>
 
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
+import RouteTabs from "@/components/Navigation/RouteTabs.vue";
+import { LEADS_REPORTS_TABS, routeTabPanel } from "@/components/Navigation/nav-routes";
 import { t } from "@/i18n";
 import { GET_Funnel } from "@/api/leads/api";
 import { extractApiMessage } from "@/composables/useFormErrors";
 import { useNotifyStore } from "@/stores/notify";
 import { RANGE_SEPARATOR } from "@/utils/leadsTime";
 import { durationLabel, reachedLabel } from "./reports";
+
+const tabPanel = routeTabPanel(LEADS_REPORTS_TABS, "LeadsReports");
 
 // Reports (ux/screens/reports.md): the funnel — stages now / entered / share of the first stage / left / mean time, the moves
 // between stages, companies per origin. Origin and period reload it; the default period is the last 30 days.

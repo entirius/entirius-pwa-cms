@@ -1,5 +1,5 @@
 <template>
-  <PageLayout data-testid="leads-settings">
+  <PageLayout :data-testid="`${panel}-settings`">
     <template #header>
       <PageHeader :title="$t('nav.leads_settings')" />
     </template>
@@ -34,27 +34,29 @@
 
 <script setup>
 import { computed } from "vue";
-import { useRouter } from "vue-router";
-import { LEADS_SETTINGS_GROUPS, LEADS_SETTINGS_SECTIONS } from "@/components/Navigation/nav-routes";
+import { useRoute, useRouter } from "vue-router";
+import { SETTINGS_HUBS } from "@/components/Navigation/nav-routes";
 import { useMuninStore } from "@/stores/munin";
 import { useAccessStore } from "@/stores/access";
 
-// Leads → Settings (UX-002d): the configuration of both backends in one list. A section whose module is off is
-// not listed — the backends stay separate (leads decides what and to whom, communicator how and when). The sections
-// and their glyphs come from the nav model. A section whose area (its route's `meta.area`) the user cannot read is not
-// listed either: the guard would refuse it, and neither is one that needs a newer backend (`minVersion`). The sections
-// sit in one card per group; each says in one line what it changes.
+// The settings hub of CRM (the sales sections) and of Outreach (the sending ones): one screen, the route's panel picks
+// its hub (SETTINGS_HUBS). A section whose module is off is not listed, nor one that needs a newer backend
+// (`minVersion`), nor one whose area (its route's `meta.area`) the user cannot read: the guard would refuse it. The
+// sections sit in one card per group; each says in one line what it changes.
 
 const munin = useMuninStore();
 const access = useAccessStore();
+const route = useRoute();
 const router = useRouter();
+const panel = computed(() => (route.meta?.panel === "outreach" ? "outreach" : "leads"));
+const hub = computed(() => SETTINGS_HUBS[panel.value]);
 const readable = (section) => access.can(router.resolve({ name: section.route }).meta.area);
 const present = (section) =>
   munin.isModuleEnabled(section.module) && (!section.minVersion || munin.isModuleAtLeast(section.module, section.minVersion));
-const sections = computed(() => LEADS_SETTINGS_SECTIONS.filter((section) => present(section) && readable(section)));
-// One card per group (Sales process · Automation · Sending); a group with no visible section is not rendered.
+const sections = computed(() => hub.value.sections.filter((section) => present(section) && readable(section)));
+// One card per group (CRM: Sales process · Automation; Outreach: Sending · Replies); an empty group is not rendered.
 const groups = computed(() =>
-  LEADS_SETTINGS_GROUPS.map((key) => ({ key, sections: sections.value.filter((section) => section.group === key) })).filter(
+  hub.value.groups.map((key) => ({ key, sections: sections.value.filter((section) => section.group === key) })).filter(
     (group) => group.sections.length
   )
 );

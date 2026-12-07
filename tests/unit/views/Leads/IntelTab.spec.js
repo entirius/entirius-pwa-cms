@@ -4,6 +4,8 @@ import { t } from "@/i18n";
 
 const siteintel = vi.hoisted(() => ({ GET_LatestAudit: vi.fn() }));
 vi.mock("@/api/siteintel/api", () => siteintel);
+const modules = vi.hoisted(() => ({ siteintel: true }));
+vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isModuleEnabled: (key) => Boolean(modules[key]) }) }));
 
 import IntelTab from "@/views/Leads/tabs/IntelTab.vue";
 import { leadsFrame } from "./leadsFrame";
@@ -16,8 +18,10 @@ const audit = {
   ],
 };
 
-async function mountTab(latest) {
-  siteintel.GET_LatestAudit.mockResolvedValue(latest);
+async function mountTab(latest, failing = false) {
+  siteintel.GET_LatestAudit.mockReset();
+  if (failing) siteintel.GET_LatestAudit.mockRejectedValue(new Error("down"));
+  else siteintel.GET_LatestAudit.mockResolvedValue(latest);
   const wrapper = mount(IntelTab, { props: { company: { domain: "shop.test" } }, global: { mocks: { $t: t }, components: leadsFrame.components } });
   await flushPromises();
   return wrapper;
@@ -35,5 +39,19 @@ describe("Leads Intel tab", () => {
     const wrapper = await mountTab(null);
     expect(wrapper.find('[data-testid="intel-no-audit"]').exists()).toBe(true);
     expect(wrapper.text()).not.toMatch(/leads\.intel\./);
+  });
+
+  // On the Overview of every card now: no siteintel module asks nothing, a failed call reads as "no audit".
+  it("without siteintel it asks nothing and shows the company intel with no audit", async () => {
+    modules.siteintel = false;
+    const wrapper = await mountTab(audit);
+    expect(siteintel.GET_LatestAudit).not.toHaveBeenCalled();
+    expect(wrapper.find('[data-testid="intel-no-audit"]').exists()).toBe(true);
+    modules.siteintel = true;
+  });
+
+  it("a failed audit call reads as no audit", async () => {
+    const wrapper = await mountTab(null, true);
+    expect(wrapper.find('[data-testid="intel-no-audit"]').exists()).toBe(true);
   });
 });

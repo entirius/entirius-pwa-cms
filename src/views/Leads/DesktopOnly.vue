@@ -19,10 +19,15 @@ import { computed } from "vue";
 import { useRoute } from "vue-router";
 import { useIsDesktop } from "@/composables/useIsDesktop";
 
-// Below 1024 px a desktop screen says so and links back to the Inbox (the deal board: to the deal list, its phone
+// Below 1024 px a desktop screen says so and links back to its panel's list (the deal board: to the deal list, its phone
 // screen) — never a broken layout.
 const isDesktop = useIsDesktop();
 const route = useRoute();
-// A route may name its phone screen (`meta.desktopBack` = { name, labelKey }); else the Inbox.
-const back = computed(() => route.meta.desktopBack || { name: "LeadsInbox", labelKey: "leads.desktop_only.back" });
+// A route may name its phone screen (`meta.desktopBack` = { name, labelKey }); else its panel's list: the Inbox in
+// Outreach, the companies in CRM.
+const PANEL_BACK = {
+  outreach: { name: "LeadsInbox", labelKey: "leads.desktop_only.back" },
+  leads: { name: "LeadsCompanies", labelKey: "leads.desktop_only.back_companies" },
+};
+const back = computed(() => route.meta.desktopBack || PANEL_BACK[route.meta.panel] || PANEL_BACK.leads);
 </script>

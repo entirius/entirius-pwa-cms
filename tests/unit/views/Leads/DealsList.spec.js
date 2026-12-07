@@ -105,25 +105,18 @@ describe("Leads → Deals list", () => {
     expect(table(wrapper).props("rows")[0].one_off).toContain("12,400.00");
   });
 
-  it("?view=board on a phone lands on the list and says the board is for a larger screen", async () => {
-    desktop.on = false;
-    route.query = { view: "board" };
-    const wrapper = await mounted();
-    expect(byTestid(wrapper, "deals-board-desktop-only").exists()).toBe(true);
-    desktop.on = true;
-    expect(byTestid(await mounted(), "deals-board-desktop-only").exists()).toBe(false);
-  });
-
-  // P9 (walk 3): the List / Board switch follows a language switch made while the page is open
-  it("the List / Board switch reads the current language", async () => {
+  // P9 (walk 3): the Board · List switch follows a language switch made while the page is open
+  it("the Board · List switch reads the current language and opens the board with the owner chip", async () => {
     desktop.on = true;
     const wrapper = await mounted();
-    const labels = () => wrapper.findComponent('[data-testid="deals-view"]').props("options").map((option) => option.label);
-    expect(labels()).toEqual(["List", "Board"]);
+    const labels = () => control(wrapper, "pipeline-view-switch").props("options").map((option) => option.label);
+    expect(labels()).toEqual(["Board", "List"]);
     setLang("PL");
     await flushPromises();
-    expect(labels()).toEqual(["Lista", "Tablica"]);
+    expect(labels()).toEqual(["Tablica", "Lista"]);
     setLang("EN");
+    setControl(wrapper, "pipeline-view-switch", "board");
+    expect(router.push).toHaveBeenCalledWith({ name: "LeadsDealsBoard", query: { owner: "me" } });
   });
 
   it("a won stage moves at once", async () => {
@@ -133,10 +126,11 @@ describe("Leads → Deals list", () => {
     expect(leads.POST_DealTransition).toHaveBeenCalledWith(1, "won", "");
   });
 
-  it("at 390 px: no List · Board switch, every column but deal and stage gives way (no sideways scroll)", async () => {
+  // Lejek works on a phone: the switch to the board stays at 390 px
+  it("at 390 px: the Board · List switch stays, every column but deal and stage gives way (no sideways scroll)", async () => {
     desktop.on = false;
     const wrapper = await mounted();
-    expect(byTestid(wrapper, "deals-view").exists()).toBe(false);
+    expect(byTestid(wrapper, "pipeline-view-switch").exists()).toBe(true);
     const columns = table(wrapper).props("columns");
     expect(columns.filter((column) => !column.priority).map((column) => column.key)).toEqual(["title", "stage"]);
     expect(columns.find((column) => column.key === "title").width).toBe("1fr");

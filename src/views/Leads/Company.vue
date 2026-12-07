@@ -55,8 +55,8 @@
             <ScoreCard :key="company.id" :company="company" />
           </template>
           <OverviewTab :company="company" />
+          <IntelTab :key="company.id" :company="company" />
         </section>
-        <IntelTab v-else-if="tab === 'intel'" :company="company" />
         <DealsTab v-else-if="tab === 'deals'" :key="company.id" :company="company" />
         <ContactsTab v-else-if="tab === 'contacts'" :company="company" @changed="reload" />
         <ReadonlyArea v-else-if="tab === 'tasks'" :area="AREAS.TODO_TASKS">
@@ -111,8 +111,10 @@ import OverviewTab from "./tabs/OverviewTab.vue";
 
 // Company card: the page frame (name as H1, domain, stage and lead-type selects in the meta, actions), the tabs. Leads
 // CRM (leads >= 0.5.0): Details and Score on Overview, Tasks (django-todo), Write mail; History = the mail thread and
-// the company's events; Deals (its deals, Open deal).
-const TABS = ["overview", "contacts", "timeline", "tasks", "deals", "intel"];
+// the company's events; Deals (its deals, Open deal). Intel sits on Overview below the company data; an old
+// `?tab=intel` link opens Overview (TAB_ALIASES).
+const TABS = ["overview", "timeline", "deals", "tasks", "contacts"];
+const TAB_ALIASES = { intel: "overview" };
 const route = useRoute();
 const router = useRouter();
 const notify = useNotifyStore();
@@ -147,7 +149,8 @@ const tabs = computed(() => TABS.filter((value) => TAB_GATES[value]?.() ?? true)
 const tabCount = (value) =>
   ({ tasks: taskCount.value, deals: company.value?.deals?.open ?? null })[value] ?? null;
 const tab = computed(() => {
-  if (tabs.value.includes(route.query.tab)) return route.query.tab;
+  const asked = TAB_ALIASES[route.query.tab] || route.query.tab;
+  if (tabs.value.includes(asked)) return asked;
   return isDesktop.value ? "overview" : "timeline";
 });
 const tabOptions = computed(() =>
