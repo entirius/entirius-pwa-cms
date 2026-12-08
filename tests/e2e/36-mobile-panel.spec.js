@@ -4,7 +4,8 @@
  * the Słoik Chwil demo shop): Save always in reach, lists readable, the product card's tabs, the page builder's order
  * and inserter, the navigation editor without a double click. Nothing reaches a backend. Build or serve the CMS for the
  * demo channel: `VUE_APP_API_URL=http://api.mock.test VUE_APP_CHANNEL=sloik-pl VUE_APP_LANG=PL npm run serve`, then
- * `CMS_BASE_URL=http://localhost:8080 npx playwright test tests/e2e/36-mobile-panel.spec.js`.
+ * `CMS_MOCK_API=1 CMS_BASE_URL=http://localhost:8080 npx playwright test tests/e2e/36-mobile-panel.spec.js`. Without
+ * `CMS_MOCK_API=1` it skips: a build for a live backend or another channel cannot answer from the recording.
  */
 const { test, expect, devices } = require('@playwright/test');
 const { installApiMock } = require('../helpers/api-mock');
@@ -19,6 +20,8 @@ const PRODUCT = '/pim/products/SC-JES-001';
 const HOME_PAGE = '/pages/content/static-page/d7682e71-a463-5f03-ba41-03a9c1bc3ef2?lg=pl';
 // What QMS answers for an uploaded stock CSV.
 const IMPORT_REPORT = { rows_parsed: 120, rows_imported: 118, rows_skipped: 2, errors: [{ row: 7, error: 'unknown SKU' }] };
+
+test.skip(!process.env.CMS_MOCK_API, 'needs a CMS built for the mocked API (CMS_MOCK_API=1, see the header)');
 
 let mock;
 let requests;

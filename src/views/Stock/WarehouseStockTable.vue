@@ -115,6 +115,8 @@ import { notifyApiError } from "@/composables/useNotify"
 import { GET_WarehouseProducts, PATCH_WarehouseStock } from "@/api/stock/api"
 import { GET_Products } from "@/api/pim/api"
 import { useMuninStore } from "@/stores/munin"
+import { useAccessStore } from "@/stores/access"
+import { AREAS } from "@/configs/areas"
 import { usePimChannelStore } from "@/stores/pimChannel"
 import { useSearchDebounce } from "@/composables/useSearchDebounce"
 import ImportCSVModal from "./ImportCSVModal.vue"
@@ -138,7 +140,7 @@ export default {
       products: [],
       totalCount: 0,
       currentPage: 1,
-      pageSize: 50,
+      pageSize: 50, // at most 100: one PIM `sku__in` request takes 100 SKUs
       loading: false,
       dirtyItems: {},
       activeFilter: "all",
@@ -224,12 +226,16 @@ export default {
     },
     // One PIM request per page (`sku__in`, django-pim 3.12): names and pictures in the warehouse's channel. Only exact
     // SKU matches count, so an older PIM that ignores the filter shows no names, never wrong ones. A failure is
-    // silent: the SKUs alone still make the list.
+    // silent: the SKUs alone still make the list. A role without PIM products asks nothing (a 403 would raise the
+    // global "access denied" toast). The names of the last page stay until the new ones arrive (no "—" after a save).
     async fetchLabels(skus) {
-      this.labels = {}
       const request = (this.labelsRequest = (this.labelsRequest || 0) + 1)
       const channel = this.warehouse?.channel_idxs?.[0] || this.pimChannel.activeChannelIdx
-      if (!skus.length || !channel || !this.munin.isPanelEnabled("pim")) return
+      const canReadPim = this.munin.isPanelEnabled("pim") && useAccessStore().can(AREAS.PIM_PRODUCTS)
+      if (!skus.length || !channel || !canReadPim) {
+        this.labels = {}
+        return
+      }
       try {
         const { data } = await GET_Products(channel, { sku__in: skus.join(","), page_size: skus.length })
         // A later page asked again meanwhile: its answer wins.
@@ -241,7 +247,7 @@ export default {
             .map(({ sku, name, thumbnail_url }) => [sku, { name, thumbnail_url }])
         )
       } catch {
-        this.labels = {}
+        if (request === this.labelsRequest) this.labels = {}
       }
     },
     labelOf(sku) {

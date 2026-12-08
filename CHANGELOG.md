@@ -4,6 +4,25 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- The panel on a phone (390 × 844): PageHeader pins its actions (Save) to the top of the scroll and takes a `controls`
+  slot; DataTable `mobile` rows show picture, name and SKU, a tap opens the row; BasicTabs give an overflowing tab row an
+  "All sections" sheet; Pagination keeps five slots; bottom bar labels wrap to two lines (`shortLabelKey` for a shorter
+  one); page titles take two lines before the ellipsis.
+- Stock: product names and pictures beside the SKUs, one PIM request per page (`sku__in`, django-pim 3.12; an older PIM
+  or a role without PIM products shows the SKUs alone).
+- Page builder: a section over its type's tile limit says so ("ponad limit"); navigation editor: a pencil on a megamenu
+  column heading.
+
+### Changed
+
+- Toasts sit above the phone's bottom bar, and a new confirmation replaces the previous one (desktop too; errors and
+  warnings stay). The tab row scrolls to the active tab.
+- A selectable DataTable that opens its rows (PIM products, Atlas products, Leads companies, promotions) ticks a row only
+  by its checkbox; a click on the row opens it, also on desktop.
+- Polish labels: stock CSV import report, PIM save toast, bottom bar labels.
+
 ## [3.10.0] (2026-12-07)
 
 ### Changed

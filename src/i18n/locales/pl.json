@@ -518,6 +518,7 @@
     }
   },
   "common": {
+    "all_sections": "Wszystkie sekcje",
     "save": "Zapisz",
     "actions": "Akcje",
     "delete": "Usuń",

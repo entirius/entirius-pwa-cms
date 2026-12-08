@@ -15,6 +15,10 @@ vi.mock("@/api/stock/api", () => ({
 }));
 vi.mock("@/api/pim/api", () => ({ GET_Products: vi.fn() }));
 vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isPanelEnabled: (panel) => panel === "pim" }) }));
+const access = vi.hoisted(() => ({ areas: null }));
+vi.mock("@/stores/access", () => ({
+  useAccessStore: () => ({ can: (area) => access.areas === null || access.areas.includes(area) }),
+}));
 vi.mock("@/stores/pimChannel", () => ({ usePimChannelStore: () => ({ activeChannelIdx: "shop-pl" }) }));
 vi.mock("@/stores/loader", () => ({ useLoaderStore: () => ({ loaderStart() {}, loaderFinish() {} }) }));
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => ({ spawnNotification() {} }) }));
@@ -122,6 +126,32 @@ describe("WarehouseStockTable product names", () => {
     await flushPromises();
     expect(wrapper.vm.labels).toEqual({});
     expect(wrapper.text()).not.toContain("Wrong");
+  });
+
+  it("a role without PIM products asks PIM nothing (no access-denied toast)", async () => {
+    GET_Products.mockReset().mockResolvedValue({ data: { results: [] } });
+    access.areas = ["qms.stock"];
+    try {
+      const wrapper = mountTable();
+      await flushPromises();
+      expect(GET_Products).not.toHaveBeenCalled();
+      expect(wrapper.text()).toContain("SKU-1");
+    } finally {
+      access.areas = null;
+    }
+  });
+
+  it("a late failure of an older request keeps the newer page's names", async () => {
+    let failOld;
+    GET_Products.mockReset()
+      .mockReturnValueOnce(new Promise((_, reject) => (failOld = reject)))
+      .mockResolvedValue({ data: { results: [product("SKU-1", "Jar")] } });
+    const wrapper = mountTable();
+    await flushPromises();
+    await wrapper.vm.fetchLabels(["SKU-1"]);
+    failOld(new Error("late"));
+    await flushPromises();
+    expect(wrapper.vm.labels).toEqual({ "SKU-1": { name: "Jar", thumbnail_url: "/media/SKU-1.jpg" } });
   });
 
   it("a failed request leaves the SKUs alone", async () => {

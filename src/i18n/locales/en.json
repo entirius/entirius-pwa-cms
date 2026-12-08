@@ -518,6 +518,7 @@
     }
   },
   "common": {
+    "all_sections": "All sections",
     "save": "Save",
     "actions": "Actions",
     "loading": "Loading…",

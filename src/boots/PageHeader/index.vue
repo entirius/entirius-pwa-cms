@@ -220,7 +220,8 @@ function goBack() {
     display: contents;
   }
 
-  .page-header--pinned > * {
+  .page-header--pinned > *,
+  .page-header--pinned.page-header--tabs > .page-header__controls {
     order: -2;
   }
 
