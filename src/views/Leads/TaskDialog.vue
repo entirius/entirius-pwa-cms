@@ -8,10 +8,20 @@
     data-testid="task-dialog"
     @update:open="close"
   >
-    <!-- Mark done and Log call ask one thing: what came of it (a logged call is a phone task created done) -->
+    <!-- Mark done and Log call ask what came of it (a logged call is a phone task created done); F15: a call also
+         asks its result, who was called and, if needed, when to call again -->
     <div v-if="outcomeOnly" class="flex-column gap-4">
-      <FormField :label="$t('leads.task.outcome')" :hint="$t('leads.task.outcome_hint')" :required="mode === 'call'" :error="errorOf('outcome')">
+      <FormField v-if="asksResult" :label="$t('leads.call_result.title')" required :error="errorOf('result')">
+        <BasicRadioGroup v-model="form.result" :options="resultOptions" name="call-result" data-testid="call-result" />
+      </FormField>
+      <FormField v-if="asksResult && contacts.length" :label="$t('leads.task.contact')" :error="errorOf('contact_ref')">
+        <BasicSelect v-model="form.contactId" :options="contacts" clearable data-testid="call-contact" />
+      </FormField>
+      <FormField :label="$t(asksResult ? 'leads.task.note' : 'leads.task.outcome')" :hint="$t('leads.task.outcome_hint')" :required="mode === 'call' && !asksResult" :error="errorOf('outcome')">
         <BasicTextarea v-model="form.outcome" :maxlength="2000" data-testid="task-outcome" />
+      </FormField>
+      <FormField v-if="asksResult" :label="$t('leads.call_result.next_attempt')" :hint="$t('leads.call_result.next_attempt_hint')" :error="errorOf('next_attempt_at')">
+        <BasicDatePicker v-model="form.nextAttempt" :config="{ enableTime: true, time_24hr: true }" fixed data-testid="call-next-attempt" />
       </FormField>
     </div>
     <div v-else class="form-grid">
@@ -20,6 +30,9 @@
       </FormField>
       <FormField v-if="form.alreadyDone" class="task-dialog__wide" :label="$t('leads.task.outcome')" :hint="$t('leads.task.outcome_hint')">
         <BasicTextarea v-model="form.outcome" :maxlength="2000" data-testid="task-outcome" />
+      </FormField>
+      <FormField v-if="asksResult" class="task-dialog__wide" :label="$t('leads.call_result.title')" required :error="errorOf('result')">
+        <BasicRadioGroup v-model="form.result" :options="resultOptions" name="call-result" data-testid="call-result" />
       </FormField>
       <FormField class="task-dialog__wide" :label="$t('leads.task.kind')">
         <BasicRadioGroup v-model="form.kind" :options="kinds" name="task-kind" data-testid="task-kind" />
@@ -81,7 +94,9 @@ import { useFormErrors } from "@/composables/useFormErrors";
 import { notifyApiError } from "@/composables/useNotify";
 import { useNotifyStore } from "@/stores/notify";
 import { useAccessStore } from "@/stores/access";
-import { companySubjectRef, contactIdFromRef, contactSubjectRef } from "@/utils/subjectRef";
+import { useMuninStore } from "@/stores/munin";
+import { callResultOptions, callResultsOn, learnCallResults } from "@/utils/callResults";
+import { companyIdFromSubjectRef, companySubjectRef, contactIdFromRef, contactSubjectRef } from "@/utils/subjectRef";
 import { defaultDue, isoToPicker, kindOptions, pickerToIso } from "./tasks";
 
 // One dialog for every task action (ux/screens/task-dialog.md): add, edit, log a call, mark done. It never asks what
@@ -124,8 +139,22 @@ const outcomeOnly = computed(() => props.mode === "done" || props.mode === "call
 const contacts = computed(() =>
   (subject.value?.contacts || [])
     .filter((contact) => !contact.anonymised_at)
-    .map((contact) => ({ value: contact.id, label: `${contact.first_name} ${contact.last_name}`.trim() || contact.email }))
+    .map((contact) => ({ value: contact.id, label: contactLabel(contact) }))
 );
+// F15: a call is made to a number, so the contact names it
+function contactLabel(contact) {
+  const name = `${contact.first_name} ${contact.last_name}`.trim() || contact.email;
+  return contact.phone ? `${name} · ${contact.phone}` : name;
+}
+// F15: a phone task closed on todo >= 0.2.0 needs its result (Log call, Mark done, a phone task added already done)
+const munin = useMuninStore();
+const resultOptions = callResultOptions();
+const phoneTask = computed(() => (props.mode === "done" ? props.task?.kind : form.kind) === "phone");
+const asksResult = computed(() => {
+  if (!phoneTask.value) return false;
+  if (props.mode === "done") return "result" in (props.task || {}) || callResultsOn(munin);
+  return (props.mode === "call" || (props.mode === "add" && form.alreadyDone)) && callResultsOn(munin);
+});
 const errorOf = (name) => localErrors[name] || getFieldError(name)?.msg || "";
 const ownerLabel = (owner) => owner.name || owner.username;
 
@@ -136,14 +165,17 @@ function reset() {
     kind: props.mode === "call" ? "phone" : task.kind || "todo",
     due: props.mode === "call" ? "" : task.id ? isoToPicker(task.due_at) : defaultDue(),
     ownerId: task.id ? task.owner?.id ?? null : access.me?.user?.id ?? null,
-    contactId: contactIdFromRef(task.contact_ref),
+    contactId: contactIdFromRef(task.contact_ref) ?? (props.mode === "call" ? primaryContact() : null),
     companyId: null,
     companyName: "",
     note: task.note || "",
     outcome: "",
+    result: null,
+    nextAttempt: "",
     reason: "",
     alreadyDone: props.mode === "call",
   });
+  createdId.value = null;
   picked.value = null;
   Object.keys(localErrors).forEach((key) => delete localErrors[key]);
   clearErrors();
@@ -164,6 +196,7 @@ watch(
     dismissToasts();
     reset();
     if (!outcomeOnly.value) loadOwners();
+    if (asksResult.value && !props.company) loadTaskCompany();
   }
 );
 
@@ -183,6 +216,19 @@ async function findCompanies(search) {
   return data.results.map((row) => ({ value: String(row.id), label: row.name || row.domain, secondary: row.domain }));
 }
 
+const primaryContact = () => (props.company?.contacts || []).find((contact) => contact.is_primary && !contact.anonymised_at)?.id ?? null;
+
+// Mark done of a phone task on the task list: its company's contacts, so the caller can say whom they reached.
+async function loadTaskCompany() {
+  const id = companyIdFromSubjectRef(props.task?.subject_ref);
+  if (!id) return;
+  try {
+    picked.value = { id, contacts: (await GET_Company(id)).data.contacts || [] };
+  } catch {
+    picked.value = null; // no contact pick, the task keeps its contact
+  }
+}
+
 async function loadContacts(id) {
   picked.value = id ? { id: Number(id), name: form.companyName, contacts: [] } : null;
   if (id) picked.value = { ...picked.value, contacts: (await GET_Company(id)).data.contacts || [] };
@@ -194,8 +240,9 @@ function close(value = false) {
 
 function validate() {
   Object.keys(localErrors).forEach((key) => delete localErrors[key]);
-  if (props.mode === "done") return true;
-  if (props.mode === "call" && !form.outcome.trim()) localErrors.outcome = t("leads.task.required");
+  if (asksResult.value && !form.result) localErrors.result = t("leads.call_result.required");
+  if (props.mode === "done") return !Object.keys(localErrors).length;
+  if (props.mode === "call" && !asksResult.value && !form.outcome.trim()) localErrors.outcome = t("leads.task.required");
   if (!form.title.trim()) localErrors.title = t("leads.task.required");
   if (props.mode !== "edit" && !subject.value) localErrors.subject_ref = t("leads.task.required");
   return !Object.keys(localErrors).length;
@@ -209,22 +256,40 @@ const body = () => ({
   owner_id: form.ownerId,
 });
 
+// How the task ended: the note, and for a call its result and the next attempt (todo >= 0.2.0 only).
+const completion = () => ({
+  outcome: form.outcome,
+  ...(asksResult.value ? { result: form.result, next_attempt_at: pickerToIso(form.nextAttempt) } : {}),
+});
+
+// A task added already done (Log call, "Already done"): one request on todo >= 0.2.0 (`done`), else create + close.
+// A close refused for its missing result leaves the task created (`createdId`): the next submit only closes it.
+const createdId = ref(null);
 async function create() {
+  if (createdId.value) return POST_TaskDone(createdId.value, doneBody()).then(saved(props.mode === "call" ? "leads.task.call_logged_toast" : "leads.task.done_toast"));
+  const inline = form.alreadyDone && callResultsOn(munin);
   const { data } = await POST_Task({
     ...body(),
     subject_ref: props.subject?.ref || companySubjectRef(subject.value.id),
     subject_label: props.subject?.label ?? (props.company ? props.company.name || "" : form.companyName),
     contact_ref: contactSubjectRef(form.contactId),
+    ...(inline ? { done: completion() } : {}),
   });
-  if (form.alreadyDone) await POST_TaskDone(data.id, form.outcome);
+  if (form.alreadyDone && !inline) {
+    createdId.value = data.id;
+    await POST_TaskDone(data.id, { outcome: form.outcome });
+  }
   const toast = props.mode === "call" ? "leads.task.call_logged_toast" : form.alreadyDone ? "leads.task.done_toast" : "leads.task.added_toast";
   return { toast, task: data };
 }
 
+// Mark done: the completion, and for a call whom it reached (omitted = the task's contact stays).
+const doneBody = () => ({ ...completion(), ...(asksResult.value && form.contactId ? { contact_ref: contactSubjectRef(form.contactId) } : {}) });
+
 const saved = (toast) => (response) => ({ toast, task: response.data });
 
 async function run() {
-  if (props.mode === "done") return POST_TaskDone(props.task.id, form.outcome).then(saved("leads.task.done_toast"));
+  if (props.mode === "done") return POST_TaskDone(props.task.id, doneBody()).then(saved("leads.task.done_toast"));
   if (props.mode === "edit") return PATCH_Task(props.task.id, body()).then(saved("leads.task.saved_toast"));
   return create();
 }
@@ -252,12 +317,24 @@ function finish(task) {
 // A 400 on a field keeps the dialog open with the error under the field; any other failure closes it with a toast.
 function fail(err) {
   handleApiError(err);
+  if (askForResult(err)) return;
   // only a field on screen holds the error (Log call and Mark done show Outcome alone)
-  const shown = outcomeOnly.value ? [] : ["title", "due_at", "owner_id", "subject_ref"];
+  const calls = asksResult.value ? ["result", "next_attempt_at", "contact_ref"] : [];
+  const shown = outcomeOnly.value ? calls : ["title", "due_at", "owner_id", "subject_ref", ...calls];
   const onField = shown.some((name) => getFieldError(name));
   if (onField) return;
   notifyApiError(notify, err, t("leads.task.error"));
   emit("update:open", false);
+}
+
+// A todo whose version hides call results (a develop build reports 0.1.0) answers 400 on `result`: the dialog turns
+// into the result form in place, everything typed kept, and asks for the result.
+function askForResult(err) {
+  const message = err?.message || err?.response?.data?.message || "";
+  if (!phoneTask.value || asksResult.value || !(getFieldError("result") || /\bresult\b/i.test(message))) return false;
+  learnCallResults();
+  localErrors.result = t("leads.call_result.required");
+  return true;
 }
 
 async function cancelTask() {

@@ -556,7 +556,10 @@
     "breadcrumb": "Ścieżka nawigacji",
     "color_picker": "Wybierz kolor",
     "pick_date": "Wybierz datę",
-    "translations_of": "Tłumaczenia — {title}"
+    "translations_of": "Tłumaczenia — {title}",
+    "bulk_select_all_matching": "Zaznacz wszystkie pasujące ({total})",
+    "bulk_all_matching": "wszystkie pasujące do filtrów",
+    "bulk_working": "Trwa zmiana — to może chwilę potrwać…"
   },
   "notifications": {
     "doc_saved": "Dokument zapisany!",
@@ -4493,7 +4496,9 @@
       "skipped_by": "Szkic pominięty przez: {name} · {date}",
       "withdrawn": "Szkic wycofany · {reason}",
       "skipped_reason": "Powód: {reason}",
-      "suppressed_reason": "Do odbiorcy nie wolno pisać (zrezygnował lub jest na liście „Nie kontaktować”)"
+      "suppressed_reason": "Do odbiorcy nie wolno pisać (zrezygnował lub jest na liście „Nie kontaktować”)",
+      "withdrawn_contact_mode": "zmienił się tryb kontaktu",
+      "forced": "Wysyłka poza kolejką: {name} · {date}"
     },
     "send_state": {
       "at": "wysyłka o {time}",
@@ -4565,7 +4570,13 @@
       "attribute_set_many": "Ustawiono {name} dla {count} firm.",
       "attribute_cleared_one": "Wyczyszczono {name} dla {count} firmy.",
       "attribute_cleared_few": "Wyczyszczono {name} dla {count} firm.",
-      "attribute_cleared_many": "Wyczyszczono {name} dla {count} firm."
+      "attribute_cleared_many": "Wyczyszczono {name} dla {count} firm.",
+      "has_phone": "Z telefonem",
+      "col_phone": "Telefon",
+      "bulk_changed": "Nic nie zmieniono: lista zmieniła się w trakcie wyboru (pasujących firm teraz: {count}). Sprawdź je i spróbuj ponownie.",
+      "bulk_skipped": "Bez zmian (już tak było): {count}.",
+      "bulk_failed": "Nie udało się zmienić: {count}.",
+      "bulk_retry": "Ponów"
     },
     "board": {
       "title": "Tablica",
@@ -4810,7 +4821,8 @@
       },
       "warning": {
         "bad_attribute": "{name}: wartość nie pasuje do pola w wierszach: {count}; zaimportowano je bez niej"
-      }
+      },
+      "mode_hint": "Nowe firmy z pliku dostaną ten tryb; firmy, które już są w CRM, zachowają swój."
     },
     "stages": {
       "title": "Statusy firm",
@@ -4913,7 +4925,8 @@
       "no_contact": "brak kontaktu",
       "wrong_person": "kontakt oznaczony jako niewłaściwa osoba",
       "suppressed": "adres jest na liście „nie kontaktować”",
-      "address_invalid": "adres nie istnieje (odbicie)"
+      "address_invalid": "adres nie istnieje (odbicie)",
+      "contact_mode": "firma nie jest w trybie AI"
     },
     "add": {
       "title": "Dodaj firmę",
@@ -4973,7 +4986,8 @@
         "mailboxes": "Adresy, z których wychodzi poczta, ich logowanie i dzienne limity",
         "sending-health": "Odbicia, rezygnacje i skargi; kiedy skrzynka wstrzymuje się sama",
         "sending": "Godziny wysyłki, nadawca i stopka prawna",
-        "do-not-contact": "Adresy i domeny, które nigdy nie dostają poczty"
+        "do-not-contact": "Adresy i domeny, które nigdy nie dostają poczty",
+        "analysis": "Analiza AI audytu strony i pola, które uzupełnia"
       }
     },
     "reply_type": {
@@ -5016,7 +5030,17 @@
       "next_stopped": "Dalej: sekwencja jest zatrzymana",
       "next_resumes": "Dalej: sekwencja wznowi się {date}",
       "next_paused": "Dalej: sekwencja jest wstrzymana, dopóki jej nie wznowisz",
-      "event_settings": "Zmiana ustawień: {fields}"
+      "event_settings": "Zmiana ustawień: {fields}",
+      "event_contact_mode": "Tryb kontaktu: {from} → {to}",
+      "event_automation_stopped": "Automat zatrzymany: sekwencje {sequences}, wycofane szkice {drafts}",
+      "event_handover": "Przekazano automatowi",
+      "event_handover_skipped": "Nie przekazano automatowi: {reason}",
+      "event_follow_up_refused": "Nie utworzono kolejnego maila: firma nie jest w trybie AI",
+      "handover_reason": {
+        "stage_not_open": "status jest zamknięty",
+        "no_rule": "brak aktywnej reguły „tryb kontaktu zmienia się na AI”",
+        "conversation_in_progress": "trwa rozmowa"
+      }
     },
     "problem": {
       "legal_footer": "Wiadomość nie ma stopki prawnej — ustaw stopkę w Ustawieniach → Ustawienia wysyłki",
@@ -5378,7 +5402,8 @@
       "no_tasks_module": "Zadania nie są dostępne w tej instalacji",
       "nothing": "Nie ma tu nic do pokazania",
       "empty_done": "Nic jeszcze nie zrobiono — zadanie trafia tutaj, gdy oznaczysz je jako zrobione",
-      "empty_cancelled": "Nic nie anulowano — zadanie trafia tutaj, gdy je anulujesz"
+      "empty_cancelled": "Nic nie anulowano — zadanie trafia tutaj, gdy je anulujesz",
+      "kind_all": "Wszystkie rodzaje"
     },
     "task": {
       "add": "Dodaj zadanie",
@@ -5557,7 +5582,8 @@
       "when": "Kiedy",
       "trigger": {
         "stage_entered": "dostaje status",
-        "intel_ready": "wywiad gotowy"
+        "intel_ready": "wywiad gotowy",
+        "contact_mode_ai": "tryb kontaktu zmienia się na AI"
       },
       "do": "Akcja",
       "action": {
@@ -5591,7 +5617,8 @@
         "skipped": "Pominięta",
         "blocked": "Zablokowana",
         "cooldown": "Wstrzymana",
-        "running": "W toku"
+        "running": "W toku",
+        "waiting": "Czeka na dzienny limit szkiców"
       },
       "run": {
         "company": "firma",
@@ -5609,7 +5636,27 @@
       },
       "view": "Pokaż regułę",
       "rule": "Reguła",
-      "no_conditions": "Brak warunków: reguła działa dla każdej firmy"
+      "no_conditions": "Brak warunków: reguła działa dla każdej firmy",
+      "any_open_stage": "Każdy otwarty status",
+      "arms": {
+        "add": "Dodaj wariant A/B",
+        "add_more": "Dodaj wariant",
+        "variant": "Wariant {letter}",
+        "weight": "Waga",
+        "weight_hint": "1–1000: jak często ten wariant jest losowany względem pozostałych; firma zostaje przy wylosowanym wariancie",
+        "share": "{n} % firm",
+        "remove": "Usuń wariant",
+        "ab": "A/B",
+        "pick_each": "Wybierz szablon dla każdego wariantu",
+        "unique": "Każdy wariant potrzebuje innego szablonu",
+        "results": "Wyniki wariantów",
+        "results_unavailable": "Wyniki wariantów wymagają nowszej wersji modułu CRM na serwerze",
+        "col_arm": "Wariant",
+        "col_draws": "Wylosowane",
+        "col_drafted": "Szkice",
+        "removed": "Usunięty z reguły",
+        "badge": "A/B: {template} (reguła #{rule})"
+      }
     },
     "reports": {
       "title": "Raporty",
@@ -5637,7 +5684,8 @@
       "col_reached": "% pierwszego statusu",
       "tabs": {
         "pipeline": "Lejek",
-        "history": "Historia"
+        "history": "Historia",
+        "team": "Zespół"
       }
     },
     "deals": {
@@ -5786,7 +5834,8 @@
         "template_key": "Wybierz szablon",
         "stage_id": "Wybierz status",
         "action": "Wybierz, co zrobić",
-        "field": "Wybierz pole"
+        "field": "Wybierz pole",
+        "note": "Napisz notatkę"
       },
       "give_value": "Wypełnij to pole",
       "check": "Sprawdź to pole",
@@ -5825,6 +5874,156 @@
         "opted_out": "Kontakt zrezygnował",
         "optout_confirmed": "Rezygnacja potwierdzona"
       }
+    },
+    "escalation": {
+      "action": "Eskaluj",
+      "title": "Eskaluj szkic",
+      "intro": "Szkic trafi do wybranej osoby razem z Twoją notatką i zniknie z Twojej kolejki. Ta osoba go zaakceptuje, poprawi albo pominie.",
+      "to": "Do kogo",
+      "pick": "Wybierz osobę",
+      "pick_required": "Wybierz, kto przejmie szkic",
+      "note": "Notatka",
+      "note_hint": "Co budzi wątpliwość w tym szkicu",
+      "submit": "Eskaluj",
+      "targets_error": "Nie udało się wczytać osób, którym można przekazać szkic — spróbuj ponownie.",
+      "done": "Przekazano: {name} — szkic zniknął z Twojej kolejki",
+      "someone": "ktoś",
+      "line": "Eskalacja: {by} → {to} · {date}",
+      "badge": "Eskalowany do: {name}",
+      "filter": "Eskalowane",
+      "filter_me": "Eskalowane do mnie",
+      "filter_only": "Wszystkie eskalowane",
+      "to_me_one": "{count} szkic eskalowany do Ciebie",
+      "to_me_few": "{count} szkice eskalowane do Ciebie",
+      "to_me_many": "{count} szkiców eskalowanych do Ciebie",
+      "to_me_open": "Sprawdź je",
+      "refused_bulk": "Eskalowany do innej osoby — tylko ona może go zatwierdzić albo pominąć"
+    },
+    "phone": {
+      "copy": "Kopiuj numer {number}",
+      "copied": "Skopiowano {number}",
+      "copy_failed": "Nie udało się skopiować numeru — zaznacz go i skopiuj ręcznie"
+    },
+    "contact_mode": {
+      "title": "Tryb kontaktu",
+      "phone": "Telefon",
+      "ai": "AI",
+      "personal": "Osobiście",
+      "phone_hint": "Dzwoni człowiek; bez automatycznych maili",
+      "ai_hint": "Automat: audyt, szkic do sprawdzenia, kolejne maile",
+      "personal_hint": "Pisze człowiek; bez automatycznych maili",
+      "effect_to_ai": "Firma trafi do kolejki maili: reguła przekazania zrobi audyt i napisze szkic do sprawdzenia. Nic nie wyjdzie bez akceptacji.",
+      "effect_from_ai": "Automat przestaje działać dla tej firmy: jej sekwencje się zatrzymają, a niewysłane automatyczne szkice zostaną wycofane. Maile pisane ręcznie zostają.",
+      "effect_bulk_away": "Dla firm w trybie AI automat przestanie działać: ich sekwencje się zatrzymają, a niewysłane automatyczne szkice zostaną wycofane. Maile pisane ręcznie zostają.",
+      "effect_person": "Zmienia się tylko to, kto prowadzi firmę; automat pozostaje wyłączony.",
+      "only_ai": "Automat obsługuje tylko firmy w trybie AI.",
+      "confirm_title": "Zmienić tryb kontaktu na: {mode}?",
+      "confirm": "Zmień",
+      "bulk": "Zmień tryb kontaktu",
+      "bulk_title_one": "Zmienić tryb kontaktu {count} firmy na: {mode}?",
+      "bulk_title_few": "Zmienić tryb kontaktu {count} firm na: {mode}?",
+      "bulk_title_many": "Zmienić tryb kontaktu {count} firm na: {mode}?",
+      "bulk_done_one": "Zmieniono tryb {count} firmy na: {mode}.",
+      "bulk_done_few": "Zmieniono tryb {count} firm na: {mode}.",
+      "bulk_done_many": "Zmieniono tryb {count} firm na: {mode}."
+    },
+    "owner_fallback": "Nic nie jest jeszcze przypisane do Ciebie, więc widzisz wszystkie.",
+    "force": {
+      "action": "Wyślij teraz, pomiń okno i limity",
+      "title": "Wysłać poza kolejką?",
+      "message": "Mail wyjdzie przy najbliższej wysyłce, niezależnie od okna wysyłki, dni bez wysyłki i dziennego limitu. Nadal liczy się do dzisiejszego limitu.",
+      "confirm": "Wyślij teraz",
+      "done": "Mail wyjdzie przy najbliższej wysyłce.",
+      "not_allowed": "Poza kolejką może go wysłać tylko autor ręcznie napisanego maila.",
+      "not_waiting": "Ten mail już nie czeka — został wysłany albo wycofany.",
+      "retry_wait": "Ten mail czeka na ponowną próbę doręczenia: wyjdzie przy niej, nie teraz."
+    },
+    "retention": {
+      "filter": "Kontakty do anonimizacji",
+      "notice_one": "{date} kontakty {companies} firmy zostaną zanonimizowane (kontaktów: {contacts}). Każda aktywność przy firmie zdejmuje ją z tej listy.",
+      "notice_few": "{date} kontakty {companies} firm zostaną zanonimizowane (kontaktów: {contacts}). Każda aktywność przy firmie zdejmuje ją z tej listy.",
+      "notice_many": "{date} kontakty {companies} firm zostaną zanonimizowane (kontaktów: {contacts}). Każda aktywność przy firmie zdejmuje ją z tej listy."
+    },
+    "analysis": {
+      "title": "Analiza strony",
+      "description": "Prompt, na którym AI analizuje audyt strony, i pola firmy, które uzupełnia",
+      "prompt_card": "Prompt",
+      "none_yet": "Nie ma jeszcze profilu analizy: Zapisz go utworzy.",
+      "key": "Klucz",
+      "key_hint": "Analiza używa profilu o kluczu leads.analysis",
+      "prompt": "Prompt",
+      "prompt_hint": "{attributes_wanted} wstawia pola, które analiza uzupełnia; bez niego dopisywana jest krótka instrukcja",
+      "active": "Używany przez analizę",
+      "fills_card": "Wnioski jako pola firmy",
+      "fills": "Pola uzupełniane przez audyt",
+      "fills_hint": "Audyt uzupełnia te pola; wartości wpisanej przez człowieka nigdy nie nadpisuje, a jego propozycja trafia na oś czasu",
+      "fills_none": "Brak pól",
+      "no_attributes": "Nie ma jeszcze pól firmy. Dodasz je w sekcji",
+      "save": "Zapisz",
+      "saved": "Profil analizy zapisany",
+      "from_audit": "z audytu"
+    },
+    "quota": {
+      "today": "Szkice dziś: {used} / {quota} ({percent} % limitu wysyłki {cap})",
+      "closed": "Dziś zamknięte: bez szkiców",
+      "waiting": "Czeka na kolejny dzień: {n}"
+    },
+    "team": {
+      "title": "Aktywność zespołu",
+      "description": "Co zrobiła każda osoba, dzień po dniu: telefony, zadania, spotkania, przekazania do AI i sprawdzanie szkiców",
+      "period": "Okres",
+      "period_hint": "Najwyżej 92 dni, liczone w strefie czasowej kanału",
+      "unavailable": "Raport zespołu wymaga nowszej wersji modułu CRM na serwerze",
+      "empty": "W tym okresie nikt nie ma żadnej aktywności",
+      "by_day": "Dzień po dniu",
+      "col": {
+        "person": "Osoba",
+        "day": "Dzień",
+        "calls": "Telefony",
+        "tasks_done": "Zadania",
+        "meetings": "Spotkania",
+        "handovers_ai": "Do AI",
+        "drafts_accepted": "Zaakceptowane",
+        "drafts_edited": "Poprawione",
+        "drafts_rejected": "Odrzucone",
+        "drafts_escalated": "Eskalowane",
+        "drafts": "Szkice"
+      },
+      "hint": {
+        "calls": "Zadania telefoniczne zamknięte z wynikiem",
+        "tasks_done": "Pozostałe wykonane zadania",
+        "meetings": "Utworzone zadania typu spotkanie",
+        "handovers_ai": "Firmy, którym ta osoba zmieniła tryb kontaktu na AI",
+        "drafts": "Działania przy sprawdzaniu szkiców: zaakceptowane, poprawione, odrzucone, eskalowane do innej osoby"
+      }
+    },
+    "call_result": {
+      "title": "Wynik rozmowy",
+      "not_answered": "Nieodebrane",
+      "answered": "Odebrane",
+      "call_back": "Oddzwonić",
+      "wrong_number": "Zły numer",
+      "not_interested": "Niezainteresowany",
+      "meeting_booked": "Umówione spotkanie",
+      "required": "Wybierz wynik rozmowy",
+      "next_attempt": "Kolejna próba",
+      "next_attempt_hint": "Otwiera zadanie „Zadzwoń ponownie” na ten termin.",
+      "meeting_title": "Spotkanie"
+    },
+    "reject_reason": {
+      "title": "Powód",
+      "note": "Notatka",
+      "required": "Wybierz powód",
+      "note_required": "Napisz, co było nie tak",
+      "skip_title": "Dlaczego pomijasz ten szkic?",
+      "skip_company_title": "Dlaczego pomijasz tę firmę?",
+      "line": "Powód: {reason}",
+      "off_tone": "Nieodpowiedni ton",
+      "wrong_facts": "Błędne fakty",
+      "wrong_person": "Niewłaściwa osoba",
+      "not_a_fit": "Nie pasuje do nas",
+      "duplicate": "Duplikat",
+      "other": "Inny powód"
     }
   },
   "notification_bar": {
@@ -5868,6 +6067,11 @@
       "kinds": {
         "static": "Stały tekst",
         "ai_prompt": "Prompt AI"
+      },
+      "tabs": {
+        "template": "Szablon",
+        "workbench": "Warsztat",
+        "results": "Wyniki"
       }
     },
     "test": {
@@ -5902,7 +6106,18 @@
       "window_start": "Od",
       "window_end": "Do",
       "time_format": "GG:MM",
-      "time_invalid": "Godziny okna wpisz jako GG:MM (00:00–23:59)"
+      "time_invalid": "Godziny okna wpisz jako GG:MM (00:00–23:59)",
+      "closed_title": "Dni bez wysyłki",
+      "closed_note": "W te dni nie wychodzi żaden mail i nie powstają kolejne maile sekwencji.",
+      "closed_empty": "Brak dni bez wysyłki. Weekendy i święta zależą od ustawienia powyżej.",
+      "closed_from": "Od",
+      "closed_to": "Do",
+      "closed_label": "Opis",
+      "closed_label_hint": "Przerwa świąteczna",
+      "closed_remove": "Usuń dni bez wysyłki",
+      "closed_add": "Dodaj dni bez wysyłki",
+      "closed_date_missing": "Wybierz datę",
+      "closed_backwards": "Koniec jest przed początkiem"
     },
     "channel": {
       "title": "Tryb kanału",
@@ -5973,6 +6188,43 @@
       "unsubscribe_label": "Tekst linku wypisu",
       "unsubscribe_hint": "Puste = tekst domyślny dla języka stopki.",
       "remove_message_brand": "Wiadomości tej marki w tym języku użyją wtedy stopki dla wszystkich marek."
+    },
+    "escalation": {
+      "title": "Eskalacja szkiców",
+      "target": "Domyślna osoba",
+      "hint": "Do tej osoby trafia szkic, który sprawdzający eskaluje, chyba że wybierze kogoś innego.",
+      "none": "Nikt: sprawdzający wybiera za każdym razem"
+    },
+    "workbench": {
+      "companies": "Firmy",
+      "context": "Wartości pól",
+      "note_saved": "Szkice powstają z zapisanej wersji. Nic nie jest zapisywane.",
+      "note_unsaved": "Szkice powstają z promptu w obecnej postaci, przed zapisem. Nic nie jest zapisywane.",
+      "add_company": "Dodaj firmę",
+      "draw": "Losuj",
+      "stage": "Status firmy",
+      "lead_type": "Typ firmy",
+      "contact_mode": "Tryb kontaktu",
+      "how_many": "Ile firm",
+      "draw_none": "Żadna firma nie pasuje do tych filtrów",
+      "draw_unavailable": "Losowanie firm wymaga nowszej wersji modułu CRM na serwerze",
+      "none_picked": "Wybierz firmy wyszukiwarką albo wylosuj kilka (do 5)",
+      "context_label": "Wartości (JSON)",
+      "context_hint": "Jedna wartość na każde pole promptu, jako obiekt JSON (first_name: Anna). Na start wpisane są pola z promptu.",
+      "context_object": "Wartości muszą być obiektem JSON",
+      "generate": "Generuj",
+      "generate_n": "Generuj dla {n}",
+      "pick_first": "Wybierz co najmniej jedną firmę",
+      "toolbox_off": "AI Toolbox jest wyłączony: szablonu AI nie da się wygenerować",
+      "manual_title": "Podgląd",
+      "rendered_prompt": "Wysłany prompt",
+      "static": "Szablon statyczny: bez AI",
+      "tokens": "tokeny: {input} wej. / {output} wyj."
+    },
+    "draft_quota": {
+      "title": "Szkice dziennie",
+      "percent": "Szkice dziennie (% limitu wysyłki)",
+      "hint": "Liczba szkiców dziennie jako procent limitu wysyłki; 125 zostawia zapas na odrzucone szkice"
     }
   },
   "ai_usage": {
@@ -6544,7 +6796,8 @@
       "tabs": {
         "sequences": "Sekwencje",
         "templates": "Szablony",
-        "texts": "Teksty"
+        "texts": "Teksty",
+        "results": "Wyniki"
       }
     },
     "texts": {
@@ -6556,6 +6809,28 @@
     },
     "approvals": {
       "all_channels": "wszystkie kanały"
+    },
+    "results": {
+      "title": "Wyniki",
+      "description": "Maile wysłane z każdej wersji szablonu: odpowiedzi według typu, odrzucone szkice i powody",
+      "period": "Okres",
+      "period_hint": "Wysłane liczą się w dniu wysyłki, odpowiedzi w dniu wysyłki maila, na który odpowiedziano, a odrzucone szkice w dniu sprawdzenia",
+      "unavailable": "Wyniki wymagają nowszej wersji modułu Outreach na serwerze",
+      "empty": "W tym okresie nie wysłano ani nie sprawdzono żadnego maila z szablonu",
+      "col_version": "Wersja",
+      "col_template": "Szablon",
+      "col_sent": "Wysłane",
+      "col_replied": "Z odpowiedzią",
+      "col_replies": "Typy odpowiedzi",
+      "col_rejected": "Odrzucone",
+      "col_reasons": "Powody odrzucenia",
+      "col_bounces": "Odbicia",
+      "col_optouts": "Rezygnacje",
+      "total": "Razem",
+      "version": "v{n}",
+      "unclassified": "Bez typu",
+      "no_reason": "Bez podanego powodu",
+      "more": "+{n} więcej"
     }
   }
 }

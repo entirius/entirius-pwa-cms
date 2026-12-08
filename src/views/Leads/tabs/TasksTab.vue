@@ -19,6 +19,7 @@
       <template #cell-title="{ row }">
         <span class="flex-column gap-1">
           <a class="t-accent pointer" role="button" tabindex="0" :title="row.title" data-testid="task-title-link" @click.stop="openDialog('edit', row)" @keydown.enter.stop="openDialog('edit', row)">{{ row.title }}</a>
+          <TaskContactLine :task="row" />
           <!-- under the title on a phone, whole: it never shares the line with the title (N13) -->
           <StatusBadge class="show-mobile as-s" :tone="row.due.tone" :label="row.due.label" data-testid="task-due-inline" />
         </span>
@@ -58,8 +59,9 @@ import { GET_Tasks, POST_TaskReopen } from "@/api/todo/api";
 import { notifyApiError } from "@/composables/useNotify";
 import { useNotifyStore } from "@/stores/notify";
 import { companySubjectRef } from "@/utils/subjectRef";
+import TaskContactLine from "../TaskContactLine.vue";
 import TaskDialog from "../TaskDialog.vue";
-import { cancelledLine, taskDue } from "../tasks";
+import { cancelledLine, offerMeeting, taskDue } from "../tasks";
 
 // On a phone the due badge rides under the title and Mark done is an icon: the table fits 390 px (acceptance M3).
 // Company card → Tasks (django-todo, `subject_ref = leads.Company:<id>`): the open tasks, Add task, Log call, Mark
@@ -127,9 +129,10 @@ async function reopen(task) {
 }
 
 // A task added, logged or closed is a History line: the card reads itself again (acceptance M13).
-function onSaved() {
+function onSaved(task) {
   load();
   emit("changed");
+  offerMeeting(task, { mode: dialogMode, task: dialogTask, open: dialogOpen }); // F15: Meeting booked → add the meeting
 }
 
 async function load() {

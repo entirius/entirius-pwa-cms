@@ -2,6 +2,7 @@
   <PageLayout data-testid="leads-approvals">
     <template #header>
       <PageHeader :title="$t('leads.approvals.title')" :description="$t('outreach.approvals.all_channels')">
+        <template #meta><DraftQuota /></template>
         <template #actions>
           <ActionBar :actions="headerActions" />
         </template>
@@ -21,10 +22,12 @@
           <BasicSelect v-model="filters.template_key" :floating-label="$t('leads.approvals.template')" clearable :options="templateOptions" data-testid="approvals-template" />
           <BasicSelect v-model="filters.mailbox" :floating-label="$t('leads.approvals.mailbox')" clearable :options="mailboxOptions" data-testid="approvals-mailbox" />
           <BasicSelect v-model="filters.min_age_hours" :floating-label="$t('leads.approvals.age')" clearable :options="ageOptions" data-testid="approvals-age" />
+          <BasicSelect v-if="escalation" v-model="filters.escalated" :floating-label="$t('leads.escalation.filter')" clearable :options="escalatedOptions" data-testid="approvals-escalated" />
         </MobileFilterPanel>
       </div>
     </template>
 
+    <EscalatedToMe v-if="filters.escalated !== 'me'" :from="FROM_APPROVALS" />
     <!-- what the last bulk action did stays on screen until the next one (a toast can pass unseen) -->
     <p v-if="answer" class="m-0 fw-600" :class="{ 't-warning': answer.type === 'warning' }" role="status" data-testid="approvals-result">
       {{ answer.msg }}
@@ -51,6 +54,15 @@
             {{ row.subject_label }}
           </router-link>
           <span v-if="companyIdOf(row)" class="t-muted"> · </span>{{ recipientName(row) }}
+          <StatusBadge
+            v-if="row.escalation"
+            class="approvals__escalated"
+            tone="warning"
+            size="sm"
+            :label="$t('leads.escalation.badge', { name: row.escalation.escalated_to })"
+            :title="row.escalation.note"
+            data-testid="approval-escalated"
+          />
         </template>
         <template #cell-channel="{ row }"><StatusBadge tone="neutral" :dot="false" :label="channelName(row.channel)" /></template>
         <template #cell-age="{ row }">{{ ageOf(row) }}</template>
@@ -86,7 +98,17 @@
       <Pagination v-model:page="page" :pages="pages" :disabled="loading" @update:page="load" />
     </template>
 
-    <BasicModal v-model:open="rejecting.open" :title="rejectTitle" size="sm" :actions="rejectActions" data-testid="approvals-reject-modal">
+    <!-- F18: a communicator with reject reasons asks one from its list (and a note for "Other") -->
+    <RejectReasonDialog
+      v-if="reasons?.length"
+      v-model:open="rejecting.open"
+      :title="rejectTitle"
+      :message="rejectConsequence"
+      :confirm-label="$t('leads.approvals.reject')"
+      :reasons="reasons"
+      @confirm="(choice) => run('reject', rejecting.ids, choice)"
+    />
+    <BasicModal v-else v-model:open="rejecting.open" :title="rejectTitle" size="sm" :actions="rejectActions" data-testid="approvals-reject-modal">
       <!-- k7 (walk 4): the consequence, as its twin Approve says it -->
       <p class="m-0" data-testid="approvals-reject-consequence">{{ rejectConsequence }}</p>
       <FormField :label="$t('leads.approvals.reason')" required :error="rejecting.error">
@@ -113,10 +135,19 @@
           <StatusBadge tone="warning" :label="$t('leads.approvals.problem')" />
           <span>{{ problemOf(drawerRow) }}</span>
         </p>
+        <EscalationNote v-if="drawerRow.escalation" :escalation="drawerRow.escalation" />
         <p class="approvals__preview m-0">{{ drawerRow.body_preview }}</p>
         <ActionBar :actions="drawerActions" />
       </div>
     </SideDrawer>
+
+    <EscalateDialog
+      v-model:open="escalating.open"
+      :message-id="escalating.id"
+      :channel="escalating.channel"
+      @escalated="afterEscalate"
+      @conflict="afterEscalate"
+    />
 
     <SideDrawer :visible="logOpen" :title="$t('leads.approvals.log_title')" width="640px" data-testid="approvals-log-drawer" @close="logOpen = false">
       <Loader v-if="logLoading" />
@@ -143,6 +174,13 @@ import { bulkAnswer } from "@/utils/leadsBulk";
 import { giveText } from "@/utils/leadsForm";
 import { pluralKey } from "@/utils/plural";
 import { companyIdFromSubjectRef } from "@/utils/subjectRef";
+import { ESCALATED_FILTERS, escalatedFilterLabel, escalationOn } from "@/utils/leadsEscalation";
+import DraftQuota from "@/components/DraftQuota/DraftQuota.vue";
+import EscalateDialog from "./EscalateDialog.vue";
+import RejectReasonDialog from "./RejectReasonDialog.vue";
+import { loadRejectReasons, rejectReasonLine } from "@/utils/rejectReasons";
+import EscalatedToMe from "./EscalatedToMe.vue";
+import EscalationNote from "./EscalationNote.vue";
 
 // Drafts of every channel, oldest first, each with its problem; approved or rejected in bulk (≤ 100 ids a call: a
 // larger selection goes in chunks and the answers sum into one toast). A row of the active channel opens Review; a row
@@ -160,7 +198,11 @@ const activeChannel = useLeadsChannelStore().activeChannelIdx;
 const pimChannels = usePimChannelStore();
 const { search, debouncedFetch } = useSearchDebounce();
 
-const filters = reactive({ channel: null, template_key: null, mailbox: null, min_age_hours: null });
+const filters = reactive({ channel: null, template_key: null, mailbox: null, min_age_hours: null, escalated: null });
+// F4: escalated drafts are left out of the list unless the filter asks for them (a backend with escalation only)
+const escalation = ref(false);
+const escalatedOptions = ESCALATED_FILTERS.map((value) => ({ value, label: escalatedFilterLabel(value) }));
+const escalating = reactive({ open: false, id: null, channel: "" });
 const list = ref({ results: [], count: 0, counts: { by_channel: {}, by_mailbox: {} } });
 const loading = ref(true);
 const first = ref(true); // later loads keep the table (and its selection) on screen
@@ -173,6 +215,7 @@ const answer = ref(null); // what the last bulk call did ({ msg, type }), on scr
 const table = ref(null);
 const drawerRow = ref(null);
 const rejecting = reactive({ open: false, ids: [], reason: "", error: "" });
+const reasons = ref(null); // F18: `review/reject-reasons/`, null on an older communicator
 const approving = reactive({ open: false, ids: [] });
 const logOpen = ref(false);
 const logLoading = ref(false);
@@ -234,10 +277,15 @@ const bulkActions = [
   { key: "approve", labelKey: "leads.approvals.approve", testid: "approvals-approve" },
   { key: "reject", labelKey: "leads.approvals.reject", variant: "danger", testid: "approvals-reject" },
 ];
-const drawerActions = computed(() => [
-  { key: "reject", role: "danger", label: t("leads.approvals.reject"), mutates: true, testid: "approvals-drawer-reject", onClick: () => askReject([drawerRow.value.id]) },
-  { key: "approve", role: "primary", label: t("leads.approvals.approve"), mutates: true, testid: "approvals-drawer-approve", onClick: () => askApprove([drawerRow.value.id]) },
-]);
+// F4: a row that can be escalated (the backend has escalation) offers it in the drawer, before Reject
+const openEscalate = () => Object.assign(escalating, { open: true, id: drawerRow.value.id, channel: drawerRow.value.channel });
+const drawerActions = computed(() =>
+  [
+    "escalation" in (drawerRow.value || {}) && { key: "escalate", role: "secondary", label: t("leads.escalation.action"), mutates: true, testid: "approvals-drawer-escalate", onClick: openEscalate },
+    { key: "reject", role: "danger", label: t("leads.approvals.reject"), mutates: true, testid: "approvals-drawer-reject", onClick: () => askReject([drawerRow.value.id]) },
+    { key: "approve", role: "primary", label: t("leads.approvals.approve"), mutates: true, testid: "approvals-drawer-approve", onClick: () => askApprove([drawerRow.value.id]) },
+  ].filter(Boolean)
+);
 const rejectTitle = computed(() => {
   const count = rejecting.ids.length;
   return t(`leads.approvals.reject_title_${pluralKey(count)}`, { count });
@@ -309,9 +357,18 @@ function reload() {
   return load();
 }
 
+// A row of an escalated list opens Review on the same escalated drafts (it walks them, not the general queue).
 function open(row) {
-  if (row.channel === activeChannel) router.push({ name: "LeadsReview", params: { id: row.id }, query: { from: FROM_APPROVALS } });
+  const query = { from: FROM_APPROVALS, ...(filters.escalated && { escalated: filters.escalated }) };
+  if (row.channel === activeChannel) router.push({ name: "LeadsReview", params: { id: row.id }, query });
   else drawerRow.value = row;
+}
+
+// An escalated draft (or one somebody handled meanwhile) leaves the list: the drawer closes and the list reads again.
+async function afterEscalate() {
+  drawerRow.value = null;
+  await load();
+  approvalsStore.refresh();
 }
 
 function clearSelection() {
@@ -351,18 +408,22 @@ function submitReject() {
     return;
   }
   rejecting.open = false;
-  return run("reject", rejecting.ids, rejecting.reason.trim());
+  return run("reject", rejecting.ids, { reason: rejecting.reason.trim() }); // an older communicator: free text
 }
 
+// A row's refusal in words: the service's codes the panel knows (F4: a draft escalated to somebody else), else as sent.
+const REFUSALS = { escalated: "leads.escalation.refused_bulk" };
+const refusalText = (why) => (REFUSALS[why] ? t(REFUSALS[why]) : why);
+
 // Chunks of 100 ids; a chunk that fails as a whole marks each of its ids with the API message.
-async function sendChunks(action, ids, reason) {
+async function sendChunks(action, ids, choice) {
   const result = { done: [], failed: {} };
   for (let i = 0; i < ids.length; i += CHUNK) {
     const chunk = ids.slice(i, i + CHUNK);
     try {
-      const { data } = await POST_ApprovalsBulk({ action, ids: chunk, reason });
+      const { data } = await POST_ApprovalsBulk({ action, ids: chunk, ...choice });
       result.done.push(...data.done);
-      Object.assign(result.failed, data.failed);
+      Object.assign(result.failed, Object.fromEntries(Object.entries(data.failed).map(([id, why]) => [id, refusalText(why)])));
     } catch (err) {
       const why = extractApiMessage(err, t("leads.common.error"));
       chunk.forEach((id) => (result.failed[id] = why));
@@ -377,8 +438,9 @@ function answerOf(action, done, refused) {
   return bulkAnswer({ doneKey: `leads.approvals.${verb}_n`, notKey: `leads.approvals.not_${verb}`, done, refused });
 }
 
-async function run(action, ids, reason = "") {
-  const { done, failed: refused } = await sendChunks(action, ids, reason);
+// `choice` = the rejection's { reason, note } (F18), none for an approval.
+async function run(action, ids, choice = {}) {
+  const { done, failed: refused } = await sendChunks(action, ids, choice);
   answer.value = answerOf(action, done.length, Object.keys(refused).length);
   failed.value = refused;
   drawerRow.value = null;
@@ -400,6 +462,7 @@ async function openLog() {
       when: formatDate(entry.created_at),
       action: t(`leads.approvals.${entry.action}`),
       count: entry.done.length,
+      reason: rejectReasonLine(entry.reason, entry.note),
     }));
   } catch (err) {
     notify.spawnNotification({ msg: extractApiMessage(err, t("leads.approvals.load_error")), type: "negative" });
@@ -409,9 +472,11 @@ async function openLog() {
 }
 
 watch(filters, reload);
-onMounted(() => {
+onMounted(async () => {
   load();
   if (!pimChannels.channels.length) pimChannels.fetchChannels();
+  escalation.value = await escalationOn();
+  reasons.value = await loadRejectReasons();
 });
 </script>
 
@@ -430,6 +495,9 @@ onMounted(() => {
   display: block;
   color: var(--negative);
   overflow-wrap: anywhere;
+}
+.approvals__escalated {
+  margin-left: var(--space-3);
 }
 .approvals__preview {
   white-space: pre-wrap;

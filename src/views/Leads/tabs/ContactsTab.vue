@@ -55,6 +55,8 @@
           {{ row.first_name }} {{ row.last_name }}
           <span v-if="row.job_title" class="t-muted fs-200">{{ row.job_title }}</span>
           <span v-if="row.email" class="contacts__email fs-200" :title="row.email">{{ row.email }}</span>
+          <!-- F3: the number to call, as text with Copy (the CMS never dials) -->
+          <PhoneNumber v-if="row.phone && !row.anonymised_at" class="fs-200" :number="row.phone" />
           <span v-if="!row.anonymised_at" class="contacts__state flex ai-ct flex-wrap gap-2">
             <StatusBadge v-if="!row.email" tone="neutral" :dot="false" :label="$t('leads.contacts.no_email')" data-testid="contact-no-email" />
             <StatusBadge
@@ -124,6 +126,7 @@ import { outboundOn } from "@/utils/leadsOutbound";
 import ContactFields from "../ContactFields.vue";
 import CustomFields from "../CustomFields.vue";
 import { changedValues, fieldsFromDefinitions, validateValues } from "../customFields";
+import PhoneNumber from "../PhoneNumber.vue";
 import SendCheckDialog from "../SendCheckDialog.vue";
 
 // Contacts of the company card (UX-011): add, edit, remove, primary star — one form open at a time, above the table.

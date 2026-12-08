@@ -1,3 +1,4 @@
+import { clearRejectReasons } from "@/utils/rejectReasons";
 import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { flushPromises } from "@vue/test-utils";
@@ -7,6 +8,7 @@ const api = vi.hoisted(() => ({
   GET_Approvals: vi.fn(),
   POST_ApprovalsBulk: vi.fn(),
   GET_ApprovalsLog: vi.fn(() => Promise.resolve({ data: { results: [] } })),
+  GET_RejectReasons: vi.fn(() => Promise.reject({ httpStatus: 404 })), // F18: an older communicator
 }));
 vi.mock("@/api/communicator/api", () => api);
 vi.mock("@/api/pim/api", () => ({ GET_Channels: vi.fn(() => Promise.resolve({ data: { results: [{ idx: SUITE_CHANNEL, name: "Europe shop" }] } })) }));
@@ -80,7 +82,7 @@ describe("Leads → Approvals", () => {
     await byTestid(wrapper, "approvals-approve").trigger("click");
     await byTestid(wrapper, "approvals-approve-confirm").trigger("click");
     await flushPromises();
-    expect(api.POST_ApprovalsBulk).toHaveBeenCalledWith({ action: "approve", ids: [1, 2], reason: "" });
+    expect(api.POST_ApprovalsBulk).toHaveBeenCalledWith({ action: "approve", ids: [1, 2] });
     expect(byTestid(wrapper, "approvals-result").text()).toBe("1 draft approved. 1 not approved.");
     expect(byTestid(wrapper, "approval-problem").attributes("title")).toBe("mailbox paused");
     // T5 (walk 4): the refusal sentence stands in the Problem cell, not under the recipient
@@ -230,6 +232,24 @@ describe("Leads → Approvals", () => {
     await byTestid(wrapper, "approvals-reject-submit").trigger("click");
     await flushPromises();
     expect(api.POST_ApprovalsBulk).toHaveBeenCalledWith({ action: "reject", ids: [1], reason: "wrong tone" });
+  });
+
+  // F18: a communicator with reasons — one from its list, "Other" only with a note; the code and the note are sent
+  it("reject picks a reason from the communicator's list; Other needs a note", async () => {
+    clearRejectReasons();
+    api.GET_RejectReasons.mockResolvedValueOnce({ data: { results: [{ code: "not_a_fit", label: "Not a fit", requires_note: false }, { code: "other", label: "Other", requires_note: true }] } });
+    api.POST_ApprovalsBulk.mockResolvedValue({ data: { done: [1], failed: {} } });
+    const wrapper = await mountApprovals();
+    await select(wrapper, [1]);
+    await byTestid(wrapper, "approvals-reject").trigger("click");
+    wrapper.findComponent('[data-testid="reject-reason"]').vm.$emit("update:modelValue", "other");
+    await byTestid(wrapper, "reject-reason-confirm").trigger("click");
+    expect(api.POST_ApprovalsBulk).not.toHaveBeenCalled();
+    wrapper.findComponent('[data-testid="reject-reason-note"]').vm.$emit("update:modelValue", "Sent twice");
+    await byTestid(wrapper, "reject-reason-confirm").trigger("click");
+    await flushPromises();
+    expect(api.POST_ApprovalsBulk).toHaveBeenCalledWith({ action: "reject", ids: [1], reason: "other", note: "Sent twice" });
+    clearRejectReasons();
   });
 
   it("U12: the missing-reason error goes as soon as one character is typed", async () => {

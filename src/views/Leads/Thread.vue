@@ -85,6 +85,7 @@ import { activityText, threadTone } from "@/utils/leadsLabels";
 import { outboundOn } from "@/utils/leadsOutbound";
 import { contactOf, threadSubject, waitingOf } from "@/utils/leadsThread";
 import { formatTime } from "@/utils/leadsTime";
+import { provideAbDraws } from "@/utils/leadsAb";
 import PageLayout from "@/boots/PageLayout/index.vue";
 import AiToolboxHint from "@/components/ConfigHealth/AiToolboxHint.vue";
 import EarlierThreads from "./EarlierThreads.vue";
@@ -116,6 +117,8 @@ const loading = ref(true);
 const companyMissing = ref(false);
 const mailMissing = ref(false);
 const optoutBusy = ref(false);
+// F6: the A/B draws of the company's drafts, named on their bubbles (AbDrawBadge)
+provideAbDraws(company);
 
 // Messages written by hand (their `composed` activity names the message) — they carry no Follow-up tag.
 const composedIds = computed(() =>

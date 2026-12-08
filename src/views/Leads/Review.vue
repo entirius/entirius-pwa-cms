@@ -20,6 +20,8 @@
       <!-- the address of a draft that left the queue: what happened to it, and the way on (never another draft unasked) -->
       <div v-if="handled" class="flex-column gap-4" role="status" data-testid="review-handled">
         <p class="m-0">{{ handledText }}</p>
+        <!-- F18: a skipped draft says why (the reason in the panel's words, the reviewer's note after it) -->
+        <p v-if="handledReason" class="m-0 t-secondary" data-testid="review-handled-reason">{{ $t("leads.reject_reason.line", { reason: handledReason }) }}</p>
         <BasicButton class="as-s" variant="primary" data-testid="review-handled-next" @click="goNext()">{{ $t("leads.review.next_draft") }}</BasicButton>
       </div>
 
@@ -37,6 +39,9 @@
           {{ $t("leads.review.swipe_intro_ok") }}
         </BasicButton>
       </div>
+
+      <!-- F4: an escalated draft says who handed it to whom and why, above the draft -->
+      <EscalationNote v-if="message?.escalation && !failedVersion" :escalation="message.escalation" />
 
       <div v-if="failedVersion" class="review__failed flex-column gap-4" role="alert" data-testid="review-failed">
         <p class="review__failed-text m-0">
@@ -70,7 +75,7 @@
             {{ $t("leads.review.last_reply") }}:
             <StatusBadge :tone="replyTone(lastReply.intent)" :label="replyTypeLabel(lastReply.intent)" data-testid="reply-type" :data-type="lastReply.intent" />
           </span>
-          <span v-if="queueTotal" class="review__meta" data-testid="review-position">
+          <span v-if="queueTotal && queueIndex" class="review__meta" data-testid="review-position">
             {{ $t("leads.review.queue_position", { index: queueIndex, count: queueTotal }) }}
           </span>
         </header>
@@ -114,6 +119,14 @@
       @confirm="settleDiscard(true)"
       @cancel="settleDiscard(false)"
     />
+    <RejectReasonDialog
+      v-model:open="rejectOpen"
+      :title="$t(rejectAsk === 'skip-company' ? 'leads.reject_reason.skip_company_title' : 'leads.reject_reason.skip_title')"
+      :confirm-label="$t(rejectAsk === 'skip-company' ? 'leads.review.skip_company' : 'leads.review.skip')"
+      :reasons="reasons || []"
+      @confirm="onRejectReason"
+    />
+    <EscalateDialog v-model:open="escalating" :message-id="message?.id ?? null" @escalated="onEscalated" @conflict="onConflict" />
 
     <!-- pinned to the bottom of the scroll body on every size; Review keeps the phone tab bar off (meta.noBottomBar) -->
     <template v-if="message && !editing && !failedVersion" #footer>
@@ -122,7 +135,9 @@
         :busy="busy"
         :ai-disabled="aiDisabled"
         :blocked="problem"
+        :escalate="canEscalate"
         @send="accept"
+        @escalate="openEscalate"
         @skip="skip"
         @rewrite="openRewrite"
         @edit="startEdit"
@@ -147,12 +162,18 @@ import { useSwipe } from "@/composables/useSwipe";
 import { useIsDesktop } from "@/composables/useIsDesktop";
 import { usePageReadonly } from "@/composables/useReadonly";
 import { companyIdFromSubjectRef } from "@/utils/subjectRef";
+import { isMailEntry } from "@/utils/leadsThread";
 import { replyTypeLabel, sendStateSentence, statusLabel } from "@/utils/leadsLabels";
+import { ESCALATED_FILTERS } from "@/utils/leadsEscalation";
 import { FROM_APPROVALS, outboundOn, problemText, replyTone } from "@/utils/leadsOutbound";
 import { sendState } from "@/utils/leadsTime";
 import AiToolboxHint from "@/components/ConfigHealth/AiToolboxHint.vue";
 import ConfigBanner from "@/components/ConfigHealth/ConfigBanner.vue";
 import { useConfigHealthStore } from "@/stores/configHealth";
+import EscalateDialog from "./EscalateDialog.vue";
+import RejectReasonDialog from "./RejectReasonDialog.vue";
+import { loadRejectReasons, rejectReasonLine } from "@/utils/rejectReasons";
+import EscalationNote from "./EscalationNote.vue";
 import IntelCard from "./IntelCard.vue";
 import ReviewActions from "./ReviewActions.vue";
 
@@ -267,6 +288,7 @@ onBeforeRouteUpdate(confirmDiscard);
 // N9: a draft still in review opens itself; one that left the queue (sent, scheduled, skipped, gone) says so.
 const REVIEW_STATUS = "review_required";
 const handled = ref(null); // the status of a draft that left the queue, "gone" when it is not there at all
+const handledReason = ref("");
 // A skipped draft says it will not be sent, in the word of the action (Skip), never only a status.
 const HANDLED_SENTENCES = { gone: "leads.review.gone", rejected: "leads.review.handled_rejected" };
 const handledText = computed(() =>
@@ -288,6 +310,7 @@ async function load() {
     if (read !== latestRead) return;
     if (found === undefined) return notify.spawnNotification({ msg: t("leads.review.error"), type: "negative" });
     handled.value = found?.status === REVIEW_STATUS ? null : found?.status || "gone";
+    handledReason.value = found?.status === "rejected" ? rejectReasonLine(found.reject_reason, found.review_notes) : "";
     message.value = handled.value ? null : found;
     if (handled.value) return;
     queueRead = loadQueuePosition();
@@ -318,7 +341,7 @@ async function findLastReply(draft) {
 
 async function findSender(draft) {
   const { data } = await api.GET_Thread(draft.thread?.id);
-  return (data.timeline || []).find((entry) => entry.message_id === draft.id)?.from_email || "";
+  return (data.timeline || []).find((entry) => entry.message_id === draft.id && isMailEntry(entry))?.from_email || "";
 }
 
 async function loadOutbound() {
@@ -348,15 +371,22 @@ async function loadQueuePosition() {
 
 // k6 (walk 4): the queue in the Inbox's order — its Drafts rows (one per company, newest activity first), then the drafts
 // no row shows (a second draft to one company), newest first — so "Draft 1" is the top row of the list.
+// F4: an escalated draft waits for its person only — the Inbox still lists it, so it is left out here; a Review opened
+// on the escalated drafts (`?escalated=me|only`, the bell, Approvals) walks those, oldest first.
 async function readQueue() {
-  const [rows, drafts] = await Promise.all([
+  if (escalatedFilter.value) return ids(await api.GET_ReviewList({ status: REVIEW_STATUS, escalated: escalatedFilter.value, page_size: 100 }));
+  const [rows, drafts, escalated] = await Promise.all([
     api.GET_Conversations({ state: "draft", page_size: 100 }),
     api.GET_ReviewList({ status: REVIEW_STATUS, page_size: 100 }),
+    canEscalate.value ? api.GET_ReviewList({ status: REVIEW_STATUS, escalated: "only", page_size: 100 }) : null,
   ]);
-  const listed = (rows.data.results || []).map((row) => row.draft?.id).filter(Boolean);
-  const rest = (drafts.data.results || []).map((item) => item.id).filter((id) => !listed.includes(id));
+  const away = new Set(escalated ? ids(escalated) : []);
+  const listed = (rows.data.results || []).map((row) => row.draft?.id).filter((id) => id && !away.has(id));
+  const rest = ids(drafts).filter((id) => !listed.includes(id));
   return [...listed, ...rest.reverse()];
 }
+
+const ids = ({ data }) => (data.results || []).map((item) => item.id);
 
 // N7: the next draft is the one below in the Inbox order (else the one above) — "Draft 1 of 19" goes on to the new
 // "Draft 1 of 18"; the service's next only when this draft is not in the list read.
@@ -375,12 +405,12 @@ async function goNext(afterAction = false) {
   await queueRead;
   if (read !== latestRead) return; // Undo or another draft took over the screen meanwhile
   const id = followingId();
-  if (id) return router.replace({ name: "LeadsReview", params: { id }, ...(fromApprovals.value && { query: route.query }) });
+  if (id) return router.replace(reviewRoute(id));
   try {
-    const { data } = await api.GET_ReviewNext();
+    const { data } = await (escalatedFilter.value ? api.GET_ReviewNext({ escalated: escalatedFilter.value }) : api.GET_ReviewNext());
     // the draft whose skip still waits is in the queue until then: it is not the next one
     if (data.id === pendingSkip.value?.id) throw new Error("only the skipped draft left");
-    router.replace({ name: "LeadsReview", params: { id: data.id }, ...(fromApprovals.value && { query: route.query }) });
+    router.replace(reviewRoute(data.id));
   } catch {
     if (!afterAction) return goInbox();
     message.value = null; // the confirmation stands above the empty state
@@ -405,6 +435,11 @@ const approvalsCrumbs = computed(() =>
       ]
     : undefined
 );
+
+// F4: `?escalated=me|only` walks the escalated drafts (the bell opens a draft escalated to me that way).
+const escalatedFilter = computed(() => (ESCALATED_FILTERS.includes(route.query?.escalated) ? route.query.escalated : null));
+// The next draft keeps the way the Review was opened: from Approvals, on the escalated drafts.
+const reviewRoute = (id) => ({ name: "LeadsReview", params: { id }, ...((fromApprovals.value || escalatedFilter.value) && { query: route.query }) });
 
 function goInbox() {
   router.replace({ name: fromApprovals.value ? "LeadsApprovals" : "LeadsInbox" });
@@ -469,9 +504,9 @@ async function accept() {
 const pendingSkip = ref(null);
 let skipTimer = null;
 
-async function sendSkip(id) {
+async function sendSkip(id, choice) {
   try {
-    await api.POST_ReviewSkip(id);
+    await api.POST_ReviewSkip(id, choice);
     reviewQueue.queueChanged();
   } catch (err) {
     if (isConflict(err) && err.error === "ALREADY_REVIEWED") return;
@@ -482,9 +517,9 @@ async function sendSkip(id) {
 function flushSkip() {
   if (!pendingSkip.value) return null;
   clearTimeout(skipTimer);
-  const { id } = pendingSkip.value;
+  const { id, choice } = pendingSkip.value;
   pendingSkip.value = null;
-  return sendSkip(id);
+  return sendSkip(id, choice);
 }
 
 // Sends the skip that still waits, holding `busy` so no second action starts meanwhile. False when the screen moved
@@ -500,13 +535,14 @@ async function settleSkip(id) {
   return message.value?.id === id;
 }
 
-async function skip() {
+async function skip(choice) {
   if (busy.value || !message.value) return;
   if (pendingSkip.value?.id === message.value.id) return; // this draft is already skipped, the router has not moved on yet
+  if (reasons.value?.length && !choice) return (rejectAsk.value = "skip"); // F18: why, first
   const id = message.value.id;
   if (!(await settleSkip(id))) return;
   skippedIds.add(id);
-  pendingSkip.value = { id };
+  pendingSkip.value = { id, choice };
   skipTimer = setTimeout(flushSkip, UNDO_MS);
   confirm(t("leads.review.skipped"));
   return goNext(true);
@@ -523,11 +559,41 @@ function undoSkip() {
   queueEmpty.value = false;
   // the last draft skipped kept its own address (nothing came next): read it again in place
   if (String(route.params.id) === String(id)) return load();
-  router.replace({ name: "LeadsReview", params: { id }, ...(fromApprovals.value && { query: route.query }) });
+  router.replace(reviewRoute(id));
 }
 
-function skipCompany() {
-  return act(() => api.POST_ReviewSkipCompany(message.value.id), () => goNext());
+// F4 Escalate: a backend with escalation answers the draft with an `escalation` key (null until someone escalates).
+// The escalated draft leaves this queue (as a skipped one, never next) and the next one opens with one line above it.
+const canEscalate = computed(() => Boolean(message.value) && "escalation" in message.value);
+const escalating = ref(false);
+
+async function openEscalate() {
+  if (busy.value || !message.value) return;
+  if (!(await settleSkip(message.value.id))) return;
+  escalating.value = true;
+}
+
+async function onEscalated(data) {
+  reviewQueue.queueChanged();
+  skippedIds.add(data.id);
+  confirm(t("leads.escalation.done", { name: data.escalation?.escalated_to || t("leads.escalation.someone") }));
+  await goNext(true);
+}
+
+function skipCompany(choice) {
+  if (reasons.value?.length && !choice) return (rejectAsk.value = "skip-company"); // F18: why, first
+  return act(() => api.POST_ReviewSkipCompany(message.value.id, choice), () => goNext());
+}
+
+// F18: with a communicator that lists reasons, Skip and Skip company ask why (`{ reason, note }`) before they act.
+const reasons = ref(null);
+loadRejectReasons().then((list) => (reasons.value = list));
+const rejectAsk = ref(null); // "skip" | "skip-company" while the reason dialog is open
+const rejectOpen = computed({ get: () => Boolean(rejectAsk.value), set: (open) => open || (rejectAsk.value = null) });
+function onRejectReason(choice) {
+  const action = rejectAsk.value;
+  rejectAsk.value = null;
+  return action === "skip-company" ? skipCompany(choice) : skip(choice);
 }
 
 // The action answers with the new version itself — show it directly (it may sit beyond the first review page);
@@ -541,7 +607,7 @@ function openVersion(data) {
   queue.value = queue.value.map((id) => (id === message.value.id ? data.id : id));
   message.value = data;
   loadOutbound();
-  router.replace({ name: "LeadsReview", params: { id: data.id }, ...(fromApprovals.value && { query: route.query }) });
+  router.replace(reviewRoute(data.id));
 }
 
 function openRewrite() {

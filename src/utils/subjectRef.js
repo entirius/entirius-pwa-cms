@@ -6,6 +6,8 @@ const ROUTES = {
   "leads.Deal": (id) => ({ name: "LeadsDeal", params: { id: Number(id) } }),
   // A paused mailbox or a broken login: the mailbox form.
   "communicator.Mailbox": (id) => ({ name: "LeadsMailboxEdit", params: { id: Number(id) } }),
+  // A draft escalated to me (sales funnel F4): Review on my escalated drafts, this one first.
+  "communicator.Message": (id) => ({ name: "LeadsReview", params: { id: Number(id) }, query: { escalated: "me" } }),
 };
 
 export function routeForSubjectRef(subjectRef) {

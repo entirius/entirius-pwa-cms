@@ -169,6 +169,15 @@ describe("Company card header", () => {
     return wrapper;
   };
 
+  // 00015 T4: an address that is no company id is a missing company, never "the action failed"
+  it("a non-numeric id reads Company not found and asks nothing", async () => {
+    useRoute().params.id = "abc";
+    const wrapper = await mountCard();
+    expect(wrapper.get('[data-testid="company-load-error"]').text()).toContain("Company not found");
+    expect(leads.GET_Company).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
   it("names both selects with their floating label and offers the stages and Unknown + the active types", async () => {
     const wrapper = await mountCard();
     const stage = control(wrapper, "company-stage");

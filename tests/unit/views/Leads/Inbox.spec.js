@@ -31,6 +31,7 @@ import { useLeadsReviewStore } from "@/stores/leadsReview";
 import { applyPolicy, formatTime } from "@/utils/leadsTime";
 import { clearCompanyNames } from "@/utils/leadsCompanyNames";
 import { useLeadsThreadStore } from "@/stores/leadsThread";
+import { leadsFrame } from "./leadsFrame";
 
 const inMinutes = (minutes) => new Date(Date.now() + minutes * 60000).toISOString();
 const base = (id, extra) => ({
@@ -59,6 +60,7 @@ const mountInbox = () =>
     global: {
       stubs: {
         RouterLink,
+        ConfirmDialog: leadsFrame.stubs.ConfirmDialog,
         Loader: true,
         FontAwesomeIcon: true,
         FilterChip: { props: ["label", "count", "active"], emits: ["click"], template: "<button :class='{ on: active }' @click=\"$emit('click')\">{{ label }} {{ count }}</button>" },
@@ -154,6 +156,23 @@ describe("Leads Inbox (one list: drafts, waiting mails, conversations)", () => {
     await flushPromises();
     expect(POST_SendNow).toHaveBeenCalledWith(61);
     expect(GET_Conversations).toHaveBeenCalledTimes(3); // all (no drafts) → again after Send now
+  });
+
+  // F11: a waiting mail written by hand may leave outside the window and limits, after a confirmation; never an automated one
+  it("a waiting hand-written mail offers Send now outside the queue; an automated one does not", async () => {
+    applyPolicy({ sent_today: 5, daily_cap: 5 });
+    server.rows = [waitingRow, base(8, { waiting: { id: 81, status: "approved", scheduled_at: inMinutes(-5), next_slot: inMinutes(-1), composed: true } })];
+    server.counts = { all: 2, draft: 0, waiting: 2, replied: 0 };
+    const wrapper = mountInbox();
+    await flushPromises();
+    const rows = wrapper.findAll('[data-testid="inbox-item"]');
+    expect(rows[0].find('[data-testid="force-send"]').exists()).toBe(false);
+    await rows[1].get('[data-testid="force-send"]').trigger("click");
+    expect(POST_SendNow).not.toHaveBeenCalled();
+    await wrapper.get('[data-testid="force-send-confirm"]').trigger("click");
+    await flushPromises();
+    expect(POST_SendNow).toHaveBeenCalledWith(81, { force: true });
+    expect(GET_Conversations).toHaveBeenCalledTimes(3); // all (no drafts) → again after the forced send
   });
 
   it("an accepted draft moves from Drafts to Waiting without a reload of the page", async () => {

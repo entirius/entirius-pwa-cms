@@ -47,6 +47,7 @@ describe("Leads → Deals list", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setActivePinia(createPinia());
+    window.localStorage.clear(); // the owner chip a test picked is remembered (00015 T1)
     desktop.on = true;
     route.query = {};
     leads.GET_DealStages.mockResolvedValue({ data: { results: STAGES } });
@@ -217,14 +218,26 @@ describe("Leads → Deals list", () => {
     expect(byTestid(wrapper, "deals-clear-filters").exists()).toBe(false);
   });
 
-  // N18: Mine empty while others have deals — say so, offer them all
-  it("an empty Mine with deals under All offers Show all", async () => {
+  // N18: Mine empty while others have deals — say so, offer them all; 00015 T1: only a Mine the user picked stays Mine
+  it("an empty Mine the user picked, with deals under All, offers Show all", async () => {
+    window.localStorage.setItem("leads:owner:deals:", "me");
     leads.GET_Deals.mockResolvedValueOnce({ data: { count: 0, results: [] } }).mockResolvedValueOnce({ data: { count: 9, results: [deal(1)] } });
     const wrapper = await mounted();
     expect(leads.GET_Deals).toHaveBeenLastCalledWith({ kind: "open", page_size: 1 });
     expect(byTestid(wrapper, "deals-empty").exists()).toBe(false);
     await byTestid(wrapper, "deals-show-all").trigger("click");
     expect(router.replace).toHaveBeenCalledWith({ query: { owner: "all" } });
+  });
+
+  // 00015 T1: a Mine nobody chose that comes back empty opens on All, says so, and a picked chip is remembered
+  it("an unchosen empty Mine falls back to All and remembers the next pick", async () => {
+    leads.GET_Deals.mockResolvedValueOnce({ data: { count: 0, results: [] } }).mockResolvedValueOnce({ data: { count: 1, results: [deal(1)] } });
+    const wrapper = await mounted();
+    expect(leads.GET_Deals.mock.calls.map((call) => call[0].owner)).toEqual(["me", undefined]);
+    expect(byTestid(wrapper, "owner-fallback").exists()).toBe(true);
+    expect(byTestid(wrapper, "deals-owner-all").attributes("data-active")).toBe("true");
+    await byTestid(wrapper, "deals-owner-none").trigger("click");
+    expect(window.localStorage.getItem("leads:owner:deals:")).toBe("none");
   });
 
   // N20: a phone has no value column — the value is on the row's second line

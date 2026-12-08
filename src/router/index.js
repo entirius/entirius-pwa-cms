@@ -1112,6 +1112,13 @@ const routes = [
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/History.vue"),
         meta: { requiresAuth: true, titleKey: "leads.journal.title", panel: "leads", area: AREAS.LEADS_COMPANIES, module: "leads", moduleVersion: OUTBOUND, page: true, desktop: true, desktopBack: { name: "LeadsDealsBoard", labelKey: "leads.desktop_only.back_pipeline" } },
       },
+      // Sales funnel F13: the team's activity per person and day (a phone gets one card per person)
+      {
+        path: "reports/team",
+        name: "LeadsTeamActivity",
+        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/TeamActivity.vue"),
+        meta: { requiresAuth: true, titleKey: "leads.team.title", panel: "leads", area: AREAS.LEADS_SETTINGS, module: "leads", moduleVersion: OUTBOUND, page: true },
+      },
       {
         path: "companies",
         name: "LeadsCompanies",
@@ -1206,6 +1213,13 @@ const routes = [
         component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/Rules.vue"),
         meta: { requiresAuth: true, titleKey: "leads.rules.title", panel: "leads", area: AREAS.LEADS_SETTINGS, module: "leads", moduleVersion: OUTBOUND, page: true, crumbParent: "LeadsSettings" },
       },
+      // The intel analysis profile; sales funnel F8: the company attributes its findings fill
+      {
+        path: "settings/analysis",
+        name: "LeadsAnalysisProfile",
+        component: () => import(/* webpackChunkName: "leads" */ "../views/Leads/AnalysisProfile.vue"),
+        meta: { requiresAuth: true, titleKey: "leads.analysis.title", panel: "leads", area: AREAS.LEADS_SETTINGS, module: "leads", moduleVersion: OUTBOUND, page: true, crumbParent: "LeadsSettings" },
+      },
     ],
   },
 
@@ -1270,6 +1284,13 @@ const routes = [
         name: "CommunicatorTexts",
         component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/SequenceTexts.vue"),
         meta: { requiresAuth: true, titleKey: "outreach.sequences.tabs.texts", panel: "outreach", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true },
+      },
+      // Sales funnel F5: results of every template version (a backend without `results/` shows an empty state)
+      {
+        path: "sequences/results",
+        name: "CommunicatorResults",
+        component: () => import(/* webpackChunkName: "communicator" */ "../views/Communicator/Results.vue"),
+        meta: { requiresAuth: true, titleKey: "outreach.sequences.tabs.results", panel: "outreach", area: AREAS.COMMUNICATOR_CONTENT, module: "communicator", page: true },
       },
       // Settings: the sending sections (SETTINGS_HUBS.outreach); also the panel's access fallback. Without communicator
       // it is the fallback refused by the module gate: Home, never an empty hub.

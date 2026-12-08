@@ -18,10 +18,14 @@
         <StatusBadge tone="info" size="sm" :dot="false" :label="sendStateLabel(row.state)" data-testid="scheduled-state" />
       </template>
       <template #cell-action="{ row }">
-        <BasicButton mutates v-if="row.movable" size="sm" data-testid="scheduled-send-now" @click="sendNow(row)">
-          {{ $t("communicator.scheduled.send_now") }}
-        </BasicButton>
-        <span v-else class="t-muted" data-testid="scheduled-asap">{{ $t("communicator.scheduled.asap") }}</span>
+        <span class="flex ai-ct flex-wrap gap-3">
+          <BasicButton mutates v-if="row.movable" size="sm" data-testid="scheduled-send-now" @click="sendNow(row)">
+            {{ $t("communicator.scheduled.send_now") }}
+          </BasicButton>
+          <span v-else class="t-muted" data-testid="scheduled-asap">{{ $t("communicator.scheduled.asap") }}</span>
+          <!-- F11: a hand-written mail may leave outside the window and the limits (never an automated draft) -->
+          <ForceSendButton v-if="row.forceable" :message-id="row.id" @forced="load" />
+        </span>
       </template>
     </DataTable>
     <p v-if="error" class="t-negative m-0" role="alert">{{ error }}</p>
@@ -34,12 +38,15 @@ import { t } from "@/i18n";
 import { GET_Policy, GET_WaitingMessages, POST_SendNow } from "@/api/communicator/api";
 import { extractApiMessage } from "@/composables/useFormErrors";
 import { sendStateLabel, statusLabel } from "@/utils/leadsLabels";
-import { applyPolicy, canSendNow, sendState } from "@/utils/leadsTime";
+import { applyPolicy, canForce, canSendNow, sendState } from "@/utils/leadsTime";
+import { useAccessStore } from "@/stores/access";
+import ForceSendButton from "@/views/Leads/ForceSendButton.vue";
 
 // Waiting messages (approved + scheduled) with the one slot every screen reads, `next_slot`. C-31: Send now only
 // pulls `scheduled_at` to the channel clock; the next send run sends. A mail already at the clock cannot be moved
 // any earlier, so it offers no second Send now — its state says what still holds it.
 const waiting = ref([]);
+const access = useAccessStore();
 const error = ref("");
 
 const rows = computed(() =>
@@ -49,6 +56,7 @@ const rows = computed(() =>
     statusText: statusLabel(row.status),
     state: sendState(row.next_slot),
     movable: canSendNow(row),
+    forceable: canForce(row, access.me?.user?.id),
   }))
 );
 

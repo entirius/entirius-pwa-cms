@@ -22,6 +22,7 @@ export const LEADS_SETTINGS_SECTIONS = [
   { key: "custom-fields", route: "LeadsCustomFields", labelKey: "leads.fields.title", icon: "list-check", module: "leads", minVersion: OUTBOUND_VERSION, group: "sales" },
   { key: "scoring", route: "LeadsScoring", labelKey: "leads.scoring.title", icon: "ranking-star", module: "leads", minVersion: OUTBOUND_VERSION, group: "sales" },
   { key: "rules", route: "LeadsRules", labelKey: "leads.rules.title", icon: "bolt", module: "leads", minVersion: OUTBOUND_VERSION, group: "automation" },
+  { key: "analysis", route: "LeadsAnalysisProfile", labelKey: "leads.analysis.title", icon: "magnifying-glass", module: "leads", minVersion: OUTBOUND_VERSION, group: "automation" },
 ];
 
 // Reply actions (automatic moves) are leads data (`leads.settings`) set off by a reply: they sit with the reply types.
@@ -40,22 +41,24 @@ export const SETTINGS_HUBS = {
   outreach: { groups: ["sending", "replies"], sections: OUTREACH_SETTINGS_SECTIONS },
 };
 
-// CRM → Reports: Pipeline | History (RouteTabs), each tab its own route.
+// CRM → Reports: Pipeline | History | Team (RouteTabs), each tab its own route.
 export const LEADS_REPORTS_TABS = {
   idPrefix: "leads-reports",
   sections: [
     { route: "LeadsReports", labelKey: "leads.reports.tabs.pipeline", testid: "leads-reports-tab-pipeline" },
     { route: "LeadsHistory", labelKey: "leads.reports.tabs.history", testid: "leads-reports-tab-history" },
+    { route: "LeadsTeamActivity", labelKey: "leads.reports.tabs.team", testid: "leads-reports-tab-team" },
   ],
 };
 
-// Outreach → Sequences: Sequences | Templates | Texts (RouteTabs), each tab its own route.
+// Outreach → Sequences: Sequences | Templates | Texts | Results (RouteTabs), each tab its own route.
 export const OUTREACH_SEQUENCES_TABS = {
   idPrefix: "outreach-sequences",
   sections: [
     { route: "CommunicatorSequences", labelKey: "outreach.sequences.tabs.sequences", testid: "outreach-tab-sequences" },
     { route: "CommunicatorTemplates", labelKey: "outreach.sequences.tabs.templates", testid: "outreach-tab-templates" },
     { route: "CommunicatorTexts", labelKey: "outreach.sequences.tabs.texts", testid: "outreach-tab-texts" },
+    { route: "CommunicatorResults", labelKey: "outreach.sequences.tabs.results", testid: "outreach-tab-results" },
   ],
 };
 

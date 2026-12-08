@@ -2,6 +2,7 @@
   <div ref="root" class="inbox" data-testid="leads-inbox">
     <!-- the Inbox lists one channel (the Leads channel); Approvals lists them all -->
     <p class="inbox__channel t-muted fs-200 m-0" data-testid="inbox-channel">{{ $t("outreach.inbox.channel", { channel: channel.activeChannelIdx }) }}</p>
+    <EscalatedToMe />
     <div class="inbox__chips" data-testid="inbox-summary">
       <FilterChip
         v-for="key in FILTERS"
@@ -37,6 +38,7 @@
       :active="isActive(row)"
       :reply="replyOf(row)"
       @send-now="sendNow"
+      @forced="refresh"
     />
     <BasicButton v-if="next" class="as-s" :disabled="loading" data-testid="inbox-more" @click="loadPage(page + 1)">
       {{ $t("leads.thread.earlier_more") }}
@@ -59,6 +61,7 @@ import { outboundOn } from "@/utils/leadsOutbound";
 import { sendStateSentence } from "@/utils/leadsLabels";
 import { companyIdFromSubjectRef } from "@/utils/subjectRef";
 import { sendState } from "@/utils/leadsTime";
+import EscalatedToMe from "./EscalatedToMe.vue";
 import InboxRow from "./InboxRow.vue";
 
 // One Inbox: every conversation of the channel (one row per company or other subject_ref, never one per technical

@@ -1,5 +1,6 @@
 import { t } from "@/i18n";
 import { formatLeadsDay } from "@/utils/leadsTime";
+import { callResultLabel } from "@/utils/callResults";
 
 // No raw enum value or backend status reaches the screen: each one has an i18n label, the raw value is the fallback.
 const label = (key, fallback) => (t(key) === key ? fallback : t(key));
@@ -116,7 +117,8 @@ const EVENT_SENTENCES = {
   sequence_paused: (d) =>
     d.resume_at ? t("leads.history.event_sequence_paused_until", { date: formatLeadsDay(d.resume_at) }) : t("leads.history.event_sequence_paused"),
   task_created: (d) => t("leads.history.event_task_added", { title: d.title }),
-  task_done: (d) => withDetail(t("leads.history.event_task_done", { title: d.title }), detailOf(d)),
+  // F15: a done call names its result before the note (leads passes `result` from todo's `task_closed`)
+  task_done: (d) => withDetail(t("leads.history.event_task_done", { title: d.title }), [d.result && callResultLabel(d.result), detailOf(d)].filter(Boolean).join(" — ")),
   task_cancelled: (d) => withDetail(t("leads.history.event_task_cancelled", { title: d.title }), detailOf(d)),
   task_reopened: (d) => t("leads.history.event_task_reopened", { title: d.title }),
   deal_opened: (d) => t("leads.history.event_deal_opened", { title: d.title }),
@@ -133,7 +135,16 @@ const EVENT_SENTENCES = {
   channel_settings: (d) =>
     t("leads.history.event_settings", { fields: Object.keys(d.changes || {}).map((field) => label(`leads.journal.setting.${field}`, field)).join(", ") }),
   draft_skipped: () => t("leads.history.event_draft_skipped"),
+  // F1 contact mode: a change, what it stopped, the handover to the automation and a refused follow-up
+  contact_mode_changed: (d) => t("leads.history.event_contact_mode", { from: contactModeName(d.from), to: contactModeName(d.to) }),
+  automation_stopped: (d) =>
+    t("leads.history.event_automation_stopped", { sequences: d.sequences_stopped ?? 0, drafts: d.drafts_withdrawn ?? 0 }),
+  handover: () => t("leads.history.event_handover"),
+  handover_skipped: (d) => t("leads.history.event_handover_skipped", { reason: label(`leads.history.handover_reason.${d.reason}`, humanize(d.reason || "")) }),
+  follow_up_refused: () => t("leads.history.event_follow_up_refused"),
 };
+
+const contactModeName = (mode) => label(`leads.contact_mode.${mode}`, humanize(mode || ""));
 
 const stageLine = (d) => t("leads.activity.stage", { from: stageName(d.from_label, d.from), to: stageName(d.to_label, d.to) });
 

@@ -18,6 +18,7 @@
     </template>
 
     <div :id="`deals-panel-${archivedView ? 'archived' : 'active'}`" class="flex-column gap-4" role="tabpanel" :aria-labelledby="`deals-tab-${archivedView ? 'archived' : 'active'}`">
+      <OwnerFallbackNote v-if="owners.fellBack.value" />
       <Loader v-if="loading && !deals.length" block />
       <!-- no deal stages: the board's empty state A, the sketch with "Create these stages" in the header -->
       <PipelineSketch v-else-if="noStages" :can-create="canSetUp" />
@@ -77,7 +78,7 @@ import { GET_DealStages, GET_Deals } from "@/api/leads/api";
 import { notifyApiError } from "@/composables/useNotify";
 import { useMediaQuery } from "@/composables/useMediaQuery";
 import { usePageReadonly } from "@/composables/useReadonly";
-import { defaultOwner } from "@/utils/leadsOutbound";
+import { useOwnerFilter } from "@/composables/useOwnerFilter";
 import { useAccessStore } from "@/stores/access";
 import { useMuninStore } from "@/stores/munin";
 import { useNotifyStore } from "@/stores/notify";
@@ -85,6 +86,7 @@ import { MAX_TABLET_QUERY } from "@/utils/breakpoints";
 import { formatDay } from "@/utils/format";
 import DealDialog from "./DealDialog.vue";
 import DealFilters from "./DealFilters.vue";
+import OwnerFallbackNote from "./OwnerFallbackNote.vue";
 import LostReasonDialog from "./LostReasonDialog.vue";
 import PipelineSketch from "./PipelineSketch.vue";
 import PipelineViewSwitch from "./PipelineViewSwitch.vue";
@@ -124,7 +126,8 @@ const stagesLoaded = ref(false);
 const dialogOpen = ref(false);
 const { lost, move, submitLost, cancelLost } = useDealMove(stages, { moved: load });
 
-const ownerDefault = computed(() => defaultOwner(readonly.value));
+const owners = useOwnerFilter("deals", readonly);
+const ownerDefault = owners.ownerDefault;
 const query = computed(() => ({ owner: ownerDefault.value, kind: DEFAULT_DEAL_KIND, ...route.query }));
 const page = computed(() => Number(query.value.page) || 1);
 const pages = computed(() => Math.max(1, Math.ceil(count.value / PAGE_SIZE)));
@@ -185,6 +188,7 @@ function toRow(deal) {
 
 // The URL is the state: every change replaces the query (page back to 1 unless the page itself changed).
 function setFilter(changes) {
+  if ("owner" in changes) owners.remember(changes.owner);
   const next = { ...route.query, ...Object.fromEntries(Object.entries(changes).map(([key, value]) => [key, value || undefined])) };
   if (!("page" in changes)) delete next.page;
   router.replace({ query: next });
@@ -217,6 +221,7 @@ async function load() {
   loading.value = true;
   try {
     const { data } = await GET_Deals(params());
+    if (run === latest && owners.fallBack(!data.results.length, filtered.value)) return await load(); // the loader stays up
     const others = !data.results.length && !filtered.value && query.value.owner === "me" && (await anyOpenDeal().catch(() => false));
     if (run !== latest) return;
     deals.value = data.results;

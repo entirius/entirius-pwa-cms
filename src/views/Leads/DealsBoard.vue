@@ -16,6 +16,7 @@
         <p class="pipeline__summary" data-testid="pipeline-summary">{{ summary }}</p>
       </div>
     </template>
+    <OwnerFallbackNote v-if="owners.fellBack.value" />
     <Loader v-if="loading && !columns.length" block />
     <!-- the first read failed: say so and offer it again, never a blank page -->
     <EmptyState v-else-if="failed && !loaded" icon="warning" size="md" :title="$t('leads.pipeline.load_failed')" data-testid="pipeline-load-error">
@@ -52,12 +53,13 @@ import { GET_DealBoard } from "@/api/leads/api";
 import { notifyApiError } from "@/composables/useNotify";
 import { useIsDesktop } from "@/composables/useIsDesktop";
 import { usePageReadonly } from "@/composables/useReadonly";
-import { defaultOwner } from "@/utils/leadsOutbound";
+import { useOwnerFilter } from "@/composables/useOwnerFilter";
 import { useAccessStore } from "@/stores/access";
 import { useNotifyStore } from "@/stores/notify";
 import DealBoardColumn from "./DealBoardColumn.vue";
 import DealDialog from "./DealDialog.vue";
 import DealFilters from "./DealFilters.vue";
+import OwnerFallbackNote from "./OwnerFallbackNote.vue";
 import LostReasonDialog from "./LostReasonDialog.vue";
 import PipelineSketch from "./PipelineSketch.vue";
 import PipelineStages from "./PipelineStages.vue";
@@ -83,7 +85,8 @@ const dialogOpen = ref(false);
 const stages = computed(() => columns.value.map((column) => column.stage));
 const closable = computed(() => canClose(stages.value));
 const canSetUp = computed(() => canSetUpStages(access));
-const query = computed(() => ({ owner: defaultOwner(readonly.value), ...route.query }));
+const owners = useOwnerFilter("deals-board", readonly);
+const query = computed(() => ({ owner: owners.ownerDefault.value, ...route.query }));
 const summary = computed(() => openSummary(columns.value));
 const addable = computed(() => !readonly.value && columns.value.every((column) => !column.count));
 const version = ref(0);
@@ -96,7 +99,10 @@ const pageActions = computed(() => {
   return canSetUp.value ? [createAction()] : [];
 });
 
-const setFilter = (changes) => router.replace({ query: { ...route.query, ...changes } });
+function setFilter(changes) {
+  if ("owner" in changes) owners.remember(changes.owner);
+  router.replace({ query: { ...route.query, ...changes } });
+}
 const openDialog = () => (dialogOpen.value = true);
 
 // Only the latest read writes the board (a move and a filter change may overlap); the columns remount after every
@@ -111,6 +117,7 @@ async function load() {
     const owner = query.value.owner === "all" ? undefined : query.value.owner;
     const results = (await GET_DealBoard({ owner })).data.results;
     if (run !== latest) return;
+    if (owners.fallBack(results.length > 0 && results.every((column) => !column.count))) return await load(); // the loader stays up
     columns.value = results;
     loaded.value = true;
   } catch (err) {

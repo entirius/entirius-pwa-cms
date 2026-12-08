@@ -25,6 +25,7 @@ const { state, cardModule } = vi.hoisted(() => {
 });
 vi.mock("@/views/Communicator/settings/SettingsPolicy.vue", () => cardModule("SettingsPolicy"));
 vi.mock("@/views/Communicator/settings/SettingsChannel.vue", () => cardModule("SettingsChannel"));
+vi.mock("@/views/Communicator/settings/SettingsEscalation.vue", () => cardModule("SettingsEscalation"));
 vi.mock("@/views/Communicator/settings/SettingsFooter.vue", () => cardModule("SettingsFooter"));
 vi.mock("@/views/Communicator/settings/SettingsScheduled.vue", () => cardModule("SettingsScheduled"));
 vi.mock("@/views/Communicator/settings/SettingsSuppressions.vue", () => cardModule("SettingsSuppressions"));
@@ -44,7 +45,7 @@ describe("Send settings — one Save", () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     vi.clearAllMocks();
-    for (const name of ["SettingsPolicy", "SettingsChannel", "SettingsFooter", "SettingsScheduled", "SettingsSuppressions"])
+    for (const name of ["SettingsPolicy", "SettingsChannel", "SettingsEscalation", "SettingsFooter", "SettingsScheduled", "SettingsSuppressions"])
       state.cards[name] = reactive({ dirty: false, save: vi.fn(() => Promise.resolve(true)) });
   });
 

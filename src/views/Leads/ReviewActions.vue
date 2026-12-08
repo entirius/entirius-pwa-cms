@@ -1,6 +1,6 @@
 <template>
   <div ref="bar" class="review-actions" data-testid="review-actions">
-    <!-- R5 in the slot: the more menu (utility) · Skip · Send, the one primary, rightmost -->
+    <!-- R5 in the slot: the more menu (utility) · Escalate · Skip · Send, the one primary, rightmost -->
     <ActionBar>
       <!-- the disabled Send says why next to it too, not only in its tooltip (acceptance CM10) -->
       <span v-if="blocked && !readonly" class="t-secondary fs-200" data-testid="review-send-blocked">{{ $t("leads.review.send_blocked") }}</span>
@@ -9,6 +9,10 @@
           <IconButton icon="more" variant="outline" :label="$t('leads.review.more')" :disabled="busy" data-testid="review-more" />
         </template>
       </BasicMenu>
+      <!-- F4: the reviewer's doubt goes to a named person with a note (a backend that has escalation only) -->
+      <BasicButton v-if="escalate && !readonly" :disabled="busy" mutates data-testid="review-escalate" @click="emit('escalate')">
+        {{ $t("leads.escalation.action") }}
+      </BasicButton>
       <BasicButton :disabled="busy" mutates data-testid="review-skip" @click="emit('skip')">{{ $t("leads.review.skip") }}</BasicButton>
       <!-- a draft with a problem cannot go out: Send is disabled with the reason (the disabled-button pattern) -->
       <BasicTooltip v-if="blocked" :text="blocked">
@@ -30,8 +34,9 @@ const props = defineProps({
   busy: { type: Boolean, default: false },
   aiDisabled: { type: Boolean, default: false },
   blocked: { type: String, default: "" }, // why the draft cannot go out; "" = it can
+  escalate: { type: Boolean, default: false }, // the backend can escalate a draft (sales funnel F4)
 });
-const emit = defineEmits(["send", "skip", "rewrite", "edit", "skip-company"]);
+const emit = defineEmits(["send", "skip", "rewrite", "edit", "skip-company", "escalate"]);
 const bar = ref(null);
 // U19: a read-only role (review area) gets no Skip, Send or more menu — all three write.
 const readonly = useReadonly();

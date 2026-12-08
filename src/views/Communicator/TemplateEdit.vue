@@ -5,9 +5,21 @@
         <template #actions>
           <ActionBar :actions="headerActions" />
         </template>
+        <template #tabs>
+          <BasicTabs id-prefix="template" :options="tabOptions" :model-value="tab" @update:model-value="openTab" />
+        </template>
       </PageHeader>
     </template>
-    <form v-if="loaded" :id="FORM_ID" class="template-form flex-column gap-4" @submit.prevent="save">
+    <!-- The form stays mounted on every tab: the workbench drafts on its unsaved values, Save submits it from any tab -->
+    <form
+      v-if="loaded"
+      v-show="tab === 'template'"
+      :id="FORM_ID"
+      class="template-form flex-column gap-4"
+      role="tabpanel"
+      aria-labelledby="template-tab-template"
+      @submit.prevent="save"
+    >
       <BasicCard :title="$t('communicator.template.title')" gap>
         <AiToolboxHint v-if="form.kind === 'ai_prompt'" />
         <div class="form-grid">
@@ -43,29 +55,35 @@
       </BasicCard>
       <p v-if="error" class="t-negative m-0" role="alert">{{ error }}</p>
     </form>
+    <div v-if="loaded && visited.has('workbench')" v-show="tab === 'workbench'" id="template-panel-workbench" role="tabpanel" aria-labelledby="template-tab-workbench">
+      <TemplateWorkbench :template-id="templateId" :draft="draft" :saved="savedVersion" :company-mode="companyMode" :blocked="workbenchBlocked" />
+    </div>
+    <div v-if="loaded && visited.has('results')" v-show="tab === 'results'" id="template-panel-results" role="tabpanel" aria-labelledby="template-tab-results">
+      <TemplateResults :template-id="templateId" />
+    </div>
     <SideDrawer :visible="drawer === 'versions'" :title="$t('communicator.template.versions')" @close="drawer = ''">
       <TemplateVersions v-if="drawer === 'versions'" :template-id="templateId" />
-    </SideDrawer>
-    <SideDrawer :visible="drawer === 'test'" :title="$t('communicator.template.test_generate')" @close="drawer = ''">
-      <TestGenerate v-if="drawer === 'test'" :template-id="templateId" />
     </SideDrawer>
   </PageLayout>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from "vue";
-import { useRoute } from "vue-router";
+import { computed, onMounted, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { t } from "@/i18n";
 import { GET_Models, GET_Template, PUT_Template } from "@/api/communicator/api";
 import AiToolboxHint from "@/components/ConfigHealth/AiToolboxHint.vue";
 import { extractApiMessage } from "@/composables/useFormErrors";
+import { AREAS } from "@/configs/areas";
+import { useAccessStore } from "@/stores/access";
 import { useConfigHealthStore } from "@/stores/configHealth";
 import { useLeadTypesStore } from "@/stores/leadTypes";
 import { useMuninStore } from "@/stores/munin";
 import { useNotifyStore } from "@/stores/notify";
 import { templateKindLabel } from "@/utils/leadsLabels";
+import TemplateResults from "./TemplateResults.vue";
 import TemplateVersions from "./TemplateVersions.vue";
-import TestGenerate from "./TestGenerate.vue";
+import TemplateWorkbench from "./TemplateWorkbench.vue";
 
 // auto_approve is read-only here (set in Grappelli); it is sent back unchanged.
 const FIELDS = ["key", "kind", "language", "audience", "subject", "body", "model", "requires_legal_footer", "auto_approve", "is_active"];
@@ -112,17 +130,39 @@ function parseSchema(text) {
 }
 const schemaError = computed(() => parseSchema(schemaText.value).error || "");
 
-// Detail form (plan 33): versions and test generate open side drawers; Save is the one primary, off while the
+// Detail form (plan 33): versions open a side drawer; Save is the one primary, off while the
 // schema does not parse. Save sits in the header, outside the form, and submits it through the native `form`
 // attribute: the required fields are checked first, and Enter in a field saves (the form's default button).
 const FORM_ID = "template-edit-form";
-// A static template renders without the toolbox; an AI one cannot be test-generated while the toolbox is off.
-const testBlocked = computed(() => form.kind === "ai_prompt" && !configHealth.aiUsable);
 const headerActions = computed(() => [
   { key: "versions", label: t("communicator.template.versions"), role: "secondary", testid: "template-versions", onClick: () => (drawer.value = "versions") },
-  { key: "test", label: t("communicator.template.test_generate"), role: "secondary", testid: "template-test-generate", disabled: testBlocked.value, onClick: () => (drawer.value = "test") },
   { key: "save", label: t("communicator.template.save"), role: "primary", testid: "template-save", disabled: Boolean(schemaError.value), loading: saving.value, form: FORM_ID },
 ]);
+
+// Sales funnel F5 / F9: Template | Workbench | Results as tabs (`?tab=`), the form kept alive under the other two.
+const TABS = ["template", "workbench", "results"];
+const router = useRouter();
+const tab = computed(() => (TABS.includes(route.query.tab) ? route.query.tab : "template"));
+const tabOptions = computed(() => TABS.map((value) => ({ value, label: t(`communicator.template.tabs.${value}`), testid: `template-tab-${value}` })));
+const openTab = (value) => router.replace({ query: { ...route.query, tab: value } });
+// A tab mounts when first opened and then stays, so going back finds the picked companies and drafts as they were.
+const visited = reactive(new Set());
+watch(tab, (value) => visited.add(value), { immediate: true });
+
+// The workbench drafts on the edited content; what differs from the saved version travels unsaved. With the CRM (and
+// its companies readable) it drafts for picked companies, else on a context typed there. A static template renders
+// without the toolbox; an AI one cannot be drafted while the toolbox is off, nor on a schema that does not parse.
+const VERSION_FIELDS = ["subject", "body", "model", "json_schema"];
+const savedVersion = ref({});
+const keepSaved = (data) => (savedVersion.value = Object.fromEntries(VERSION_FIELDS.map((field) => [field, data[field] ?? null])));
+const draft = computed(() => ({ subject: form.subject, body: form.body, model: form.model, json_schema: parseSchema(schemaText.value).value ?? null }));
+const access = useAccessStore();
+// Draft previews are calibration (`leads.settings`); picking companies reads them (`leads.companies`).
+const companyMode = computed(() => useMuninStore().isModuleEnabled("leads") && access.can(AREAS.LEADS_SETTINGS) && access.can(AREAS.LEADS_COMPANIES));
+const workbenchBlocked = computed(() => {
+  if (form.kind === "ai_prompt" && !configHealth.aiUsable) return t("communicator.workbench.toolbox_off");
+  return schemaError.value;
+});
 
 async function save() {
   if (saving.value) return;
@@ -131,6 +171,7 @@ async function save() {
   try {
     const { data } = await PUT_Template(templateId.value, { ...form, json_schema: parseSchema(schemaText.value).value });
     Object.assign(form, data);
+    keepSaved(data);
     notify.spawnNotification({ msg: t("communicator.template.saved") });
   } catch (err) {
     error.value = extractApiMessage(err, t("leads.review.error"));
@@ -148,6 +189,7 @@ onMounted(async () => {
   FIELDS.filter((field) => field in tpl.data).forEach((field) => (form[field] = tpl.data[field]));
   if (hasLeads.value) leadTypes.load();
   schemaText.value = tpl.data.json_schema ? JSON.stringify(tpl.data.json_schema, null, 2) : "";
+  keepSaved(tpl.data);
   models.value = modelRes.data.results;
   loaded.value = true;
 });

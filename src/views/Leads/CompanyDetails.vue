@@ -23,7 +23,11 @@
     <dl v-else class="details m-0">
       <template v-for="row in rows" :key="row.key">
         <dt class="t-muted fs-200">{{ row.label }}</dt>
-        <dd class="m-0" :class="{ 't-muted': row.muted }" :data-testid="row.testid">{{ row.value || "—" }}</dd>
+        <dd class="m-0" :class="{ 't-muted': row.muted }" :data-testid="row.testid">
+          {{ row.value || "—" }}
+          <!-- F8: a value the site audit filled (a person's edit makes it theirs) -->
+          <StatusBadge v-if="row.fromAudit" class="ml-2" size="sm" tone="info" :dot="false" :label="$t('leads.analysis.from_audit')" data-testid="attribute-from-audit" />
+        </dd>
       </template>
     </dl>
   </BasicCard>
@@ -68,6 +72,7 @@ const rows = computed(() => [
     key: field.key,
     label: field.label,
     value: formatValue(field, props.company.attributes?.[field.key]),
+    fromAudit: props.company.attribute_sources?.[field.key] === "audit",
     testid: `custom-field-${field.key}`,
   })),
 ]);
