@@ -153,8 +153,10 @@ useFocusTrap(overlay, {
   }
 }
 
+// The dynamic viewport (App.vue #app): with 100vh a phone's browser bar covers the drawer's footer (Save).
 .side-drawer-panel {
   height: 100vh;
+  height: 100dvh;
   position: absolute;
   right: 0;
   top: 0;

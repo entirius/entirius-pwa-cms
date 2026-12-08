@@ -75,6 +75,13 @@
     "leads_deal_stages": "Pipeline stages",
     "leads_pipeline": "Pipeline"
   },
+  "nav_short": {
+    "layout_extender": "Layout",
+    "stock_alerts_demand": "Demand",
+    "email_dashboard": "Email setup",
+    "atlas_auto_matched": "Matched",
+    "enrichment_review": "Review"
+  },
   "login": {
     "welcome": "Sign in",
     "subtitle": "Use your administrator account.",
@@ -219,7 +226,10 @@
     "translate_all_description": "Translate all content pages to selected languages using AI",
     "tiles_one": "1 tile",
     "tiles_few": "{count} tiles",
-    "tiles_many": "{count} tiles"
+    "tiles_many": "{count} tiles",
+    "tiles_max": "max {max}",
+    "tiles_over_max": "over the limit of {max}",
+    "copied": "Copied"
   },
   "gallery": {
     "close": "Close",
@@ -348,7 +358,9 @@
   },
   "order": {
     "drag_to_reorder": "Drag to reorder",
-    "no_items": "No items to order"
+    "no_items": "No items to order",
+    "move_up": "Move up",
+    "move_down": "Move down"
   },
   "config": {
     "core_type": "Type",
@@ -359,14 +371,14 @@
     "banner_type": "Banner type",
     "width": "Width",
     "tile_align": "Tile align",
-    "margin": "No margin",
+    "margin": "Margin",
     "form_type": "Form type",
     "grid": "Grid / Slider",
     "grid_mobile": "Grid mobile",
     "grid_desktop": "Grid desktop",
     "rating": "Rating",
     "config_part": "Config part",
-    "props_handlers": "Props handlers"
+    "props_handlers": "Section fields"
   },
   "config_option": {
     "section-hero-slider": "Hero slider",
@@ -417,10 +429,13 @@
     "banner": "Banner",
     "container": "Container",
     "full_width": "Full width",
+    "content_width": "Content width",
     "left": "Left",
     "right": "Right",
     "with_margin": "With margin",
     "no_margin": "No margin",
+    "margin_true": "With margin",
+    "margin_false": "No margin",
     "contact": "Contact",
     "advices": "Tips",
     "product": "Product",
@@ -503,6 +518,7 @@
     }
   },
   "common": {
+    "all_sections": "All sections",
     "save": "Save",
     "actions": "Actions",
     "loading": "Loading…",
@@ -539,7 +555,8 @@
     "selected_count": "Selected: {count}",
     "breadcrumb": "Breadcrumb",
     "color_picker": "Pick a colour",
-    "pick_date": "Pick a date"
+    "pick_date": "Pick a date",
+    "translations_of": "Translations — {title}"
   },
   "notifications": {
     "doc_saved": "Document saved!",
@@ -547,7 +564,8 @@
     "error": "Something went wrong",
     "save_error": "Save failed",
     "success": "Success",
-    "success_fun": "Go for it tiger!",
+    "saved": "Saved",
+    "applied": "Changes applied; save the document to keep them",
     "deleted": "Deleted successfully",
     "unexpected_error": "An unexpected error occurred",
     "photo_uploaded": "Photo uploaded",
@@ -615,6 +633,7 @@
     "warehouses": "Warehouses",
     "warehouse": "Warehouse",
     "select_warehouse": "Select warehouse",
+    "source": "Source",
     "source_manual": "Manual",
     "source_integration": "Integration",
     "last_synced": "Last synced",
@@ -622,6 +641,7 @@
     "time_ago_hours": "{hours}h ago",
     "time_ago_days": "{days}d ago",
     "sku": "SKU",
+    "product": "Product",
     "quantity": "Quantity",
     "dispatch_time": "Dispatch time",
     "dispatch_hours": "{hours}h",
@@ -1007,6 +1027,9 @@
     "tab_audit_log": "Audit Log",
     "tab_supplier": "Supplier",
     "media_gallery": "Media Gallery",
+    "media_count_one": "1 asset",
+    "media_count_few": "{count} assets",
+    "media_count_many": "{count} assets",
     "upload_image": "Upload image",
     "upload_file": "Upload",
     "drop_files_here": "Drop files here or click to upload",
@@ -1971,6 +1994,7 @@
     "banner": "Banner",
     "links": "Links",
     "heading": "Heading",
+    "edit_heading": "Edit heading",
     "preview": "Preview",
     "delete_confirm": "Are you sure you want to delete this item?",
     "link_value": "Link value",

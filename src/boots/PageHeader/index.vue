@@ -1,9 +1,12 @@
 <template>
-  <header class="page-header" :class="{ 'page-header--sticky': sticky, 'page-header--tabs': $slots.tabs }">
+  <header
+    class="page-header"
+    :class="{ 'page-header--sticky': stickyHead(), 'page-header--pinned': isPinned(), 'page-header--tabs': $slots.tabs }"
+  >
     <div
       class="page-header__head"
-      :class="{ 'page-header__head--sticky': sticky }"
-      :data-fid="sticky ? 'sticky-header' : undefined"
+      :class="{ 'page-header__head--sticky': stickyHead() }"
+      :data-fid="stickyHead() ? 'sticky-header' : undefined"
     >
       <p v-if="overline" class="page-header__overline type-overline t-muted">{{ overline }}</p>
       <Breadcrumbs v-if="trail.length" class="page-header__crumbs" :items="trail" />
@@ -24,7 +27,12 @@
         {{ description }}
       </p>
     </div>
-    <div v-if="$slots.actions" class="page-header__actions"><slot name="actions" /></div>
+    <div v-if="$slots.controls" class="page-header__controls flex ai-ct jc-fe wrap gap-3">
+      <slot name="controls" />
+    </div>
+    <div v-if="$slots.actions" class="page-header__actions" :data-testid="isPinned() ? 'page-actions' : undefined">
+      <slot name="actions" />
+    </div>
     <div v-if="$slots.tabs" class="page-header__tabs"><slot name="tabs" /></div>
     <p v-if="description && $slots.tabs" class="page-header__description t-muted fs-200" data-testid="page-description">
       {{ description }}
@@ -37,18 +45,22 @@
 // `crumbs` ([{ label, to? }]) sit 24 px above the title row, and when omitted the shell's crumbs show (none without a
 // shell) with the shell's back arrow to the parent crumb; `back` (a route location, or a handler) puts a back
 // IconButton left of the H1 in any case; `description` is the page's help line under the title row (it wraps, never in
-// `meta`). The title goes to the shell too: the last crumb and the browser tab name the page by it. Slots: `meta` (chips beside the title) and `actions` (an ActionBar: in the title row on desktop, its
-// own row below 1024 px). `sticky` pins the head under the app header on a phone; the actions row scrolls away
-// (Figma S8). `wrapTitle` lets a long title take two lines before its ellipsis. Mounting claims the shell's header slot; `claimShell` false keeps a demo instance (the UI catalogue) out
+// `meta`). The title goes to the shell too: the last crumb and the browser tab name the page by it. Slots: `meta` (chips beside the title), `controls` (a pick of what the page shows or saves with
+// it: a content language, a warehouse, the document's channels; left of the actions on desktop, a row of its own that
+// scrolls away below 1024 px; it follows the page's read-only mode like the actions: a pick that only reads wraps itself
+// in ReadonlyOff) and `actions` (an ActionBar: in the title row on desktop, its own row below 1024 px). `sticky` pins the head under the app header on a phone; the actions row scrolls away
+// (Figma S8). Below 1024 px the actions row of the page's own PageHeader (PageLayout's header slot) pins to the top of
+// the scroll body, so Save stays in reach however far the form goes; it then wins over `sticky` (one pinned row).
+// `wrapTitle` lets a long title take two lines before its ellipsis (on a phone every title does). Mounting claims the shell's header slot; `claimShell` false keeps a demo instance (the UI catalogue) out
 // of it: no claim, no shell crumbs or back, the page keeps its own title. `data-fid="page-title"` marks the title row
 // (back, H1, meta): Figma's "Heading" frame is that row (S6: 837.5 wide beside the actions). `tabs` (a RouteTabs: the
 // screen's sections) sits under the title row at full width, the description then under the tabs (it describes the
 // tab); below 1024 px the actions follow them, so a phone reads title → tabs → description → actions.
-import { computed } from "vue";
+import { computed, useSlots } from "vue";
 import { useRouter } from "vue-router";
 import Breadcrumbs from "@/boots/Breadcrumbs/index.vue";
 import IconButton from "@/boots/IconButton/index.vue";
-import { usePageHeaderClaim } from "@/composables/pageHeader";
+import { usePageHeaderClaim, useInPageLayoutHeader } from "@/composables/pageHeader";
 // `meta` holds the panel's channel picker: it navigates, so a read-only page keeps it enabled.
 import { ReadonlyOff } from "@/composables/useReadonly";
 
@@ -60,11 +72,17 @@ const props = defineProps({
   back: { type: [String, Object, Function], default: undefined },
   sticky: { type: Boolean, default: false },
   claimShell: { type: Boolean, default: true },
-  // A long name (an article topic): two lines, then the ellipsis.
+  // A long name (an article topic): two lines, then the ellipsis (a phone does it for every title).
   wrapTitle: { type: Boolean, default: false },
 });
 
 const router = useRouter();
+const slots = useSlots();
+// Pinned actions: the page's head in PageLayout, with actions. Functions, not computeds: `useSlots()` is not reactive
+// and a view adds its actions slot once its record has loaded (`<template v-if="…" #actions>`).
+const inPageLayoutHeader = useInPageLayoutHeader();
+const isPinned = () => inPageLayoutHeader && !!slots.actions;
+const stickyHead = () => props.sticky && !isPinned();
 const shell = usePageHeaderClaim(() => props.title, props.claimShell);
 const trail = computed(() => props.crumbs ?? shell.crumbs.value);
 // The shell's crumbs bring the shell's back arrow (to the parent crumb); a `back` of the view wins.
@@ -108,8 +126,9 @@ function goBack() {
   flex-wrap: wrap;
 }
 
-// One line at every width: a title longer than its row ends with an ellipsis (the full text is its `title`). The
-// block padding keeps descenders inside the clipped box without moving the line.
+// One line from the tablet up: a title longer than its row ends with an ellipsis (the full text is its `title`); a
+// phone gives every title two lines first (below). The block padding keeps descenders inside the clipped box without
+// moving the line.
 .page-header__title {
   min-width: 0;
   max-width: 100%;
@@ -121,7 +140,7 @@ function goBack() {
 }
 
 // No descender padding here: it would show the top of a clamped third line.
-.page-header__title--wrap {
+@mixin two-line-title {
   margin-block: 0;
   padding-block: 0;
   display: -webkit-box;
@@ -130,6 +149,10 @@ function goBack() {
   line-clamp: 2;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.page-header__title--wrap {
+  @include two-line-title;
 }
 
 // It stays on the back arrow's line: its width leaves room for the arrow and the gap.
@@ -149,8 +172,14 @@ function goBack() {
   overflow-wrap: anywhere;
 }
 
+.page-header__controls,
 .page-header__actions {
   min-width: 0;
+}
+
+// The first of them that is there takes the free space on its left.
+.page-header__head + .page-header__controls,
+.page-header__head + .page-header__actions {
   margin-left: auto;
 }
 
@@ -162,18 +191,61 @@ function goBack() {
 }
 
 @include max-shell {
+  // Its own row, left-aligned under the title (no auto margin: in a pinned head the parent is a column).
+  .page-header__controls,
+  .page-header__head + .page-header__controls {
+    flex-basis: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  // A select's floating label sits above its box: the row under the title leaves it room.
+  .page-header__controls:has(.basic-select__floating) {
+    padding-top: var(--space-5);
+  }
+
   .page-header__actions {
     flex-basis: 100%;
   }
 
+  .page-header--tabs > .page-header__controls,
   .page-header--tabs > .page-header__actions {
     order: 1;
+  }
+
+  // The page's head gives up its box, so its parts sit in the scroll body (PageLayout) and the actions row pins to its
+  // top edge. The parts keep the head's own rhythm against the body's gap, and come before the body's other rows
+  // (title, tabs, description, then the actions).
+  .page-header--pinned {
+    display: contents;
+  }
+
+  .page-header--pinned > *,
+  .page-header--pinned.page-header--tabs > .page-header__controls {
+    order: -2;
+  }
+
+  .page-header--pinned > * + * {
+    margin-top: calc(var(--space-4) - var(--page-layout-gap, var(--space-5)));
+  }
+
+  .page-header--pinned > .page-header__actions {
+    position: sticky;
+    z-index: 2;
+    top: calc(-1 * var(--page-layout-pad-y, var(--space-5)));
+    order: -1;
+    margin: calc(var(--space-4) - var(--page-layout-gap, var(--space-5)) - var(--space-2))
+      calc(-1 * var(--page-layout-pad-x, var(--space-5))) 0;
+    padding: var(--space-2) var(--page-layout-pad-x, var(--space-5));
+    background-color: var(--surface-page);
   }
 }
 
 @include max-tablet {
-  // A roomy PageLayout sets the larger phone title.
+  // A roomy PageLayout sets the larger phone title; a phone's row is too short for one line ("Wybierz panel, aby
+  // rozpocząć", a product name), so every title takes two before its ellipsis.
   .page-header__title {
+    @include two-line-title;
     font-size: var(--page-header-title-size, var(--fs-500));
   }
 

@@ -57,8 +57,16 @@
 </template>
 
 <script>
+import { useMediaQuery } from "@/composables/useMediaQuery";
+import { MAX_TABLET_QUERY } from "@/utils/breakpoints";
+
 // `v-model:page` + `pages` (docs/ui-components.md § P3 display); `disabled` while the list loads: no page is taken.
+// A phone shows five page slots instead of seven (first, current, last and the gaps): seven and the arrows are 320 px,
+// wider than a phone's row beside the FAB's corner lane.
 export default {
+  setup() {
+    return { compact: useMediaQuery(MAX_TABLET_QUERY) };
+  },
   emits: ["update:page"],
   props: {
     page: {
@@ -86,7 +94,7 @@ export default {
       this.$emit("update:page", num.num);
     },
     paginate(current, last) {
-      const onSides = 1;
+      const onSides = this.compact ? 0 : 1;
       const slots = onSides * 2 + 5; // constant slot count -> arrows never shift
 
       if (last <= slots) {

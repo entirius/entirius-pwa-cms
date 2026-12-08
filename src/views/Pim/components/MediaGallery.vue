@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive, computed, watch, nextTick } from "vue";
 import { t } from "@/i18n";
+import { pluralKey } from "@/utils/plural";
 import { useNotifyStore } from "@/stores/notify";
 import { safeHref } from "@/utils/safeHref";
 import { usePimChannelStore } from "@/stores/pimChannel";
@@ -513,7 +514,7 @@ watch(
     <div class="media-gallery__header">
       <h3 class="fs-400 fw-600 t-body">{{ $t("pim.media_gallery") }}</h3>
       <span v-if="totalAssets" class="media-gallery__count t-muted fs-200">
-        {{ totalAssets }} {{ totalAssets === 1 ? "asset" : "assets" }}
+        {{ t(`pim.media_count_${pluralKey(totalAssets)}`, { count: totalAssets }) }}
       </span>
     </div>
 

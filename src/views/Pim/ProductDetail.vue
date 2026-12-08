@@ -405,6 +405,7 @@ import {
 } from "@/api/pim/api";
 import { GET_BulkHasChanges } from "@/api/atlas/api";
 import { hasQualityFields } from "./quality";
+import { VISIBILITIES } from "./helpers/pimEnums";
 import { extractApiMessage, useFormErrors } from "@/composables/useFormErrors";
 import { notifyApiError } from "@/composables/useNotify";
 import { isNotFound } from "@/api/createClient";
@@ -526,18 +527,15 @@ export default {
         subname_t9n: {},
         subname2_t9n: {},
       },
-      visibilityOptions: [
-        { label: "Not visible individually", value: 1 },
-        { label: "Catalog", value: 2 },
-        { label: "Search", value: 3 },
-        { label: "Catalog & Search", value: 4 },
-      ],
       supplierStatus: null,
       _suppressHashSync: false,
       channelMismatchWarning: false,
     };
   },
   computed: {
+    visibilityOptions() {
+      return VISIBILITIES.map(({ value, labelKey }) => ({ value, label: this.$t(labelKey) }));
+    },
     channelIdx() {
       return this.pimChannel.activeChannelIdx;
     },
@@ -783,8 +781,10 @@ export default {
       this.form[this.translatingFieldFormKey] = values;
       this.translatingField = null;
     },
-    async fetchProduct() {
-      this.loading = true;
+    // `refresh` re-reads the product of an open card (after a save): the card stays mounted, so the gallery keeps its
+    // pictures instead of reloading them behind a spinner.
+    async fetchProduct({ refresh = false } = {}) {
+      if (!refresh) this.loading = true;
       try {
         const { data } = await GET_Product(
           this.channelIdx,
@@ -900,7 +900,7 @@ export default {
           [flag]: newVal,
         });
         this.product[flag] = newVal;
-        await this.fetchProduct();
+        await this.fetchProduct({ refresh: true });
       } catch (err) {
         notifyApiError(this.notify, err, this.$t("notifications.error"));
       }
@@ -1017,7 +1017,6 @@ export default {
         const fieldLabels = changedKeys.map((k) => {
           const map = {
             visibility: this.$t("pim.visibility"),
-            is_enabled: this.$t("pim.enabled"),
             ean: "EAN",
             weight: this.$t("pim.weight"),
             width: this.$t("pim.width"),
@@ -1027,13 +1026,17 @@ export default {
             category_idxs: this.$t("pim.categories"),
             feature_set_idx: this.$t("pim.feature_set"),
           };
+          // A toggle names its new state ("Nieaktywny"), never the field: "Saved: Enabled" read as switching it on.
+          if (k === "is_enabled") return this.$t(payload.is_enabled ? "pim.enabled" : "pim.disabled");
           return map[k] || k;
         });
         this.notify.spawnNotification({
           type: "positive",
           msg: `${this.$t("pim.product_saved")}: ${fieldLabels.join(", ")}`,
         });
-        await this.fetchProduct();
+        // Saved: the overlay goes now; the re-read runs under the open card (no dimming, no gallery reload).
+        this.loader.loaderFinish();
+        await this.fetchProduct({ refresh: true });
       } catch (err) {
         const errData = err?.response?.data || err;
         let msg = this.$t("notifications.save_error");

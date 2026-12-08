@@ -8,6 +8,7 @@ import BasicTabs from "@/boots/BasicTabs/index.vue";
 import BasicCard from "@/boots/BasicCard/index.vue";
 import PanelCard from "@/boots/PanelCard/index.vue";
 import MediaTile from "@/boots/MediaTile/index.vue";
+import BasicMenu from "@/boots/BasicMenu/index.vue";
 import { ICONS } from "@/boots/Icons/icons";
 
 const badge = (props) => mount(StatusBadge, { props: { label: "Opublikowany", ...props } });
@@ -91,7 +92,7 @@ describe("BasicTabs", () => {
 
   it("is a tablist; the active tab is selected and the one Tab stop", () => {
     const wrapper = tabs("variants");
-    expect(wrapper.attributes("role")).toBe("tablist");
+    expect(wrapper.find(".basic-tabs").attributes("role")).toBe("tablist");
     const all = wrapper.findAll('[role="tab"]');
     expect(all.map((t) => t.attributes("aria-selected"))).toEqual(["false", "true", "false"]);
     expect(all.map((t) => t.attributes("tabindex"))).toEqual(["-1", "0", "-1"]);
@@ -114,11 +115,12 @@ describe("BasicTabs", () => {
 
   it("arrow keys, Home and End select and focus a tab, wrapping around", async () => {
     const wrapper = tabs("desc");
-    await wrapper.trigger("keydown", { key: "ArrowLeft" });
-    await wrapper.trigger("keydown", { key: "ArrowRight" });
-    await wrapper.trigger("keydown", { key: "End" });
-    await wrapper.trigger("keydown", { key: "Home" });
-    await wrapper.trigger("keydown", { key: "a" });
+    const list = wrapper.find('[role="tablist"]');
+    await list.trigger("keydown", { key: "ArrowLeft" });
+    await list.trigger("keydown", { key: "ArrowRight" });
+    await list.trigger("keydown", { key: "End" });
+    await list.trigger("keydown", { key: "Home" });
+    await list.trigger("keydown", { key: "a" });
     expect(wrapper.emitted("update:modelValue")).toEqual([["media"], ["variants"], ["media"], ["desc"]]);
     expect(document.activeElement.textContent.trim()).toBe("Opis");
     wrapper.unmount();
@@ -130,7 +132,7 @@ describe("BasicTabs", () => {
     const all = wrapper.findAll('[role="tab"]');
     expect(all.map((t) => t.attributes("disabled"))).toEqual([undefined, "", undefined]);
     await all[1].trigger("click");
-    await wrapper.trigger("keydown", { key: "ArrowRight" });
+    await wrapper.find('[role="tablist"]').trigger("keydown", { key: "ArrowRight" });
     expect(wrapper.emitted("update:modelValue")).toEqual([["media"]]);
     wrapper.unmount();
   });
@@ -238,5 +240,53 @@ describe("display boots registry", () => {
     register(app);
     const names = app.component.mock.calls.map(([name]) => name);
     expect(names).toEqual(expect.arrayContaining(["CountBadge", "Tag", "BasicCard", "PanelCard", "MediaTile"]));
+  });
+});
+
+// A phone whose tab row does not hold every tab (a product's 12+ tabs) gets the whole list one tap away.
+describe("BasicTabs on a phone", () => {
+  const stubPhone = (phone) =>
+    vi.spyOn(window, "matchMedia").mockImplementation(() => ({ matches: phone, addEventListener() {}, removeEventListener() {} }));
+  const stubOverflow = (scroll, client) => {
+    const spies = [
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(scroll),
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(client),
+    ];
+    return () => spies.forEach((spy) => spy.mockRestore());
+  };
+  const allButton = (wrapper) => wrapper.findComponent(BasicMenu);
+
+  it("offers every tab, the selected one checked, when the row overflows", async () => {
+    const restoreMedia = stubPhone(true);
+    const restore = stubOverflow(900, 300);
+    const wrapper = mount(BasicTabs, { props: { options: TABS, modelValue: "variants" } });
+    await wrapper.vm.$nextTick();
+    const items = allButton(wrapper).props("items");
+    expect(items.map((item) => item.label)).toEqual(["Opis", "Warianty (3)", "Media"]);
+    expect(items.map((item) => item.checked)).toEqual([false, true, false]);
+    allButton(wrapper).vm.$emit("select", items[2]);
+    expect(wrapper.emitted("update:modelValue")).toEqual([["media"]]);
+    restore();
+    restoreMedia.mockRestore();
+  });
+
+  it("no list button when the row fits, above a phone, or for a wrapping row", async () => {
+    const restoreMedia = stubPhone(true);
+    let restore = stubOverflow(300, 300);
+    const fits = mount(BasicTabs, { props: { options: TABS, modelValue: "desc" } });
+    await fits.vm.$nextTick();
+    expect(allButton(fits).exists()).toBe(false);
+    restore();
+    restore = stubOverflow(900, 300);
+    const wrapped = mount(BasicTabs, { props: { options: TABS, modelValue: "desc", wrap: true } });
+    await wrapped.vm.$nextTick();
+    expect(allButton(wrapped).exists()).toBe(false);
+    restoreMedia.mockRestore();
+    stubPhone(false);
+    const desktop = mount(BasicTabs, { props: { options: TABS, modelValue: "desc" } });
+    await desktop.vm.$nextTick();
+    expect(allButton(desktop).exists()).toBe(false);
+    restore();
+    vi.restoreAllMocks();
   });
 });

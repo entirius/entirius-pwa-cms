@@ -423,7 +423,7 @@ export default {
 
         this.notify.spawnNotification({
           title: this.$t("notifications.success"),
-          msg: this.$t("notifications.success_fun"),
+          msg: this.$t("notifications.saved"),
           type: "informative",
         });
 

@@ -3,7 +3,7 @@
     :visible="visible"
     mode="focused"
     width="28rem"
-    :title="`Translations — ${title}`"
+    :title="t('common.translations_of', { title })"
     :inline="inline"
     @close="onCancel"
   >

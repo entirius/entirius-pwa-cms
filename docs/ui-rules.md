@@ -165,7 +165,10 @@ Traps:
   icon-only utilities. Every screen uses the same order: `ActionBar` renders it from the actions' `role`, and on a
   phone takes its own row, no caption, its text buttons sharing the full width evenly (a line that cannot hold
   them wraps and fills the width too). Page actions go into PageHeader `actions` as an `ActionBar`: right of
-  the title on desktop, own row below 1024 px.
+  the title on desktop, own row below 1024 px, pinned to the top of the scroll body there (the header of a
+  `PageLayout` does it for every page; Save is always in reach on a phone, no view adds its own sticky bar). A pick
+  that changes what the page shows (a content language, a warehouse) is no action: it goes into PageHeader `controls`,
+  its own row that scrolls away, so the pinned row holds only the actions.
 - **R6 One icon, one meaning.** An icon stands for one action across the CMS, and it is never reused for another
   action (reorder `arrows-up-down` ≠ menu `grip` ≠ drag handle `grip-vertical`). Pick the meaning from `$icons`
   (`icons.js`: one glyph per meaning, one meaning per glyph); a literal glyph name in `icon="…"` or inside an `:icon`
@@ -198,7 +201,7 @@ Traps:
   = the screen's sections as `RouteTabs`, under the title, the description then under the tabs), a
   loader branch's condition on the slot; `#toolbar` = the search/filter row;
   `#footer` = the Pagination. Page actions are an `ActionBar` in PageHeader `actions` (R5); controls for the whole
-  panel (a channel selector) sit in PageHeader `meta` or the ActionBar. An action on a whole store or channel („Tłumacz
+  panel (a channel selector) sit in PageHeader `meta`, `controls` or the ActionBar. An action on a whole store or channel („Tłumacz
   sklep”) lives only in the panel built for it (Translation, as the primary action of its page); a view of one entity
   or a list offers actions scoped to that entity or to the picked rows. A panel wrapper holds no toolbar strip and no
   teleport targets.
@@ -225,7 +228,10 @@ Traps:
   grows to the badge or buttons) or truncates with a `title`, never spills into its neighbour; a status badge column
   is `max-content`, never truncated; numbers take
   `numeric`, row buttons `actions`, and every column but name, status and actions takes a `priority` so a phone
-  shows those three. A raw table uses `.table-basic` in a `.table-scroll` box. No data means `EmptyState`
+  shows those three. What a phone must still see goes into the name cell instead of a column: `mobile: "sub"` (an
+  SKU, a type, a language) is a line under the name, wrapped, never cut; `mobile: "media"` keeps a picture column. A
+  row that opens something (a `row-click` listener) is selected only through its checkbox: a tap on it opens, never
+  ticks. A raw table uses `.table-basic` in a `.table-scroll` box. No data means `EmptyState`
   (`DataTable` renders it from `emptyText`, below the grid so a phone sees it); never a plain muted paragraph. A table
   inside a detail screen keeps the one-line empty state (`DataTable` default); a list screen whose only content is
   the table passes `empty-size="md"`.
@@ -299,7 +305,7 @@ Traps:
 - Breakpoints come from the mixins, never from raw media queries. Check every screen at 390 px (one thumb) and on
   desktop. The page never scrolls horizontally, and neither does a card: a wide table (`DataTable`, or a raw table in
   an `overflow-x: auto` box), `BasicTabs` and `SegmentedControl` scroll inside their own box.
-- Rows wrap instead of overflowing: `PageHeader` wraps its actions under the title, right-aligned (R5); other rows use
+- Rows wrap instead of overflowing: `PageHeader` wraps its actions under the title (pinned below 1024 px, R5); other rows use
   `.flex-wrap` (with `.rg-*` for the row gap); form rows stack to one column below tablet. A row switches at one
   breakpoint (`max-tablet` or `max-shell`), never at both.
 - `BasicCard` pads 16 px below tablet; `PageLayout` pads 20 px. Spacing utilities (`p-12` …) mean the same on every screen; an empty state or loader keeps its own. The
@@ -312,10 +318,20 @@ Traps:
   outline at a 2 px offset. Text fields (`input`, `textarea`, `select`) mark focus on the field: `--accent` border
   plus a 2 px glow at 30 % (`utils/_reset.scss`), no outline, no extra halo — not even on the sign-in screen.
 - A control in a scrolling box (`BasicTabs`, `SegmentedControl`) draws its focus ring inside (`outline-offset:
-  -2px`), so the box never clips it.
+  -2px`), so the box never clips it. `BasicTabs` keeps the selected tab in the middle of a scrolling row and, on a
+  phone whose row does not hold every tab, adds a button that lists them all in a bottom sheet.
+- A full-height layer (a drawer, a dialog, the kit drawers) is sized in `dvh` after a `vh` fallback: with `vh` alone a
+  phone's browser bar covers its footer (Save). A control shown on hover is always shown where there is no hover
+  (`@media (hover: none)`).
 - A button with icon + text drops its text on mobile via `icon-only-mobile`. It keeps an accessible label. The page's
   primary actions (Save, Publish, Approve) keep their text (R7).
-- Fixed-bottom elements sit above `var(--bottom-bar-height)`.
+- Fixed-bottom elements sit above `var(--bottom-bar-height)`; a toast does too, and one confirmation (positive or
+  informative) replaces the previous one ("changes applied" then "saved" reads as "saved"), while errors and warnings
+  stay until read.
+- A page title takes two lines on a phone before its ellipsis (PageHeader). A tab bar label takes two lines; an entry
+  whose label does not fit them has a `shortLabelKey` (`nav_short.*`) for the tab bar only.
+- A list keeps the name and the actions on a phone's row: the status and other short facts are `mobile: "sub"` lines
+  under the name. `Pagination` shows five page slots on a phone, so it fits beside the FAB's lane.
 
 ## Copy
 

@@ -86,6 +86,8 @@ export const routeTabPanel = ({ idPrefix }, route) => ({
   "aria-labelledby": `${idPrefix}-tab-${route}`,
 });
 
+// `shortLabelKey`: the phone tab bar's label where the full one does not fit a five-entry bar in two lines (about
+// 72 px a line at 12 px); the sidebar and the menus keep `labelKey`.
 export function buildNavRoutes() {
   const defaultLang = (process.env.VUE_APP_LANG || "EN").toLowerCase();
   return [
@@ -99,6 +101,7 @@ export function buildNavRoutes() {
     {
       route: "/pages/layout-extender",
       labelKey: "nav.layout_extender",
+      shortLabelKey: "nav_short.layout_extender",
       icon: "diagram-next",
       query: { lg: defaultLang },
       app: ["pages"],
@@ -234,6 +237,7 @@ export function buildNavRoutes() {
     {
       route: "/stock-alerts",
       labelKey: "nav.stock_alerts_demand",
+      shortLabelKey: "nav_short.stock_alerts_demand",
       icon: "hourglass-half",
       query: {},
       app: ["stockAlerts"],
@@ -269,6 +273,7 @@ export function buildNavRoutes() {
     {
       route: "/emails",
       labelKey: "nav.email_dashboard",
+      shortLabelKey: "nav_short.email_dashboard",
       icon: "at",
       query: {},
       app: ["emails"],
@@ -340,6 +345,7 @@ export function buildNavRoutes() {
       // cross-source dashboard — RealProducts touched by auto-EAN-match
       route: "/atlas/auto-matched",
       labelKey: "nav.atlas_auto_matched",
+      shortLabelKey: "nav_short.atlas_auto_matched",
       icon: "link",
       query: {},
       app: ["atlas"],
@@ -464,6 +470,7 @@ export function buildNavRoutes() {
     {
       route: "/enrichment",
       labelKey: "nav.enrichment_review",
+      shortLabelKey: "nav_short.enrichment_review",
       icon: "wand-magic-sparkles",
       query: {},
       app: ["enricher"],

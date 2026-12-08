@@ -240,6 +240,19 @@ describe("BottomTabBar", () => {
     expect(nav.get("[aria-current='page']").attributes("href")).toBe("/crm/companies");
   });
 
+  it("names an entry by its short label where it has one, the full one in the title", async () => {
+    setViewport(false);
+    const entries = [
+      { route: "/pages/content", labelKey: "nav.content_list", icon: "file-code" },
+      { route: "/pages/layout-extender", labelKey: "nav.layout_extender", shortLabelKey: "nav_short.layout_extender", icon: "diagram-next" },
+    ];
+    const labels = mountIt(BottomTabBar, { entries, current: "/pages/content" }).findAll(".bottom-tab-bar__label");
+    // $t answers keys in this suite.
+    expect(labels.map((label) => label.text())).toEqual(["nav.content_list", "nav_short.layout_extender"]);
+    expect(labels[0].attributes("title")).toBeUndefined();
+    expect(labels[1].attributes("title")).toBe("nav.layout_extender");
+  });
+
   it("is hidden with one entry and on meta.noBottomBar", async () => {
     await goTo("/checkout-orders/orders", { panel: "checkout" });
     expect(mountIt(BottomTabBar).find("nav").exists()).toBe(false);

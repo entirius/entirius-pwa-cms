@@ -13,7 +13,7 @@ BasicDatePicker, BasicImage, BasicInput, BasicLogo, BasicMenu, BasicModal, Basic
 BasicSwitch, BasicTabs, BasicTextarea, BasicTooltip, BasicWysiwyg, BottomTabBar, Breadcrumbs, BulkActionBar,
 ChannelMultiSelect, ColorInput, ConfirmDialog, CountBadge, DataTable, EmptyState, EntitySearchPicker, FilterChip,
 FloatingActions, FormField, IconButton, Loader, MediaTile, MobileFilterPanel, MobileMenu, NoticeMe, NumberInput,
-PageHeader, PageLayout, Pagination, PanelCard, SegmentedControl, SidebarNav, SidebarNavGroup, SidebarNavItem,
+PageHeader, PageLayout, Pagination, PanelCard, ProductThumb, SegmentedControl, SidebarNav, SidebarNavGroup, SidebarNavItem,
 SideDrawer, StanceSwitcher, StatusBadge, SubscriberSetter, Tag, TranslationsDrawer, UserMenu.
 
 New boots use `<script setup>` (plain JS). See `FloatingActions/index.vue` and
@@ -76,14 +76,19 @@ never drops below the header or an untruncated cell, and on a phone shrinks to t
 the value, or a slot cell's rendered text; on for cells without a slot and not `max-content` — a truncated
 `max-content` column would shrink to its header; a truncated `fr` column is at least
 max(120 px, its header)), `numeric` (right, tabular figures, no wrap), `actions` (right-aligned buttons,
-`max-content` track), `priority` (2 hidden at `max-tablet` ≤ 768 px, 3 below 1024 px). A status (badge) column never
-truncates: `width: "max-content"`. An empty value renders "—".
+`max-content` track), `priority` (2 hidden at `max-tablet` ≤ 768 px, 3 below 1024 px), `mobile` (the phone mode, ≤ 768 px:
+`"sub"` = no column there but a line under the row's title cell, its own `cell-{key}` slot or value, wrapped, never cut;
+`"media"` = shown even with a `priority`; `"title"` = the cell the sub lines go under, else the first `fr` column). A
+status (badge) column never truncates: `width: "max-content"`. An empty value renders "—".
 
-Pagination: `v-model:page` + `pages` (see § P3 display).
+Pagination: `v-model:page` + `pages` (see § P3 display); seven page slots, five on a phone (≤ 768 px).
+BottomTabBar: an entry's label in up to two lines; `shortLabelKey` (nav-routes) replaces it there, the full label in
+its `title`.
 
 Sort: prop-gated, header click cycles null -> asc -> desc -> null, emits only
 (parent handles sorting).
-Selection: prop-gated, Shift+click range, Ctrl/Cmd+click toggle. The
+Selection: prop-gated, Shift+click range, Ctrl/Cmd+click toggle; a click on the row selects it only when no
+`row-click` listener opens it (an opening list selects through the checkbox). The
 component exposes `clearSelection()` (via `defineExpose`) for parent-driven
 deselect after bulk actions — call it through a template ref.
 
@@ -281,7 +286,9 @@ Catalogue: `#overlays` (`#basic-modal`, `#confirm-dialog`, `#secret-reveal`, `#s
   breaks a row wider than its box onto a second line instead of scrolling it (the company card: every tab in sight).
   Tab `i` is `id="<idPrefix>-tab-<value>"` with `aria-controls="<idPrefix>-panel-<value>"`: the call site renders the
   panel as `<div role="tabpanel" :id="…-panel-<value>" :aria-labelledby="…-tab-<value>">`. Empty `options` render
-  nothing. An option's `testid` lands on its tab.
+  nothing. An option's `testid` lands on its tab. A scrolling row brings the selected tab to its middle; on a phone
+  (≤ 768 px) a row that does not hold every tab ends in a button (`data-testid="tabs-all"`) that lists them all as a
+  `BasicMenu sheet`, the selected one checked.
 - **`BasicCard`** — the card of `.page-card` (border-subtle, `--radius-3xl`, 24 px / 16 px below tablet): `title`
   (section title, Inter 600 16 px), `actions` slot (an ActionBar, right of the title), default slot; `gap` puts
   16 px between the children (off by default: children with their own `mb-*` keep their spacing). `flat` drops the
@@ -290,6 +297,9 @@ Catalogue: `#overlays` (`#basic-modal`, `#confirm-dialog`, `#secret-reveal`, `#s
   `description`, `locked` + `lockedText` (opacity .5, lock, not focusable, no click), emits `click`; `surface-card`
   gradient, `--radius-3xl`, padding and gap 20 px, a plain 24 px icon, title and description 12 px apart; root class
   `panel-card` (e2e hook). The page sets `data-fid="panel-card"` on the one card Figma measures (Home: the first).
+- **`ProductThumb`** — a product's picture in a list row (40 px square, `surface-raised`): `src` (the API's media path or a
+  full URL; none = the image placeholder), `alt` (the product's name). The PIM product list and the warehouse stock
+  table use it, in a DataTable column with `mobile: "media"`.
 - **`MediaTile`** — media grid tile, 188 wide (150 below tablet) with a square image, `surface-raised`: `src` (none = image
   placeholder; `video` = a play badge over the image and the video icon as the placeholder; the image fills the box, `object-fit: cover`), `alt`, `caption` (truncated, full text in `title`), `selected` (accent
   border), `actions` slot (IconButtons `sm`), `overlay` slot (value chips, `Tag`, over the bottom of the image).
@@ -332,10 +342,14 @@ Catalogue: `#display` (`#status-badge`, `#count-badge`, `#tag`, `#basic-tabs`, `
   title row — omitted = the crumbs the shell provides (none without a shell), `[]` = none; `back` (a route location
   pushed on click, or a handler) = a ghost `back` IconButton left of the H1, 20 px gap; `sticky` pins the head (crumbs,
   back, title, meta) under the app header on a phone, flush with it and full width, on the page background (`data-fid="sticky-header"`); the
-  actions row scrolls away. Slots `meta` (chips beside the title, they keep their width and wrap under a title they do not fit beside) and `actions` (an
-  ActionBar): in the title row on desktop while both fit, otherwise wrapped under it right-aligned, and always its own
-  row below 1024 px. The title stays on one line at every width: one longer than its row ends with an ellipsis and carries the full
-  text in its `title` attribute; `wrapTitle` gives a long name (an article topic) two lines before the ellipsis. More
+  actions row scrolls away. Slots `meta` (chips beside the title, they keep their width and wrap under a title they do not fit beside), `controls`
+  (a pick of what the page shows or saves with it: a content language, a warehouse, the document's channels; never an
+  action; it follows the read-only mode, a pick that only reads wraps itself in `ReadonlyOff`) and `actions` (an
+  ActionBar): in the title row on desktop while they fit, otherwise wrapped under it right-aligned, and always rows of
+  their own below 1024 px. The header in a `PageLayout`'s `header` slot pins its actions row below 1024 px: it sticks to
+  the top of the scroll body (`data-testid="page-actions"`), the head and the controls scroll away, and `sticky` is
+  ignored there (two sticky rows would eat a phone). A PageHeader elsewhere (the shell's fallback, a card) never pins. The title stays on one line from the tablet up: one longer than its row ends with an ellipsis and carries the full
+  text in its `title` attribute; `wrapTitle` gives a long name (an article topic) two lines before the ellipsis; on a phone (≤ 768 px) every title gets them. More
   `meta` chips than the row holds wrap inside it. Slot `tabs` (a `RouteTabs`: the screen's sections) takes a full-width
   row under the title row, and the `description` moves under it (it describes the tab); below 1024 px the actions row
   follows them, so a phone reads title → tabs → description → actions.
@@ -536,7 +550,7 @@ the component recipe.
 - One `PageLayout` per view: `#header` = `PageHeader` (the only H1), `#toolbar` = the search and filter row, default
   slot = the content, `#footer` = `Pagination`. `roomy` only on the Figma frames (Home, content list, gallery).
 - Page actions: PageHeader `actions` → `ActionBar` (R5). Panel-wide controls (channel selector): PageHeader `meta` or
-  the ActionBar. „Tłumacz sklep” is the Translation page's primary action, in no Pim view. No panel toolbar strip, no
+  the ActionBar; a pick of what the page shows (content language, warehouse): PageHeader `controls`. „Tłumacz sklep” is the Translation page's primary action, in no Pim view. No panel toolbar strip, no
   `<Teleport to="#…toolbar">`.
 - A route without a PageHeader still gets one H1: the shell's fallback `PageHeader` (crumbs + the route's `titleKey`).
 - `FloatingActions` keeps its own inset (24 px desktop, 16 px above the tab bar); a view passes `actions` / `pill`,

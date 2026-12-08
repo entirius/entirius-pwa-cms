@@ -73,3 +73,16 @@ export function scopeLabel(value) {
 export function featureTypeTone(value) {
   return FEATURE_TYPES.find(t => t.value === value)?.tone ?? "neutral"
 }
+
+/** Product visibility (django-pim `Product.visibility`); the API's `visibility` text is English, the UI reads these. */
+export const VISIBILITIES = [
+  { value: 1, labelKey: "pim.vis_not_visible" },
+  { value: 2, labelKey: "pim.vis_catalog" },
+  { value: 3, labelKey: "pim.vis_search" },
+  { value: 4, labelKey: "pim.vis_catalog_search" },
+]
+
+/** i18n key of a visibility value; null for an unset or unknown one (0, "Unknown") */
+export function visibilityLabelKey(value) {
+  return VISIBILITIES.find(v => v.value === value)?.labelKey ?? null
+}

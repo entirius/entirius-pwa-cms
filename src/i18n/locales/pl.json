@@ -2,14 +2,14 @@
   "nav": {
     "home": "Strona główna",
     "content_list": "Lista treści",
-    "layout_extender": "Rozszerzenie layoutu",
+    "layout_extender": "Rozszerzenia układu",
     "gallery": "Galeria",
     "content_sets": "Zestawy treści",
     "attr_editor": "Edytor atrybutów",
     "docs": "Dokumentacja",
     "pim_products": "Produkty",
     "pim_categories": "Kategorie",
-    "pim_feature_sets": "Zestawy atrybutow",
+    "pim_feature_sets": "Zestawy atrybutów",
     "pim_features": "Atrybuty",
     "pim_gap_definitions": "Reguły jakości",
     "dp_points": "Punkty",
@@ -74,6 +74,13 @@
     "leads_reports": "Raporty",
     "leads_deal_stages": "Etapy lejka",
     "leads_pipeline": "Lejek"
+  },
+  "nav_short": {
+    "layout_extender": "Układ",
+    "stock_alerts_demand": "Popyt",
+    "email_dashboard": "Ustawienia e-mail",
+    "atlas_auto_matched": "Połączone",
+    "enrichment_review": "Przegląd"
   },
   "login": {
     "welcome": "Zaloguj się",
@@ -219,7 +226,10 @@
     "translate_all_description": "Przetłumacz wszystkie strony na wybrane języki za pomocą AI",
     "tiles_one": "1 kafelek",
     "tiles_few": "{count} kafelki",
-    "tiles_many": "{count} kafelków"
+    "tiles_many": "{count} kafelków",
+    "tiles_max": "maks. {max}",
+    "tiles_over_max": "ponad limit {max}",
+    "copied": "Skopiowano"
   },
   "gallery": {
     "close": "Zamknij",
@@ -348,7 +358,9 @@
   },
   "order": {
     "drag_to_reorder": "Przeciągnij, aby zmienić kolejność",
-    "no_items": "Brak elementów do ustawienia"
+    "no_items": "Brak elementów do ustawienia",
+    "move_up": "Przesuń wyżej",
+    "move_down": "Przesuń niżej"
   },
   "config": {
     "core_type": "Typ",
@@ -359,14 +371,14 @@
     "banner_type": "Typ banera",
     "width": "Szerokość",
     "tile_align": "Wyrównanie kafelka",
-    "margin": "Bez marginesu",
+    "margin": "Margines",
     "form_type": "Typ formularza",
     "grid": "Siatka / Slider",
     "grid_mobile": "Siatka mobile",
     "grid_desktop": "Siatka desktop",
     "rating": "Ocena",
     "config_part": "Konfiguracja",
-    "props_handlers": "Handlery właściwości"
+    "props_handlers": "Pola sekcji"
   },
   "config_option": {
     "section-hero-slider": "Slider główny",
@@ -417,10 +429,13 @@
     "banner": "Baner",
     "container": "Kontener",
     "full_width": "Pełna szerokość",
+    "content_width": "Szerokość treści",
     "left": "Lewo",
     "right": "Prawo",
     "with_margin": "Z marginesem",
     "no_margin": "Bez marginesu",
+    "margin_true": "Z marginesem",
+    "margin_false": "Bez marginesu",
     "contact": "Kontakt",
     "advices": "Porady",
     "product": "Produkt",
@@ -503,6 +518,7 @@
     }
   },
   "common": {
+    "all_sections": "Wszystkie sekcje",
     "save": "Zapisz",
     "actions": "Akcje",
     "delete": "Usuń",
@@ -539,7 +555,8 @@
     "selected_count": "Wybrano: {count}",
     "breadcrumb": "Ścieżka nawigacji",
     "color_picker": "Wybierz kolor",
-    "pick_date": "Wybierz datę"
+    "pick_date": "Wybierz datę",
+    "translations_of": "Tłumaczenia — {title}"
   },
   "notifications": {
     "doc_saved": "Dokument zapisany!",
@@ -547,7 +564,8 @@
     "error": "Coś poszło nie tak",
     "save_error": "Zapis nie powiódł się",
     "success": "Sukces",
-    "success_fun": "Dajesz, tygrysie!",
+    "saved": "Zapisano",
+    "applied": "Zmiany zastosowane, zapisz dokument",
     "deleted": "Pomyślnie usunięto",
     "unexpected_error": "Wystąpił nieoczekiwany błąd",
     "photo_uploaded": "Zdjęcie wgrane",
@@ -562,7 +580,7 @@
     "toggle_menu": "Menu akcji"
   },
   "panels": {
-    "pages": "Pages",
+    "pages": "Strony",
     "pages_desc": "Zarządzanie treścią — strony statyczne, wpisy blogowe, treści produktowe i kategorie",
     "pim": "PIM",
     "pim_desc": "Zarządzanie informacją produktową — atrybuty, katalogi, dane produktowe",
@@ -615,6 +633,7 @@
     "warehouses": "Magazyny",
     "warehouse": "Magazyn",
     "select_warehouse": "Wybierz magazyn",
+    "source": "Źródło",
     "source_manual": "Ręczny",
     "source_integration": "Integracja",
     "last_synced": "Ostatnia synchronizacja",
@@ -622,6 +641,7 @@
     "time_ago_hours": "{hours} godz. temu",
     "time_ago_days": "{days} dni temu",
     "sku": "SKU",
+    "product": "Produkt",
     "quantity": "Ilość",
     "dispatch_time": "Czas realizacji",
     "dispatch_hours": "{hours}h",
@@ -1006,6 +1026,9 @@
     "tab_variants": "Warianty",
     "tab_audit_log": "Historia zmian",
     "media_gallery": "Galeria mediów",
+    "media_count_one": "1 plik",
+    "media_count_few": "{count} pliki",
+    "media_count_many": "{count} plików",
     "upload_image": "Wgraj zdjęcie",
     "upload_file": "Wgraj",
     "drop_files_here": "Upuść pliki tutaj lub kliknij, aby wgrać",
@@ -1945,7 +1968,7 @@
     "label": "Etykieta",
     "display_as": "Wyświetl jako",
     "simple_link": "Prosty link",
-    "mega_menu": "Mega Menu",
+    "mega_menu": "Megamenu",
     "link_type": "Typ linku",
     "category": "Kategoria",
     "content_page": "Strona",
@@ -1970,6 +1993,7 @@
     "banner": "Baner",
     "links": "Linki",
     "heading": "Nagłówek",
+    "edit_heading": "Edytuj nagłówek",
     "preview": "Podgląd",
     "delete_confirm": "Czy na pewno chcesz usunąć ten element?",
     "link_value": "Wartość linku",

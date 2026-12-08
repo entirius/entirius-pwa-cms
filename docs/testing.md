@@ -94,8 +94,10 @@ The leads specs that write (`p5-leads-deals-board`, `p5-leads-shell`) create the
 suite's channel, never on the demo CRM of `sloik-firmy`.
 
 Helpers: `tests/helpers/auth.js` (`login(page)`, `logout(page)`, `selectSuiteChannel(page)`),
-`error-collector.js`, `suppliers-mock.js`, `suppliers-live-fixtures.js`.
-Fixture data: `tests/fixtures/` (`dataset.js`, the access catalogue snapshot, the profile schema).
+`error-collector.js`, `suppliers-mock.js`, `suppliers-live-fixtures.js`, `api-mock.js` (`installApiMock(page)`: every
+API request answered from `tests/fixtures/mobile-api.json`, GETs recorded from the Słoik Chwil demo shop; writes are
+logged and echoed; an unrecorded GET answers 404 and lands in `missing`).
+Fixture data: `tests/fixtures/` (`dataset.js`, the access catalogue snapshot, the profile schema, `mobile-api.json`).
 
 | npm script | Spec file(s) | Covers |
 |---|---|---|
@@ -115,6 +117,7 @@ Fixture data: `tests/fixtures/` (`dataset.js`, the access catalogue snapshot, th
 | — | `pim-category-tree.spec.js` | Category tree: flat search results, "Show in tree" |
 | — | `13-pim-quality.spec.js`, `14-pim-quality-rules.spec.js`, `15-pim-quality-rules-offcompat.spec.js` | PIM quality/gap rules, soft-compat with older backends |
 | — | `16-error-feedback.spec.js` | API error surface in the UI |
+| — | `36-mobile-panel.spec.js` | The shop panel on a phone (390 × 844, touch) and one desktop check (1440), on the mocked API (`api-mock.js`), no backend: the pinned Save on the product card, the stock table and the page builder; every product tab one tap away; the product and stock rows with picture, name and SKU, a tap that opens without ticking, one PIM `sku__in` request per stock page; the builder's inserter and order arrows; the navigation editor's heading pencil and wrapping add row; no sideways scroll; every request recorded. Serve the CMS with `VUE_APP_API_URL=http://api.mock.test VUE_APP_CHANNEL=sloik-pl VUE_APP_LANG=PL`, run `CMS_MOCK_API=1 CMS_BASE_URL=<its URL> npx playwright test tests/e2e/36-mobile-panel.spec.js` (skipped without `CMS_MOCK_API`) |
 | — | `18-ai-toolbox-state.spec.js` | The translate dialog's hint and Estimate, and the header warning, per AI toolbox state (health answer replaced, read-only) |
 | — | `access-users.spec.js` | Admin, viewer, editor and customer see what their roles allow; the gate refuses the viewer's write; one toast per refusal burst (seeded users, read-only) |
 | — | `access-secret.spec.js` | A new token's value never leaves SecretReveal (writes: one application and one token, revoked and deactivated in cleanup — the API deletes neither, so each run leaves an inactive `e2e-secret-<run>` application until the next `make seed`, and ApplicationList reads one token list per application) |

@@ -53,7 +53,7 @@
                       value,
                       variants,
                     });
-                    return { ...opt, label: tOption(value) || opt.label };
+                    return { ...opt, label: tOption(value, prop) || opt.label };
                   }
                 )
               "
@@ -106,7 +106,7 @@
                       value,
                       variants,
                     });
-                    return { ...opt, label: tOption(value) || opt.label };
+                    return { ...opt, label: tOption(value, prop) || opt.label };
                   }
                 )
               "
@@ -389,6 +389,7 @@
   </div>
 </template>
 <script>
+import { configOptionLabel } from "@/utils/configOptionLabel";
 import { useNotifyStore } from "@/stores/notify";
 import { useHandyStore } from "@/stores/handy";
 import {
@@ -489,14 +490,9 @@ export default {
     tConfig(prop) {
       return this.$t("config." + prop);
     },
-    tOption(value) {
-      // Custom $t returns the key itself when a translation is missing.
-      // For numeric-valued props (dye, variant) there is no `config_option.N`
-      // key, so return "" in that case and let the caller fall back to the
-      // option's own `label` from the config.
-      const key = "config_option." + value;
-      const translated = this.$t(key);
-      return translated === key ? "" : translated;
+    // "" for an untranslated option (numeric dye / variant values): the caller falls back to the config's label.
+    tOption(value, prop) {
+      return configOptionLabel(this.$t, value, prop);
     },
     tProp(prop) {
       return this.$t("prop." + prop);
@@ -630,7 +626,7 @@ export default {
       if (!reset)
         this.notify.spawnNotification({
           title: this.$t("notifications.success"),
-          msg: this.$t("notifications.success_fun"),
+          msg: this.$t("notifications.applied"),
           type: "informative",
         });
       this.open_Handykit({});

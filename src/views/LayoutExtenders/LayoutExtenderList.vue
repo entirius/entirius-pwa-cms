@@ -149,10 +149,12 @@ export default {
           truncate: true,
           title: (row) => row.name || row.uid,
         },
-        { key: "type", label: this.$t("layout_extender.type"), width: "120px", priority: 2 },
-        { key: "language", label: this.$t("layout_extender.language"), width: "100px", priority: 2 },
+        // A phone reads the type and the language under the name: one name per language is the usual set.
+        { key: "type", label: this.$t("layout_extender.type"), width: "120px", priority: 2, mobile: "sub" },
+        { key: "language", label: this.$t("layout_extender.language"), width: "100px", priority: 2, mobile: "sub" },
         { key: "channels", label: this.$t("layout_extender.channels"), width: "160px", priority: 2 },
-        { key: "status", label: this.$t("layout_extender.status"), width: "max-content" },
+        // A phone keeps the name and the actions on the row; the status reads under the name with the type and language.
+        { key: "status", label: this.$t("layout_extender.status"), width: "max-content", mobile: "sub" },
         { key: "updated_at", label: this.$t("layout_extender.updated"), width: "160px", priority: 2 },
         { key: "actions", label: this.$t("layout_extender.actions"), align: "right", actions: true },
       ];

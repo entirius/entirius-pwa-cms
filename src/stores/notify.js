@@ -5,6 +5,7 @@ import { t } from '@/i18n'
 
 const MAX_VISIBLE = 3
 const DEFAULT_TIMEOUT = 5000
+const CONFIRMATIONS = new Set(['positive', 'informative'])
 
 // Module-scope (not reactive) — setTimeout handles and pause state per uuid.
 const timers = new Map()       // uuid -> setTimeout handle
@@ -38,10 +39,18 @@ export const useNotifyStore = defineStore('notify', () => {
     )
   }
 
+  // A newer confirmation supersedes the older ones ("changes applied" then "document saved" reads as the second only):
+  // one success at a time, so a phone's toast never stacks over the tab bar. Errors and warnings stay until read.
+  function dropConfirmations() {
+    pending.value = pending.value.filter((n) => !CONFIRMATIONS.has(n.type))
+    notifications.value.filter((n) => CONFIRMATIONS.has(n.type)).forEach((n) => hideNotification(n.uuid))
+  }
+
   function spawnNotification({ title = '', msg = '', type = 'positive', timeout = DEFAULT_TIMEOUT, covers = [] }) {
     msg = unref(msg) || ''
     if (!title && !msg) msg = t('notifications.error') // never spawn an empty toast
     if (type === 'negative' && isCovered(msg)) return null
+    if (CONFIRMATIONS.has(type)) dropConfirmations()
     const uuid = `alert-${uuidv4()}`
     const cover = covers.filter(Boolean)
     const item = { uuid, title, msg, type, timeout, covers: cover, quiet: cover.length > 0 }

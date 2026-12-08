@@ -279,6 +279,8 @@ export default {
           label: this.$t("builder.status"),
           width: "110px",
           align: "center",
+          // A phone keeps the name and the actions on the row; the status reads under the name.
+          mobile: "sub",
         },
         { key: "actions", label: "", align: "right", actions: true },
       ];

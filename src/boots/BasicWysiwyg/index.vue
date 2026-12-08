@@ -628,10 +628,12 @@ export default {
 .focus-mode-editor {
   position: fixed;
   top: 5vh;
+  top: 5dvh;
   left: 50%;
   transform: translateX(-50%);
   width: min(56rem, 92vw);
   height: 90vh;
+  height: 90dvh;
   z-index: 201;
   background-color: var(--surface-base);
   border-radius: var(--radius-lg);
