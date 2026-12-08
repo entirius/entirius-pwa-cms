@@ -80,7 +80,7 @@ const company = (id, extra = {}) => ({
   phone: '',
   ...extra,
 });
-const TOKEN = '0123456789abcdef0123456789abcdef';
+const TOKEN = 'selection-token-mock';
 const TASK = {
   id: 31,
   subject_ref: 'leads.Company:7',
