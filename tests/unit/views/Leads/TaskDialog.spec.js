@@ -13,6 +13,8 @@ vi.mock("@/api/leads/api", () => leads);
 const notify = vi.hoisted(() => ({ spawnNotification: vi.fn(), hideNotification: vi.fn(), notifications: [] }));
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => notify }));
 vi.mock("@/stores/access", () => ({ useAccessStore: () => ({ me: { user: { id: 7 } } }) }));
+const todoVersion = vi.hoisted(() => ({ at: false }));
+vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isModuleAtLeast: (key) => key === "todo" && todoVersion.at }) }));
 
 import TaskDialog from "@/views/Leads/TaskDialog.vue";
 import { setControl } from "./leadsFrame";
@@ -29,7 +31,10 @@ const opened = async (props) => {
 
 // Plan 15: one dialog for every task action.
 describe("Leads → task dialog", () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    todoVersion.at = false;
+  });
 
   it("Add task needs a title, then posts the company's subject, the contact and the caller as owner", async () => {
     const wrapper = await opened({ mode: "add", company });
@@ -60,7 +65,33 @@ describe("Leads → task dialog", () => {
     expect(todo.POST_Task).toHaveBeenCalledWith(
       expect.objectContaining({ title: "Call", kind: "phone", due_at: null, note: "", owner_id: 7, subject_ref: "leads.Company:5" })
     );
-    expect(todo.POST_TaskDone).toHaveBeenCalledWith(9, "Interested");
+    expect(todo.POST_TaskDone).toHaveBeenCalledWith(9, { outcome: "Interested" });
+  });
+
+  // F15 (todo >= 0.2.0): a call says its result; Log call is one request, Mark done sends whom it reached and when next
+  it("Log call needs the result and creates the done call in one request", async () => {
+    todoVersion.at = true;
+    const wrapper = await opened({ mode: "call", company });
+    await byTestid(wrapper, "task-submit").trigger("click");
+    expect(todo.POST_Task).not.toHaveBeenCalled();
+    setControl(wrapper, "call-result", "not_answered");
+    setControl(wrapper, "call-next-attempt", "2026-12-10 09:00");
+    await byTestid(wrapper, "task-submit").trigger("click");
+    await flushPromises();
+    expect(todo.POST_Task).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: "phone", done: { outcome: "", result: "not_answered", next_attempt_at: new Date("2026-12-10T09:00").toISOString() } })
+    );
+    expect(todo.POST_TaskDone).not.toHaveBeenCalled();
+  });
+
+  it("Mark done of a phone task sends the result and the contact reached", async () => {
+    const task = { id: 4, kind: "phone", title: "Call", result: "", subject_ref: "leads.Company:5", contact_ref: "" };
+    const wrapper = await opened({ mode: "done", task, company });
+    setControl(wrapper, "call-result", "meeting_booked");
+    setControl(wrapper, "call-contact", 3);
+    await byTestid(wrapper, "task-submit").trigger("click");
+    await flushPromises();
+    expect(todo.POST_TaskDone).toHaveBeenCalledWith(4, { outcome: "", result: "meeting_booked", next_attempt_at: null, contact_ref: "leads.Contact:3" });
   });
 
   it("Log call refused on a field it does not show closes with the API's message, never stuck open", async () => {
@@ -152,5 +183,23 @@ describe("Leads → task dialog", () => {
     const wrapper = await opened({ mode, company, task });
     const actions = wrapper.findComponent({ name: "BasicModal" }).props("actions");
     expect(actions.find((action) => action.testid === "task-close").label).toBe("Cancel");
+  });
+
+  // A develop todo reports 0.1.0 but wants a result: its 400 turns the dialog into the result form, input kept.
+  // Last in the file: what it teaches `callResults` (this todo takes results) holds for the rest of the module.
+  it("Log call refused for a missing result asks for it in place and then closes the task it created", async () => {
+    todo.POST_TaskDone.mockRejectedValueOnce({ response: { status: 400, data: { error: "validation_error", message: "A phone task needs a result.", details: [{ field: "result", description: "required" }] } } });
+    const wrapper = await opened({ mode: "call", company });
+    setControl(wrapper, "task-outcome", "Interested");
+    await byTestid(wrapper, "task-submit").trigger("click");
+    await flushPromises();
+    expect(wrapper.emitted("update:open")).toBeUndefined();
+    expect(notify.spawnNotification).not.toHaveBeenCalledWith(expect.objectContaining({ type: "negative" }));
+    expect(byTestid(wrapper, "call-result").exists()).toBe(true);
+    setControl(wrapper, "call-result", "answered");
+    await byTestid(wrapper, "task-submit").trigger("click");
+    await flushPromises();
+    expect(todo.POST_Task).toHaveBeenCalledTimes(1);
+    expect(todo.POST_TaskDone).toHaveBeenLastCalledWith(9, { outcome: "Interested", result: "answered", next_attempt_at: null });
   });
 });

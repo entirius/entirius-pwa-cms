@@ -46,7 +46,29 @@
           data-testid="company-lead-type"
           @update:model-value="retype"
         />
+        <!-- F1: who works the company; a change says what it does to the automation first -->
+        <BasicSelect
+          v-if="hasContactMode(company)"
+          class="company__select"
+          :model-value="company.contact_mode"
+          :options="modeOptions"
+          :floating-label="$t('leads.contact_mode.title')"
+          :aria-label="$t('leads.contact_mode.title')"
+          :disabled="readonly"
+          data-testid="company-contact-mode"
+          @update:model-value="askMode"
+        />
       </div>
+      <ConfirmDialog
+        :open="Boolean(pendingMode)"
+        :title="pendingMode ? $t('leads.contact_mode.confirm_title', { mode: contactModeLabel(pendingMode) }) : ''"
+        :message="pendingMode ? contactModeEffect(pendingMode, company.contact_mode) : ''"
+        :confirm-label="$t('leads.contact_mode.confirm')"
+        :cancel-label="$t('common.cancel')"
+        confirm-testid="company-contact-mode-confirm"
+        @confirm="changeMode"
+        @cancel="pendingMode = null"
+      />
       <BasicTabs class="company__tabs" wrap id-prefix="company" :options="tabOptions" :model-value="tab" @update:model-value="openTab" />
       <div :id="`company-panel-${tab}`" class="company__panel" role="tabpanel" :aria-labelledby="`company-tab-${tab}`">
         <section v-if="tab === 'overview'" class="flex-column gap-8">
@@ -90,6 +112,7 @@ import { useAccessStore } from "@/stores/access";
 import { useMuninStore } from "@/stores/munin";
 import { activityActor, activityText } from "@/utils/leadsLabels";
 import { outboundOn } from "@/utils/leadsOutbound";
+import { contactModeEffect, contactModeLabel, contactModeOptions, hasContactMode } from "@/utils/contactMode";
 import { formatTime } from "@/utils/leadsTime";
 import { companySubjectRef } from "@/utils/subjectRef";
 import { GET_Tasks } from "@/api/todo/api";
@@ -234,6 +257,21 @@ function transition(stageKey) {
   return change(() => POST_Transition(company.value.id, stageKey), t("leads.board.move_failed"));
 }
 
+// F1: the contact mode changes after the confirmation (to AI the company enters the mail queue, away from AI its
+// automation stops); the answer replaces the card, its timeline says what happened.
+const modeOptions = contactModeOptions({ describe: true });
+const pendingMode = ref(null);
+
+function askMode(mode) {
+  if (mode !== company.value.contact_mode) pendingMode.value = mode;
+}
+
+function changeMode() {
+  const mode = pendingMode.value;
+  pendingMode.value = null;
+  return change(() => PATCH_Company(company.value.id, { contact_mode: mode }), t("leads.review.error"));
+}
+
 function retype(code) {
   if (code === company.value.lead_type) return;
   return change(() => PATCH_Company(company.value.id, { lead_type: code }), t("leads.review.error"));
@@ -245,11 +283,16 @@ async function open() {
   const opening = ++opened;
   company.value = null;
   loadError.value = "";
+  // 00015 T4: an address that is no company id (`/crm/companies/abc`) is a missing company, not a failed action
+  if (!/^\d+$/.test(String(route.params.id))) {
+    loadError.value = t("leads.company.not_found");
+    return;
+  }
   try {
     await load();
   } catch (err) {
     if (!isCurrent(opening)) return;
-    loadError.value = err?.httpStatus === 404 ? t("leads.company.not_found") : extractApiMessage(err, t("leads.review.error"));
+    loadError.value = (err?.httpStatus ?? err?.response?.status) === 404 ? t("leads.company.not_found") : extractApiMessage(err, t("leads.review.error"));
   }
 }
 

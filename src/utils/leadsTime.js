@@ -45,6 +45,11 @@ export function sendState(slot, now = Date.now()) {
 // C-31: Send now only pulls `scheduled_at` to the channel clock — a mail already at the clock cannot move earlier.
 export const canSendNow = (message) => Boolean(message.scheduled_at) && new Date(message.scheduled_at) > new Date();
 
+// F11: a waiting hand-written mail may leave outside the queue, not twice; where the API names its author
+// (`created_by_id`), only the author may (the service refuses anyone else with FORCE_NOT_ALLOWED).
+export const canForce = (message, userId) =>
+  Boolean(message?.composed) && !message.forced_at && (message.created_by_id == null || message.created_by_id === userId);
+
 const dayKey = (date, timeZone) => date.toLocaleDateString("en-CA", { timeZone }); // "2026-09-15"
 
 // One format for every Leads/notification timestamp: 24 h "HH:MM" in the channel time zone, with "DD.MM" in

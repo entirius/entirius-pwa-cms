@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mount, flushPromises } from "@vue/test-utils";
+import { createPinia, setActivePinia } from "pinia";
 
 const api = vi.hoisted(() => ({
   GET_Channel: vi.fn(),
@@ -37,6 +38,7 @@ const fieldError = (wrapper, side) =>
 
 describe("Communicator settings", () => {
   beforeEach(() => {
+    setActivePinia(createPinia()); // F11: the waiting table reads who is signed in (author-only force)
     vi.clearAllMocks();
     api.GET_Channel.mockResolvedValue({ data: { mode: "dry_run", sandbox_mailbox: "", live_enabled: false } });
     api.GET_Policy.mockResolvedValue({ data: { timezone: "UTC", sent_today: 0, daily_cap: 10 } });

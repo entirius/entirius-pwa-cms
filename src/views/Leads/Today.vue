@@ -25,8 +25,10 @@
             @click="pick(key)"
           />
         </div>
-        <MobileFilterPanel :active-count="owner === ownerDefault ? 0 : 1" :trigger-label="$t('leads.today.filters')">
+        <MobileFilterPanel :active-count="(owner === ownerDefault ? 0 : 1) + (kind === 'all' ? 0 : 1)" :trigger-label="$t('leads.today.filters')">
           <BasicSelect v-model="owner" :floating-label="$t('leads.today.owner')" :options="ownerOptions" data-testid="today-owner" />
+          <!-- F16: one kind of work at a time (a junior's calls) -->
+          <BasicSelect v-model="kind" :floating-label="$t('leads.task.kind')" :options="kindFilter" data-testid="today-kind" />
         </MobileFilterPanel>
       </div>
     </template>
@@ -74,6 +76,7 @@
               <router-link v-if="row.to" class="t-accent" :class="{ 'line-through': row.status === 'cancelled' }" :to="row.to" :title="row.title" @click.stop>{{ row.title }}</router-link>
               <span v-else :class="{ 'line-through': row.status === 'cancelled' }" :title="row.title">{{ row.title }}</span>
               <span class="show-mobile t-secondary fs-200">{{ row.subject_label }}</span>
+              <TaskContactLine :task="row" />
               <span v-if="row.cancelled" class="t-secondary fs-200" data-testid="task-cancelled-line">{{ row.cancelled }}</span>
               <StatusBadge class="show-mobile as-s" :tone="row.due.tone" :label="row.due.label" data-testid="task-due-inline" />
             </span>
@@ -107,7 +110,7 @@
       <Pagination v-model:page="page" :pages="pages" />
     </template>
 
-    <TaskDialog v-model:open="dialogOpen" :mode="dialogMode" :task="dialogTask" @saved="load" />
+    <TaskDialog v-model:open="dialogOpen" :mode="dialogMode" :task="dialogTask" @saved="onSaved" />
   </PageLayout>
 </template>
 
@@ -128,8 +131,9 @@ import { formatDay } from "@/utils/format";
 import { defaultOwner, outboundOn } from "@/utils/leadsOutbound";
 import { pluralKey } from "@/utils/plural";
 import { routeForSubjectRef } from "@/utils/subjectRef";
+import TaskContactLine from "./TaskContactLine.vue";
 import TaskDialog from "./TaskDialog.vue";
-import { cancelledLine, taskDue } from "./tasks";
+import { cancelledLine, offerMeeting, taskDue } from "./tasks";
 
 // Today (ux/screens/today.md): the panel root. The caller's tasks by chip and owner (django-todo), and the drafts and
 // replies that wait (communicator). Every block gates itself: no todo → the counters only; no communicator → no
@@ -232,10 +236,13 @@ const counters = computed(() => [
   },
 ]);
 
-const ownerParam = () => (owner.value === "all" ? {} : { owner: owner.value });
+// F16: the kind filter; `today/` takes no kind, so a picked kind reads the Due chip as two lists
+const kindFilter = [{ value: "all", label: t("leads.today.kind_all") }, ...["phone", "meeting", "mail", "todo"].map((value) => ({ value, label: t(`leads.task_kind.${value}`) }))];
+const kind = ref("all");
+const ownerParam = () => ({ ...(owner.value === "all" ? {} : { owner: owner.value }), ...(kind.value === "all" ? {} : { kind: kind.value }) });
 
 async function loadDue() {
-  if (owner.value === "me") {
+  if (owner.value === "me" && kind.value === "all") {
     const { data } = await GET_Today();
     upcoming.value = data.upcoming_7d;
     dueCount.value = data.overdue + data.today;
@@ -288,6 +295,11 @@ watch(
   () => route.name === "LeadsToday" && (chip.value = chipFromQuery())
 );
 
+function onSaved(task) {
+  load();
+  offerMeeting(task, { mode: dialogMode, task: dialogTask, open: dialogOpen }); // F15: Meeting booked → add the meeting
+}
+
 function openDialog(mode, task) {
   dialogMode.value = mode;
   // The row shows kind and owner as words: the dialog gets the stored task (N11).
@@ -311,8 +323,8 @@ async function reopen(task) {
   }
 }
 
-watch(owner, () => (page.value = 1));
-watch([chip, owner, page], () => {
+watch([owner, kind], () => (page.value = 1));
+watch([chip, owner, kind, page], () => {
   loading.value = true;
   load();
 });

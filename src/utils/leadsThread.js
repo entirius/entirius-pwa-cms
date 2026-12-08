@@ -1,6 +1,12 @@
-// A thread's subject: its first outbound mail, else its first entry (a thread that starts with a reply).
+// A timeline entry that is a mail: our message or a reply (an older backend names no kind). Other kinds (F4: an
+// escalation, `direction` "") are events of the thread, never a subject or a bubble.
+const MAIL_KINDS = ["message", "reply"];
+export const isMailEntry = (entry) => !entry.kind || MAIL_KINDS.includes(entry.kind);
+
+// A thread's subject: its first outbound mail, else its first mail (a thread that starts with a reply).
 export function threadSubject(timeline = []) {
-  return (timeline.find((entry) => entry.direction === "out") || timeline[0])?.subject || "";
+  const mails = timeline.filter(isMailEntry);
+  return (mails.find((entry) => entry.direction === "out") || mails[0])?.subject || "";
 }
 
 // Messages waiting for the send beat that belong to one thread.

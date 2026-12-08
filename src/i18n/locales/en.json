@@ -556,7 +556,10 @@
     "breadcrumb": "Breadcrumb",
     "color_picker": "Pick a colour",
     "pick_date": "Pick a date",
-    "translations_of": "Translations — {title}"
+    "translations_of": "Translations — {title}",
+    "bulk_select_all_matching": "Select all {total} matching",
+    "bulk_all_matching": "every one that matches the filters",
+    "bulk_working": "Working on it — this can take a moment…"
   },
   "notifications": {
     "doc_saved": "Document saved!",
@@ -4494,7 +4497,9 @@
       "skipped_by": "Draft skipped by {name} · {date}",
       "withdrawn": "Draft withdrawn · {reason}",
       "skipped_reason": "Reason: {reason}",
-      "suppressed_reason": "The recipient may not be mailed (opted out or on the do-not-contact list)"
+      "suppressed_reason": "The recipient may not be mailed (opted out or on the do-not-contact list)",
+      "withdrawn_contact_mode": "the contact mode changed",
+      "forced": "Sent outside the queue by {name} · {date}"
     },
     "send_state": {
       "at": "goes out at {time}",
@@ -4566,7 +4571,13 @@
       "attribute_set_many": "{name} set on {count} companies.",
       "attribute_cleared_one": "{name} cleared on {count} company.",
       "attribute_cleared_few": "{name} cleared on {count} companies.",
-      "attribute_cleared_many": "{name} cleared on {count} companies."
+      "attribute_cleared_many": "{name} cleared on {count} companies.",
+      "has_phone": "Has a phone",
+      "col_phone": "Phone",
+      "bulk_changed": "Nothing was changed: the list changed while you were choosing (companies matching now: {count}). Check them and try again.",
+      "bulk_skipped": "Unchanged (already so): {count}.",
+      "bulk_failed": "{count} could not be changed.",
+      "bulk_retry": "Retry"
     },
     "board": {
       "title": "Board",
@@ -4811,7 +4822,8 @@
       },
       "warning": {
         "bad_attribute": "{name}: the value does not fit the field in {count} row(s); they were imported without it"
-      }
+      },
+      "mode_hint": "New companies from the file get this mode; companies already in the CRM keep theirs."
     },
     "stages": {
       "title": "Company statuses",
@@ -4914,7 +4926,8 @@
       "no_contact": "no contact",
       "wrong_person": "contact flagged as the wrong person",
       "suppressed": "address is on the do-not-contact list",
-      "address_invalid": "address does not exist (bounced)"
+      "address_invalid": "address does not exist (bounced)",
+      "contact_mode": "the company is not in AI mode"
     },
     "add": {
       "title": "Add company",
@@ -4974,7 +4987,8 @@
         "mailboxes": "The addresses mail leaves from, their logins and daily caps",
         "sending-health": "Bounces, opt-outs and complaints; when a mailbox pauses itself",
         "sending": "Sending hours, the sender and the legal footer",
-        "do-not-contact": "Addresses and domains that never get mail"
+        "do-not-contact": "Addresses and domains that never get mail",
+        "analysis": "The AI analysis of a site audit and the fields it fills"
       }
     },
     "reply_type": {
@@ -5017,7 +5031,17 @@
       "next_stopped": "Next: the sequence is stopped",
       "next_resumes": "Next: the sequence resumes on {date}",
       "next_paused": "Next: the sequence is paused until you resume it",
-      "event_settings": "Settings changed: {fields}"
+      "event_settings": "Settings changed: {fields}",
+      "event_contact_mode": "Contact mode: {from} → {to}",
+      "event_automation_stopped": "Automation stopped: {sequences} sequences, {drafts} drafts withdrawn",
+      "event_handover": "Handed over to automation",
+      "event_handover_skipped": "Not handed over to automation: {reason}",
+      "event_follow_up_refused": "Follow-up not created: the company is not in AI mode",
+      "handover_reason": {
+        "stage_not_open": "the status is closed",
+        "no_rule": "no active rule for “contact mode becomes AI”",
+        "conversation_in_progress": "a conversation is in progress"
+      }
     },
     "problem": {
       "legal_footer": "The mail has no legal footer — set the footer in Settings → Send settings",
@@ -5379,7 +5403,8 @@
       "no_tasks_module": "Tasks are not available on this installation",
       "nothing": "Nothing to show here",
       "empty_done": "Nothing done yet — a task lands here when you mark it done",
-      "empty_cancelled": "Nothing cancelled — a task lands here when you cancel it"
+      "empty_cancelled": "Nothing cancelled — a task lands here when you cancel it",
+      "kind_all": "All kinds"
     },
     "task": {
       "add": "Add task",
@@ -5558,7 +5583,8 @@
       "when": "When",
       "trigger": {
         "stage_entered": "gets the status",
-        "intel_ready": "intel is ready"
+        "intel_ready": "intel is ready",
+        "contact_mode_ai": "contact mode becomes AI"
       },
       "do": "Do",
       "action": {
@@ -5592,7 +5618,8 @@
         "skipped": "Skipped",
         "blocked": "Blocked",
         "cooldown": "Held back",
-        "running": "Running"
+        "running": "Running",
+        "waiting": "Waiting for the draft quota"
       },
       "run": {
         "company": "a company",
@@ -5610,7 +5637,27 @@
       },
       "view": "View rule",
       "rule": "Rule",
-      "no_conditions": "No conditions: the rule runs for every company"
+      "no_conditions": "No conditions: the rule runs for every company",
+      "any_open_stage": "Any open status",
+      "arms": {
+        "add": "Add an A/B variant",
+        "add_more": "Add a variant",
+        "variant": "Variant {letter}",
+        "weight": "Weight",
+        "weight_hint": "1–1000: how often this variant is drawn against the others; a company keeps the variant it drew",
+        "share": "{n} % of companies",
+        "remove": "Remove variant",
+        "ab": "A/B",
+        "pick_each": "Pick a template for every variant",
+        "unique": "Each variant needs a different template",
+        "results": "Results per variant",
+        "results_unavailable": "Results per variant need a newer CRM module on the server",
+        "col_arm": "Variant",
+        "col_draws": "Drawn",
+        "col_drafted": "Drafted",
+        "removed": "Removed from the rule",
+        "badge": "A/B: {template} (rule #{rule})"
+      }
     },
     "reports": {
       "title": "Reports",
@@ -5638,7 +5685,8 @@
       "col_reached": "% of the first status",
       "tabs": {
         "pipeline": "Pipeline",
-        "history": "History"
+        "history": "History",
+        "team": "Team"
       }
     },
     "deals": {
@@ -5787,7 +5835,8 @@
         "template_key": "Pick a template",
         "stage_id": "Pick a status",
         "action": "Pick what to do",
-        "field": "Pick a field"
+        "field": "Pick a field",
+        "note": "Write a note"
       },
       "give_value": "Fill in this field",
       "check": "Check this field",
@@ -5826,6 +5875,156 @@
         "opted_out": "Contact opted out",
         "optout_confirmed": "Opt-out confirmed"
       }
+    },
+    "escalation": {
+      "action": "Escalate",
+      "title": "Escalate the draft",
+      "intro": "The draft goes to the person you pick, with your note, and leaves your queue. They accept, edit or skip it.",
+      "to": "To",
+      "pick": "Pick a person",
+      "pick_required": "Pick who takes the draft",
+      "note": "Note",
+      "note_hint": "What is doubtful about this draft",
+      "submit": "Escalate",
+      "targets_error": "The people to escalate to could not be loaded — try again.",
+      "done": "Escalated to {name} — the draft left your queue",
+      "someone": "someone",
+      "line": "Escalated by {by} to {to} · {date}",
+      "badge": "Escalated to {name}",
+      "filter": "Escalated",
+      "filter_me": "Escalated to me",
+      "filter_only": "All escalated",
+      "to_me_one": "{count} draft escalated to you",
+      "to_me_few": "{count} drafts escalated to you",
+      "to_me_many": "{count} drafts escalated to you",
+      "to_me_open": "Review them",
+      "refused_bulk": "Escalated to somebody else — only that person approves or skips it"
+    },
+    "phone": {
+      "copy": "Copy the number {number}",
+      "copied": "{number} copied",
+      "copy_failed": "The number could not be copied — select it and copy it yourself"
+    },
+    "contact_mode": {
+      "title": "Contact mode",
+      "phone": "Phone",
+      "ai": "AI",
+      "personal": "Personal",
+      "phone_hint": "A person calls; no automated mail",
+      "ai_hint": "Automation: audit, draft for review, follow-ups",
+      "personal_hint": "A person writes; no automated mail",
+      "effect_to_ai": "The company enters the mail queue: the handover rule audits it and writes a draft for review. Nothing is sent without approval.",
+      "effect_from_ai": "Automation stops for this company: its follow-up sequences stop and unsent automated drafts are withdrawn. Mail written by hand stays.",
+      "effect_bulk_away": "For companies in AI mode automation stops: their sequences stop and unsent automated drafts are withdrawn. Mail written by hand stays.",
+      "effect_person": "Only who works the company changes; automation stays off.",
+      "only_ai": "Automation works only companies in AI mode.",
+      "confirm_title": "Change the contact mode to {mode}?",
+      "confirm": "Change",
+      "bulk": "Change contact mode",
+      "bulk_title_one": "Change the contact mode of {count} company to {mode}?",
+      "bulk_title_few": "Change the contact mode of {count} companies to {mode}?",
+      "bulk_title_many": "Change the contact mode of {count} companies to {mode}?",
+      "bulk_done_one": "{count} company changed to {mode}.",
+      "bulk_done_few": "{count} companies changed to {mode}.",
+      "bulk_done_many": "{count} companies changed to {mode}."
+    },
+    "owner_fallback": "Nothing is assigned to you yet, so this shows everyone's.",
+    "force": {
+      "action": "Send now, ignore window and limits",
+      "title": "Send outside the queue?",
+      "message": "The mail leaves on the next send run, whatever the send window, closed days and daily limit say. It still counts toward today's limit.",
+      "confirm": "Send now",
+      "done": "The mail leaves on the next send run.",
+      "not_allowed": "Only the author of a hand-written mail can send it outside the queue.",
+      "not_waiting": "This mail is not waiting any more — it was sent or withdrawn.",
+      "retry_wait": "A delivery retry is pending for this mail: it leaves on that retry, not now."
+    },
+    "retention": {
+      "filter": "Contacts due for anonymisation",
+      "notice_one": "On {date} the contacts of {companies} company will be anonymised (contacts: {contacts}). Any activity on a company takes it off this list.",
+      "notice_few": "On {date} the contacts of {companies} companies will be anonymised (contacts: {contacts}). Any activity on a company takes it off this list.",
+      "notice_many": "On {date} the contacts of {companies} companies will be anonymised (contacts: {contacts}). Any activity on a company takes it off this list."
+    },
+    "analysis": {
+      "title": "Site analysis",
+      "description": "The prompt the AI analysis of a site audit runs on, and the company fields it fills",
+      "prompt_card": "Prompt",
+      "none_yet": "No analysis profile yet: Save creates it.",
+      "key": "Key",
+      "key_hint": "The analysis uses the profile with the key leads.analysis",
+      "prompt": "Prompt",
+      "prompt_hint": "{attributes_wanted} places the fields the analysis fills; without it a short instruction is added",
+      "active": "Used by the analysis",
+      "fills_card": "Findings as company fields",
+      "fills": "Fields the audit fills",
+      "fills_hint": "The audit fills these fields; a value set by a person is never overwritten, the audit's proposal is recorded on the timeline",
+      "fills_none": "No fields",
+      "no_attributes": "No company fields yet. Add them in",
+      "save": "Save",
+      "saved": "Analysis profile saved",
+      "from_audit": "from audit"
+    },
+    "quota": {
+      "today": "Drafts today: {used} / {quota} ({percent} % of the sending cap {cap})",
+      "closed": "Closed today: no drafts",
+      "waiting": "Waiting for a later day: {n}"
+    },
+    "team": {
+      "title": "Team activity",
+      "description": "What each person did, day by day: calls, tasks, meetings, handovers to AI and draft reviews",
+      "period": "Period",
+      "period_hint": "At most 92 days, counted in the channel's time zone",
+      "unavailable": "The team report needs a newer CRM module on the server",
+      "empty": "Nobody has any activity in this period",
+      "by_day": "By day",
+      "col": {
+        "person": "Person",
+        "day": "Day",
+        "calls": "Calls",
+        "tasks_done": "Tasks done",
+        "meetings": "Meetings",
+        "handovers_ai": "To AI",
+        "drafts_accepted": "Accepted",
+        "drafts_edited": "Edited",
+        "drafts_rejected": "Rejected",
+        "drafts_escalated": "Escalated",
+        "drafts": "Drafts"
+      },
+      "hint": {
+        "calls": "Phone tasks closed with an outcome",
+        "tasks_done": "Other tasks done",
+        "meetings": "Meeting tasks created",
+        "handovers_ai": "Companies this person switched to contact mode AI",
+        "drafts": "Review actions on drafts: accepted, edited, rejected, escalated to another person"
+      }
+    },
+    "call_result": {
+      "title": "Call result",
+      "not_answered": "Not answered",
+      "answered": "Answered",
+      "call_back": "Call back",
+      "wrong_number": "Wrong number",
+      "not_interested": "Not interested",
+      "meeting_booked": "Meeting booked",
+      "required": "Pick what came of the call",
+      "next_attempt": "Next attempt on",
+      "next_attempt_hint": "Opens a \"Call again\" task for that time.",
+      "meeting_title": "Meeting"
+    },
+    "reject_reason": {
+      "title": "Reason",
+      "note": "Note",
+      "required": "Pick a reason",
+      "note_required": "Write what was wrong",
+      "skip_title": "Why skip this draft?",
+      "skip_company_title": "Why skip this company?",
+      "line": "Reason: {reason}",
+      "off_tone": "Wrong tone",
+      "wrong_facts": "Wrong facts",
+      "wrong_person": "Wrong person",
+      "not_a_fit": "Not a fit",
+      "duplicate": "Duplicate",
+      "other": "Other"
     }
   },
   "notification_bar": {
@@ -5869,6 +6068,11 @@
       "kinds": {
         "static": "Static text",
         "ai_prompt": "AI prompt"
+      },
+      "tabs": {
+        "template": "Template",
+        "workbench": "Workbench",
+        "results": "Results"
       }
     },
     "test": {
@@ -5903,7 +6107,18 @@
       "window_start": "From",
       "window_end": "To",
       "time_format": "HH:MM",
-      "time_invalid": "Enter the window hours as HH:MM (00:00–23:59)"
+      "time_invalid": "Enter the window hours as HH:MM (00:00–23:59)",
+      "closed_title": "Closed days",
+      "closed_note": "No mail leaves and no follow-up is created on these days.",
+      "closed_empty": "No closed days. Weekends and holidays follow the setting above.",
+      "closed_from": "From",
+      "closed_to": "To",
+      "closed_label": "Label",
+      "closed_label_hint": "Christmas break",
+      "closed_remove": "Remove the closed days",
+      "closed_add": "Add closed days",
+      "closed_date_missing": "Pick the date",
+      "closed_backwards": "The end is before the start"
     },
     "channel": {
       "title": "Channel mode",
@@ -5974,6 +6189,43 @@
       "unsubscribe_label": "Unsubscribe link text",
       "unsubscribe_hint": "Empty = the default text of the footer's language.",
       "remove_message_brand": "Mail of this brand in this language then uses the footer for all brands."
+    },
+    "escalation": {
+      "title": "Escalation",
+      "target": "Default person",
+      "hint": "Reviewers escalate a doubtful draft to this person unless they pick someone else.",
+      "none": "Nobody: a reviewer picks each time"
+    },
+    "workbench": {
+      "companies": "Companies",
+      "context": "Placeholder values",
+      "note_saved": "Drafts use the saved version. Nothing is saved.",
+      "note_unsaved": "Drafts use the prompt as edited, before you save it. Nothing is saved.",
+      "add_company": "Add a company",
+      "draw": "Draw at random",
+      "stage": "Company status",
+      "lead_type": "Company type",
+      "contact_mode": "Contact mode",
+      "how_many": "How many",
+      "draw_none": "No company matches these filters",
+      "draw_unavailable": "Drawing companies needs a newer CRM module on the server",
+      "none_picked": "Pick companies with the search or draw a few at random (up to 5)",
+      "context_label": "Values (JSON)",
+      "context_hint": "One value per placeholder of the prompt, as a JSON object (first_name: Anna). The prompt's placeholders are filled in to start with.",
+      "context_object": "The values must be a JSON object",
+      "generate": "Generate",
+      "generate_n": "Generate for {n}",
+      "pick_first": "Pick at least one company",
+      "toolbox_off": "The AI toolbox is off: an AI template cannot be drafted",
+      "manual_title": "Preview",
+      "rendered_prompt": "Prompt as sent",
+      "static": "Static template: rendered without AI",
+      "tokens": "{input} in / {output} out tokens"
+    },
+    "draft_quota": {
+      "title": "Daily drafts",
+      "percent": "Drafts per day (% of the sending cap)",
+      "hint": "Drafts per day as a percentage of the sending cap; 125 leaves room for rejected drafts"
     }
   },
   "ai_usage": {
@@ -6545,7 +6797,8 @@
       "tabs": {
         "sequences": "Sequences",
         "templates": "Templates",
-        "texts": "Texts"
+        "texts": "Texts",
+        "results": "Results"
       }
     },
     "texts": {
@@ -6557,6 +6810,28 @@
     },
     "approvals": {
       "all_channels": "all channels"
+    },
+    "results": {
+      "title": "Results",
+      "description": "Mail sent from each template version: replies by type, rejected drafts and why",
+      "period": "Period",
+      "period_hint": "Sent mail counts on the day it was sent, replies on the day the answered mail was sent, rejected drafts on the day of the review",
+      "unavailable": "Results need a newer Outreach module on the server",
+      "empty": "No template mail sent or reviewed in this period",
+      "col_version": "Version",
+      "col_template": "Template",
+      "col_sent": "Sent",
+      "col_replied": "Replied",
+      "col_replies": "Reply types",
+      "col_rejected": "Rejected",
+      "col_reasons": "Reject reasons",
+      "col_bounces": "Bounces",
+      "col_optouts": "Opt-outs",
+      "total": "Total",
+      "version": "v{n}",
+      "unclassified": "No type",
+      "no_reason": "No reason given",
+      "more": "+{n} more"
     }
   }
 }

@@ -8,8 +8,15 @@
       :class="`tl__entry--${entry.side}`"
       :data-testid="`timeline-${entry.side}`"
     >
+      <!-- F11: a hand-written mail somebody sent outside the queue: a line, never a bubble -->
+      <p v-if="entry.side === 'forced'" class="tl__event" data-testid="timeline-forced">{{ entry.line }}</p>
+      <!-- F4: an escalated draft — who handed it to whom, opening to the note; a line, never a bubble -->
+      <details v-else-if="entry.side === 'escalated'" class="tl__skipped" data-testid="timeline-escalation">
+        <summary data-testid="timeline-escalation-line">{{ entry.line }}</summary>
+        <p class="tl__body">{{ entry.note }}</p>
+      </details>
       <!-- a skipped or withdrawn draft never went out: one closed line that opens to its text, never a bubble -->
-      <details v-if="entry.side === 'skipped'" class="tl__skipped">
+      <details v-else-if="entry.side === 'skipped'" class="tl__skipped">
         <summary data-testid="timeline-skipped-line">{{ entry.skipped }}</summary>
         <p v-if="entry.fromLine" class="tl__from" data-testid="timeline-from">{{ entry.fromLine }}</p>
         <p v-if="entry.reason" class="tl__body">{{ entry.reason }}</p>
@@ -20,6 +27,7 @@
         <!-- who a mail is from, on both sides: the sender of a reply, the mailbox our mail left (or will leave) from -->
         <p v-if="entry.fromLine" class="tl__from" data-testid="timeline-from">{{ entry.fromLine }}</p>
         <p v-if="entry.tag" class="tl__tag" data-testid="timeline-tag">{{ entry.tag }}</p>
+        <AbDrawBadge v-if="entry.side === 'out'" :message-id="entry.messageId" />
         <p v-if="entry.subject" class="tl__subject">{{ entry.subject }}</p>
         <p v-if="entry.reply" class="tl__type">
           <StatusBadge :tone="replyTone(entry.reply.intent)" :label="replyTypeLabel(entry.reply.intent)" data-testid="reply-type" :data-type="entry.reply.intent" />
@@ -57,6 +65,12 @@
         </p>
         <!-- when a waiting mail leaves: the badge's tooltip at a desk, a line of its own on a phone (never a cut badge) -->
         <p v-if="entry.sendState" class="tl__meta show-mobile" data-testid="timeline-send-state">{{ entry.sendState }}</p>
+        <!-- F11: a waiting hand-written mail may leave outside the window and the limits -->
+        <ReadonlyArea v-if="entry.forceable" :area="AREAS.COMMUNICATOR_CONVERSATIONS">
+          <div class="tl__force">
+            <ForceSendButton :message-id="entry.messageId" @forced="$emit('sent')" />
+          </div>
+        </ReadonlyArea>
         <div v-if="entry.optout" class="tl__optout">
           <span v-if="entry.optout.optout_confirmed_at">{{ $t("leads.thread.optout_confirmed") }}</span>
           <template v-else>
@@ -91,6 +105,7 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
+import AbDrawBadge from "./AbDrawBadge.vue";
 import { t } from "@/i18n";
 import { useMuninStore } from "@/stores/munin";
 import { formatDay } from "@/utils/format";
@@ -98,10 +113,16 @@ import { messageTone, replyNextLine, replyTypeLabel, sendStateLabel, statusLabel
 import { outboundOn, replyTone } from "@/utils/leadsOutbound";
 import { replyForCompose } from "@/utils/leadsReply";
 import { loadReplyPlans } from "@/utils/leadsReplyPlans";
-import { splitQuote } from "@/utils/leadsThread";
-import { formatTime, sendState } from "@/utils/leadsTime";
+import { isMailEntry, splitQuote } from "@/utils/leadsThread";
+import { canForce, formatTime, sendState } from "@/utils/leadsTime";
+import { useAccessStore } from "@/stores/access";
+import { escalationLine } from "@/utils/leadsEscalation";
 import { useNotifyStore } from "@/stores/notify";
+import { ReadonlyArea } from "@/composables/useReadonly";
+import { AREAS } from "@/configs/areas";
 import ComposeDialog from "./ComposeDialog.vue";
+import ForceSendButton from "./ForceSendButton.vue";
+import { rejectReasonLabel } from "@/utils/rejectReasons";
 
 // The chat timeline of ONE communicator thread: our messages and the replies, oldest first.
 const props = defineProps({
@@ -155,24 +176,52 @@ function toggleQuote(index) {
 }
 
 // A message entry carries its `message_id`, which names the waiting message (follow-ups share a subject).
+const waitingOf = (item) => props.waiting.find((message) => message.id === item.message_id);
 function waitingState(item) {
-  const waiting = props.waiting.find((message) => message.id === item.message_id);
-  return sendStateLabel(sendState(waiting?.next_slot || ""));
+  return sendStateLabel(sendState(waitingOf(item)?.next_slot || ""));
 }
+
+// F11: the waiting message (its author and `forced_at`, when the API gives them) with the entry's own `composed`.
+const access = useAccessStore();
+const forceable = (item) =>
+  Boolean(item.message_id) && !forcedIds.value.has(item.message_id) && canForce({ ...waitingOf(item), composed: composedMail(item) }, access.me?.user?.id);
 
 // A rejected draft (communicator >= plan 25): skipped by a person, or withdrawn by the service with its reason.
 function skippedEntry(item) {
   const date = formatTime(item.at);
   const skipped = item.rejected_by
     ? t("leads.thread.skipped_by", { name: item.rejected_by, date })
-    : t("leads.thread.withdrawn", { reason: item.reject_reason || date });
-  return { at: item.at, side: "skipped", skipped, fromLine: fromLine(item), reason: item.rejected_by && item.reject_reason ? t("leads.thread.skipped_reason", { reason: item.reject_reason }) : "", subject: item.subject, body: item.body_text };
+    : t("leads.thread.withdrawn", { reason: withdrawnReason(item.reject_reason) || date });
+  return { at: item.at, side: "skipped", skipped, fromLine: fromLine(item), reason: item.rejected_by && item.reject_reason ? t("leads.thread.skipped_reason", { reason: rejectReasonLabel(item.reject_reason) }) : "", subject: item.subject, body: item.body_text };
 }
+
+// The reasons the service withdraws a draft with, in the panel's words; any other reason stays as written.
+const WITHDRAWN_REASONS = { "contact mode changed": "leads.thread.withdrawn_contact_mode" };
+const withdrawnReason = (reason) => (WITHDRAWN_REASONS[reason] ? t(WITHDRAWN_REASONS[reason]) : reason);
+
+// F4: an escalation entry (communicator with escalation): `escalated_by`, `escalated_to`, `escalation_note`.
+const escalationEntry = (item) => ({
+  at: item.at,
+  side: "escalated",
+  line: escalationLine({ escalated_by: item.escalated_by, escalated_to: item.escalated_to, created_at: item.at }),
+  note: item.escalation_note,
+});
+
+// F11: a forced send (`kind="forced"`) of the hand-written message `message_id`; that message offers no second force.
+const forcedEntry = (item) => ({
+  at: item.at,
+  side: "forced",
+  line: t("leads.thread.forced", { name: item.forced_by || t("leads.escalation.someone"), date: formatTime(item.at) }),
+});
+const forcedIds = computed(() => new Set(props.messages.filter((item) => item.kind === "forced").map((item) => item.message_id)));
+const composedMail = (item) => item.composed || props.composed.includes(item.message_id);
 
 // "From <address>": the sender of a reply, the mailbox our mail left or will leave from; none from an older backend.
 const fromLine = (item) => (item.from_email ? t("leads.thread.from", { address: item.from_email }) : "");
 
 function messageEntry(item, index, firstOut) {
+  if (item.kind === "escalation") return escalationEntry(item);
+  if (item.kind === "forced") return forcedEntry(item);
   const out = item.direction === "out";
   if (out && item.status === "rejected") return skippedEntry(item);
   const waiting = out && WAITING_STATUSES.includes(item.status);
@@ -191,13 +240,15 @@ function messageEntry(item, index, firstOut) {
     fromLine: fromLine(item),
     replyId: item.reply_id ?? null,
     kind: item.reply_kind || "",
+    messageId: item.message_id ?? null,
+    forceable: waiting && forceable(item),
   };
 }
 
 // A hand-written mail is no sequence step: it says so instead of "Follow-up".
 function tagOf(item, out, index, firstOut) {
   if (!out) return "";
-  if (item.composed || props.composed.includes(item.message_id)) return t("leads.history.event_composed");
+  if (composedMail(item)) return t("leads.history.event_composed");
   return index !== firstOut ? t("leads.thread.followup") : "";
 }
 
@@ -246,8 +297,10 @@ const newestReply = computed(() => entries.value.findLast((entry) => entry.side 
 
 const entries = computed(() => {
   // the first mail that went out (a skipped draft before it is no step of the sequence)
-  const firstOut = props.messages.findIndex((message) => message.direction === "out" && message.status !== "rejected");
-  return props.messages.map((message, i) => messageEntry(message, i, firstOut));
+  // F4 / F11: an escalation and a forced send are lines of their own; any other kind a newer backend adds is left out
+  const shown = props.messages.filter((message) => isMailEntry(message) || ["escalation", "forced"].includes(message.kind));
+  const firstOut = shown.findIndex((message) => isMailEntry(message) && message.direction === "out" && message.status !== "rejected");
+  return shown.map((message, i) => messageEntry(message, i, firstOut));
 });
 </script>
 
@@ -297,6 +350,17 @@ const entries = computed(() => {
   flex: 1;
   font-size: var(--fs-200);
   color: var(--text-secondary);
+}
+.tl__event {
+  flex: 1;
+  margin: 0;
+  font-size: var(--fs-200);
+  color: var(--text-secondary);
+}
+.tl__force {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
 }
 .tl__skipped summary {
   min-height: 44px;

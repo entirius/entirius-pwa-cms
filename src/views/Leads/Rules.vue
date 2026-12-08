@@ -31,7 +31,8 @@
       <div class="flex-column gap-5">
         <p v-if="dialogError" class="t-negative m-0" role="alert" data-testid="rule-error">{{ dialogError }}</p>
         <div class="form-grid">
-          <FormField :label="$t('leads.rules.stage')" :required="draft.trigger === 'stage_entered'" :error="errorOf('stage_id')">
+          <!-- F1: the handover ("contact mode became AI") runs from any open status: no status to pick -->
+          <FormField v-if="draft.trigger !== 'contact_mode_ai'" :label="$t('leads.rules.stage')" :required="draft.trigger === 'stage_entered'" :error="errorOf('stage_id')">
             <BasicSelect v-model="draft.stage_id" :options="stageOptions" :disabled="readonly" data-testid="rule-stage" />
           </FormField>
           <FormField :label="$t('leads.rules.when')" required>
@@ -42,7 +43,11 @@
             <p v-if="draft.action === 'score' && !hasProfile" class="t-muted m-0 fs-200">{{ $t("leads.rules.no_profile") }}</p>
           </FormField>
           <template v-if="draft.action === 'communicate'">
-            <FormField :label="$t('leads.rules.template')" required :error="errorOf('template_key')">
+            <!-- F6: a backend with A/B arms edits the rule's templates as arms (one arm = a plain rule) -->
+            <div v-if="armsOn" class="form-grid__wide">
+              <RuleArms :model-value="draft.arms" :template-options="templateOptions" :disabled="readonly" :error="errorOf('arms') || errorOf('template_key')" @update:model-value="setArms" />
+            </div>
+            <FormField v-else :label="$t('leads.rules.template')" required :error="errorOf('template_key')">
               <BasicSelect v-model="draft.template_key" :options="templateOptions" :disabled="readonly" data-testid="rule-template" />
               <router-link v-if="!templateOptions.length" class="t-accent fs-200" :to="{ name: 'CommunicatorTemplates' }">{{ $t("leads.rules.add_template") }}</router-link>
             </FormField>
@@ -76,6 +81,7 @@
             />
           </div>
         </BasicCard>
+        <RuleArmResults v-if="draft.id && armsOn && draft.action === 'communicate'" :rule-id="draft.id" />
         <BasicCard v-if="runs.length" :title="$t('leads.rules.last_runs')" gap data-testid="rule-runs">
           <ul class="m-0 flex-column gap-1 rules__runs">
             <li v-for="run in runs" :key="run.id" data-testid="rule-run">
@@ -115,6 +121,9 @@ import { fieldText, missingFields } from "@/utils/leadsForm";
 import { activeLabel, ruleRunText } from "@/utils/leadsLabels";
 import { formatTime } from "@/utils/leadsTime";
 import ConditionRow from "./ConditionRow.vue";
+import RuleArmResults from "./RuleArmResults.vue";
+import RuleArms from "./RuleArms.vue";
+import { armsOf, armsProblem, armsText, hasArms } from "./ruleArms";
 import { plainCopy } from "./customFields";
 
 // Settings → Rules (ux/screens/settings-rules.md): what runs when a company enters a stage or its intel is ready,
@@ -141,7 +150,11 @@ const removing = ref(null);
 const draft = reactive({});
 
 const stageOptions = computed(() => stages.value.map((stage) => ({ value: stage.id, label: stage.label })));
-const triggerOptions = ["stage_entered", "intel_ready"].map((value) => ({ value, label: t(`leads.rules.trigger.${value}`) }));
+// F1: a backend with contact modes (its facts list `contact_mode`) offers the handover trigger too.
+const modeTrigger = computed(() => fields.value.some((field) => field.name === "contact_mode"));
+const triggerOptions = computed(() =>
+  ["stage_entered", "intel_ready", modeTrigger.value && "contact_mode_ai"].filter(Boolean).map((value) => ({ value, label: t(`leads.rules.trigger.${value}`) }))
+);
 const actionOptions = (hasMail ? ["communicate", "request_audit", "score"] : ["request_audit", "score"]).map((value) => ({ value, label: t(`leads.rules.action.${value}`) }));
 const contactOptions = ["primary", "ai_pick"].map((value) => ({ value, label: t(`leads.rules.contact_strategy.${value}`) }));
 const templateOptions = computed(() => templates.value.map((tpl) => ({ value: tpl.key, label: `${tpl.key} (${tpl.language})` })));
@@ -158,14 +171,15 @@ const stageLabel = (id) => stages.value.find((stage) => stage.id === id)?.label 
 function doLabel(rule) {
   const action = t(`leads.rules.action.${rule.action}`);
   if (rule.action !== "communicate") return action;
-  return hasMail ? `${action} "${rule.template_key}"` : `${action} — ${t("leads.rules.needs_mail")}`;
+  if (!hasMail) return `${action} — ${t("leads.rules.needs_mail")}`;
+  return rule.arms?.length > 1 ? `${action} ${armsText(rule.arms)}` : `${action} "${rule.template_key}"`;
 }
 const rows = computed(() =>
   rules.value
     .filter((rule) => !stageFilter.value || rule.stage_id === stageFilter.value)
     .map((rule) => ({
       ...rule,
-      stage: stageLabel(rule.stage_id),
+      stage: rule.trigger === "contact_mode_ai" ? t("leads.rules.any_open_stage") : stageLabel(rule.stage_id),
       when: t(`leads.rules.trigger.${rule.trigger}`),
       do: doLabel(rule),
       conditionCount: rule.conditions?.length || "—",
@@ -210,6 +224,7 @@ async function loadOptions() {
 async function openDialog(rule) {
   const base = { id: null, trigger: "stage_entered", stage_id: stageFilter.value, action: hasMail ? "communicate" : "score", template_key: "", contact_strategy: "primary", require_hooks: false, require_email: false, conditions: [], is_active: true };
   Object.assign(draft, base, rule ? plainCopy({ ...rule, conditions: rule.conditions || [] }) : {});
+  draft.arms = armsOf(rule); // F6
   dialogError.value = "";
   missing.value = {};
   runs.value = [];
@@ -231,12 +246,25 @@ async function loadCompanyNames(list) {
 
 const fieldLabel = (name) => fields.value.find((field) => field.name === name)?.label || name;
 
-const body = () => Object.fromEntries(RULE_FIELDS.map((key) => [key, draft[key]]));
+const body = () => ({
+  ...Object.fromEntries(RULE_FIELDS.map((key) => [key, draft[key]])),
+  ...(draft.trigger === "contact_mode_ai" && { stage_id: null }),
+  ...(armsOn.value && draft.action === "communicate" && { arms: draft.arms.map(({ template_key, weight }) => ({ template_key, weight: Number(weight) || 1 })) }),
+});
+
+// F6: a backend that answers rules with `arms` takes them; the first arm's template is the rule's `template_key`.
+const armsOn = computed(() => rules.value.some(hasArms));
+function setArms(arms) {
+  draft.arms = arms;
+  draft.template_key = arms[0]?.template_key || "";
+}
 
 async function save() {
   dialogError.value = "";
   clearErrors();
   missing.value = missingFields(draft, requiredFields());
+  const armsError = armsOn.value && draft.action === "communicate" && armsProblem(draft.arms);
+  if (armsError) missing.value = { ...missing.value, arms: armsError };
   if (Object.keys(missing.value).length) return;
   saving.value = true;
   try {

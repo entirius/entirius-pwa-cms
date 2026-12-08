@@ -53,6 +53,7 @@ describe("Leads → Deals board", () => {
     vi.clearAllMocks();
     setActivePinia(createPinia());
     route.query = {};
+    window.localStorage.clear(); // the owner chip a test picked is remembered (00015 T1)
     Object.assign(env, { settings: true, desktop: true });
     leads.GET_DealBoard.mockImplementation(() => Promise.resolve({ data: { results: board() } })); // the server's truth, fresh each read
   });
@@ -64,6 +65,21 @@ describe("Leads → Deals board", () => {
     expect(lines).toEqual(["€500.00", "PLN\u00a012,400.00", "PLN\u00a0800.00 / month"]);
     expect(byTestid(column(wrapper, "qualified"), "deals-column-all").exists()).toBe(true);
     expect(byTestid(column(wrapper, "won"), "deals-column-all").exists()).toBe(false);
+  });
+
+  // 00015 T1: a Mine nobody chose with no deal opens the board on All and says so; a Mine the user picked stays
+  it("an unchosen empty Mine falls back to All; a picked one stays", async () => {
+    const empty = board().map((col) => ({ ...col, count: 0, deals: [] }));
+    leads.GET_DealBoard.mockResolvedValueOnce({ data: { results: empty } });
+    const wrapper = await mounted();
+    expect(leads.GET_DealBoard.mock.calls).toEqual([[{ owner: "me" }], [{ owner: undefined }]]);
+    expect(byTestid(wrapper, "owner-fallback").exists()).toBe(true);
+    window.localStorage.setItem("leads:owner:deals-board:", "me");
+    leads.GET_DealBoard.mockClear();
+    leads.GET_DealBoard.mockResolvedValueOnce({ data: { results: empty } });
+    const picked = await mounted();
+    expect(leads.GET_DealBoard.mock.calls).toEqual([[{ owner: "me" }]]);
+    expect(byTestid(picked, "owner-fallback").exists()).toBe(false);
   });
 
   it("the board has no Archived button, even when the backend archives deals", async () => {

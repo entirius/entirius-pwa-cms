@@ -48,7 +48,11 @@ Notable ones for list/form views:
 - **`BulkActionBar`** — sticky bar for bulk row actions. Props: `count`
   (required), `actions` (required: `variant` per action, `secondary` without one; an action with `options` is an
   action picker, a BasicSelect), `selectedLabelKey`, `clearLabelKey`. One wrapping row (count, actions, "Clear
-  selection" at its end), so every action stays reachable on a phone; keep bulk actions `secondary`.
+  selection" at its end), so every action stays reachable on a phone; keep bulk actions `secondary`. "Select all
+  matching": pass `total` (the list's count) and `pageCount` (rows on the page); once the whole page is ticked and
+  `total` is larger the bar offers "Select all N matching" (`bulk-select-all-matching`) and emits
+  `update:allMatching` (`v-model:all-matching`); the view then sends its filter instead of ids. `busy` (a bulk call in
+  flight) disables every action and Clear and shows a status line with a Loader.
 - **`SegmentedControl`** — single-choice toggle group. Props: `options`
   (required), `modelValue`; emits `update:modelValue`.
 - **`StatusBadge`** — coloured status pill. Props: `label` (required),

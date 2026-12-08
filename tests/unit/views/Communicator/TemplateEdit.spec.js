@@ -15,10 +15,15 @@ vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isModuleEnabled: (key
 vi.mock("@/api/communicator/api", () => api);
 vi.mock("@/api/leads/api", () => leads);
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => ({ spawnNotification: vi.fn() }) }));
-vi.mock("vue-router", () => ({ useRoute: () => ({ params: { id: "3" } }) }));
+// The tab lives in the URL (`?tab=`): a spec opens one by setting the query, the router's replace is recorded.
+const router = vi.hoisted(() => ({ route: null, replace: vi.fn() }));
+vi.mock("vue-router", async () => {
+  const { reactive } = await import("vue");
+  router.route = reactive({ params: { id: "3" }, query: {} });
+  return { useRoute: () => router.route, useRouter: () => ({ replace: router.replace }) };
+});
 
 import TemplateEdit from "@/views/Communicator/TemplateEdit.vue";
-import TestGenerate from "@/views/Communicator/TestGenerate.vue";
 import { useConfigHealthStore } from "@/stores/configHealth";
 import { control, setControl } from "../Leads/leadsFrame";
 import { mountOptions } from "./communicatorFrame";
@@ -35,13 +40,23 @@ describe("Communicator TemplateEdit", () => {
 
   async function mountEdit() {
     // Attached: the header Save reaches the form through its `form` attribute, a document lookup.
-    const wrapper = mount(TemplateEdit, { ...mountOptions({ RouterLink: true, SideDrawer: true }), attachTo: document.body });
+    const wrapper = mount(TemplateEdit, {
+      ...mountOptions({
+        RouterLink: true,
+        SideDrawer: true,
+        TemplateWorkbench: true,
+        TemplateResults: true,
+        PageHeader: { props: ["title", "back"], template: '<header><h1>{{ title }}</h1><slot name="actions" /><slot name="tabs" /></header>' },
+      }),
+      attachTo: document.body,
+    });
     await flushPromises();
     return wrapper;
   }
 
   afterEach(() => {
     document.body.innerHTML = "";
+    router.route.query = {};
   });
 
   it("refuses invalid JSON schema and a non-object, saves a valid one parsed", async () => {
@@ -65,47 +80,88 @@ describe("Communicator TemplateEdit", () => {
     expect(control(wrapper, "template-model").props("options").map((option) => option.label)).toEqual(["—", "fake-chat (fake)"]);
   });
 
-  const headerAction = (wrapper, testid) => wrapper.get(`[data-testid="${testid}"]`);
   const toolbox = (state) => (useConfigHealthStore().checks = [{ code: "toolbox.status", state, scope: "" }]);
+  const workbench = (wrapper) => wrapper.findComponent({ name: "TemplateWorkbench" });
 
-  it.each(["disabled", "unconfigured"])("toolbox %s: an AI template asks for no models and cannot be test-generated", async (state) => {
+  async function openTab(wrapper, tab) {
+    router.route.query = { tab };
+    await flushPromises();
+  }
+
+  it.each(["disabled", "unconfigured"])("toolbox %s: an AI template asks for no models and the workbench says why it cannot draft", async (state) => {
     toolbox(state);
     const wrapper = await mountEdit();
     expect(api.GET_Models).not.toHaveBeenCalled();
     expect(control(wrapper, "template-model").props("options")).toHaveLength(1);
     expect(control(wrapper, "template-model").attributes("disabled")).toBeDefined();
-    expect(headerAction(wrapper, "template-test-generate").attributes("disabled")).toBeDefined();
     expect(wrapper.get('[data-testid="ai-toolbox-hint"]').attributes("data-state")).toBe(state);
+    await openTab(wrapper, "workbench");
+    expect(workbench(wrapper).props("blocked")).toBe("The AI toolbox is off: an AI template cannot be drafted");
   });
 
-  it("toolbox disabled: a static template keeps test generate and shows no hint", async () => {
+  it("toolbox disabled: a static template keeps the workbench and shows no hint", async () => {
     toolbox("disabled");
     api.GET_Template.mockResolvedValue({ data: { ...template, kind: "static" } });
     const wrapper = await mountEdit();
-    expect(headerAction(wrapper, "template-test-generate").attributes("disabled")).toBeUndefined();
+    await openTab(wrapper, "workbench");
+    expect(workbench(wrapper).props("blocked")).toBe("");
     expect(wrapper.find('[data-testid="ai-toolbox-hint"]').exists()).toBe(false);
   });
 
-  it("toolbox unreachable: the models are asked for and test generate stays available", async () => {
+  it("toolbox unreachable: the models are asked for and the workbench stays available", async () => {
     toolbox("unreachable");
     const wrapper = await mountEdit();
     expect(api.GET_Models).toHaveBeenCalledTimes(1);
-    expect(headerAction(wrapper, "template-test-generate").attributes("disabled")).toBeUndefined();
+    await openTab(wrapper, "workbench");
+    expect(workbench(wrapper).props("blocked")).toBe("");
   });
 
-  it("test generate shows the preview and never saves the template", async () => {
-    leads.GET_Companies.mockResolvedValue({ data: { results: [{ id: 9, domain: "shop.test" }] } });
-    leads.GET_Company.mockResolvedValue({ data: { id: 9, name: "Shop", domain: "shop.test", hooks: [], contacts: [{ is_primary: true, first_name: "Anna" }] } });
-    api.POST_TestGenerate.mockResolvedValue({ data: { subject: "Subj", body_text: "One\n\nTwo" } });
-    const wrapper = mount(TestGenerate, { props: { templateId: "3" }, ...mountOptions() });
-    await wrapper.find('[data-testid="test-generate-search"] input').setValue("shop");
+  // Sales funnel F5 / F9: Template | Workbench | Results; a tab mounts on its first visit and stays, the form stays.
+  it("the tabs follow ?tab=, the workbench drafts on the edited form against the saved version", async () => {
+    const wrapper = await mountEdit();
+    expect(wrapper.findComponent('[data-testid="template-kind"]').exists()).toBe(true);
+    expect(workbench(wrapper).exists()).toBe(false);
+    expect(wrapper.findComponent({ name: "BasicTabs" }).props("options").map((option) => option.value)).toEqual(["template", "workbench", "results"]);
+    wrapper.findComponent({ name: "BasicTabs" }).vm.$emit("update:modelValue", "results");
+    expect(router.replace).toHaveBeenCalledWith({ query: { tab: "results" } });
+    await wrapper.get('[data-testid="template-body"] textarea').setValue("New prompt");
+    await wrapper.get('[data-testid="template-schema"] textarea').setValue('{"type": "object"}');
+    await openTab(wrapper, "workbench");
+    expect(workbench(wrapper).props()).toMatchObject({
+      templateId: "3",
+      companyMode: true,
+      draft: { subject: "Hi", body: "New prompt", model: "fake-chat", json_schema: { type: "object" } },
+      saved: { subject: "Hi", body: "b", model: "fake-chat", json_schema: null },
+    });
+    expect(wrapper.get("form").isVisible()).toBe(false);
+    await openTab(wrapper, "results");
+    expect(wrapper.findComponent({ name: "TemplateResults" }).props("templateId")).toBe("3");
+    expect(workbench(wrapper).exists()).toBe(true);
+  });
+
+  it("a broken schema blocks the workbench with the schema error", async () => {
+    const wrapper = await mountEdit();
+    await wrapper.get('[data-testid="template-schema"] textarea').setValue("[1]");
+    await openTab(wrapper, "workbench");
+    expect(workbench(wrapper).props("blocked")).toBe("The JSON schema must be an object");
+  });
+
+  it("without the CRM the workbench drafts on typed values", async () => {
+    modules.delete("leads");
+    const wrapper = await mountEdit();
+    await openTab(wrapper, "workbench");
+    expect(workbench(wrapper).props("companyMode")).toBe(false);
+    modules.add("leads");
+  });
+
+  it("a save moves the saved version the workbench compares with", async () => {
+    api.PUT_Template.mockResolvedValue({ data: { ...template, body: "Saved now" } });
+    const wrapper = await mountEdit();
+    await wrapper.get('[data-testid="template-body"] textarea').setValue("Saved now");
+    await wrapper.get('[data-testid="template-save"]').trigger("click");
     await flushPromises();
-    await wrapper.find('[data-testid="test-generate-company"]').trigger("click");
-    await flushPromises();
-    expect(api.POST_TestGenerate).toHaveBeenCalledWith("3", expect.objectContaining({ company_name: "Shop", first_name: "Anna" }));
-    expect(wrapper.find('[data-testid="test-generate-subject"]').text()).toBe("Subj");
-    expect(wrapper.findAll('[data-testid="test-generate-preview"] p')).toHaveLength(3);
-    expect(api.PUT_Template).not.toHaveBeenCalled();
+    await openTab(wrapper, "workbench");
+    expect(workbench(wrapper).props("saved").body).toBe("Saved now");
   });
 
   // UX-004: a template targets a lead type; blank = every type. Without leads the select is gone and the stored

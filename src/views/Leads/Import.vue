@@ -40,6 +40,10 @@
       <FormField v-if="outbound" class="import__owner" :label="$t('leads.import.owner')" :hint="$t('leads.import.owner_hint')">
         <BasicSelect v-model="ownerId" :options="owners" :placeholder="$t('leads.import.no_owner')" searchable clearable data-testid="import-owner" />
       </FormField>
+      <!-- F1: the contact mode of the companies the file creates (a backend with modes) -->
+      <FormField v-if="modeOn" class="import__owner" :label="$t('leads.contact_mode.title')" :hint="$t('leads.import.mode_hint')">
+        <BasicSelect v-model="contactMode" :options="modeOptions" data-testid="import-mode" />
+      </FormField>
       <div v-if="outbound" class="flex-column gap-2">
         <BasicCheckbox v-model="runRules" aria-describedby="import-run-rules-note" data-testid="import-run-rules">
           {{ $t("leads.import.run_rules") }}
@@ -99,6 +103,7 @@ import { useAccessStore } from "@/stores/access";
 import { useMuninStore } from "@/stores/munin";
 import { importReasonLabel, importStatusLabel, importWarningLabel } from "@/utils/leadsLabels";
 import { outboundOn } from "@/utils/leadsOutbound";
+import { DEFAULT_CONTACT_MODE, contactModeOn, contactModeOptions } from "@/utils/contactMode";
 import ImportMapping from "./ImportMapping.vue";
 import { conflicts, errorStatus, hasIdentity, nameConflict, importErrorText, reasonFieldName, mappingPayload, proposedMapping, wentLines } from "./columnMapping";
 
@@ -116,6 +121,9 @@ const runRules = ref(false);
 const sentRunRules = ref(false);
 const ownerId = ref(useAccessStore().me?.user?.id ?? null);
 const owners = ref([]);
+const modeOn = ref(false);
+const contactMode = ref(DEFAULT_CONTACT_MODE);
+const modeOptions = contactModeOptions({ describe: true });
 const customColumns = ref([]);
 const COLUMN_KEYS = ["column_company", "column_domain", "column_contact", "column_legal_basis"];
 const ATTRIBUTE_PREFIXES = [
@@ -291,7 +299,8 @@ async function upload() {
     sentRunRules.value = outbound.value && runRules.value;
     const extras = outbound.value ? [runRules.value, ownerId.value] : [];
     const sent = preview.value ? mappingPayload(preview.value.columns, mapping.value) : null;
-    const { data } = sent ? await POST_Import(file.value, extras[0], extras[1], sent) : await POST_Import(file.value, ...extras);
+    const mode = modeOn.value ? [contactMode.value] : [];
+    const { data } = sent || mode.length ? await POST_Import(file.value, extras[0], extras[1], sent ?? undefined, ...mode) : await POST_Import(file.value, ...extras);
     sending.value = false;
     if (run !== runId) return;
     sentMapping.value = sent;
@@ -323,6 +332,7 @@ async function loadOwners() {
 
 onMounted(() => {
   if (!outbound.value) return;
+  contactModeOn().then((on) => (modeOn.value = on));
   loadColumns().catch(() => (customColumns.value = []));
   loadOwners().catch(() => {
     owners.value = [];

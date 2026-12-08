@@ -38,6 +38,10 @@
           <FormField :label="$t('leads.add.lead_type')" :disabled="Boolean(company)" :error="fieldError('lead_type')">
             <BasicSelect v-model="form.lead_type" :options="typeOptions" data-testid="add-lead-type" />
           </FormField>
+          <!-- F1: a company added by hand is a person's (personal) unless picked otherwise; AI starts the handover -->
+          <FormField v-if="modeOn" :label="$t('leads.contact_mode.title')" :hint="modeHint" :disabled="Boolean(company)" :error="fieldError('contact_mode')">
+            <BasicSelect v-model="form.contact_mode" :options="modeOptions" data-testid="add-lead-mode" />
+          </FormField>
         </div>
         <p v-if="existing" class="t-negative m-0" data-testid="add-lead-exists">
           {{ $t("leads.add.exists") }}
@@ -46,7 +50,7 @@
       </BasicCard>
 
       <BasicCard :title="$t('leads.add.contact')" gap>
-        <ContactFields :form="form" :error-of="fieldError" testid="add-lead" />
+        <ContactFields :form="form" :error-of="fieldError" testid="add-lead" phone />
       </BasicCard>
 
       <p v-if="error" class="t-negative m-0" data-testid="add-lead-error">{{ error }}</p>
@@ -62,16 +66,21 @@ import { goBackTo } from "@/composables/useNav";
 import { GET_Companies, POST_Company, POST_Contact } from "@/api/leads/api";
 import { extractApiMessage, useFormErrors } from "@/composables/useFormErrors";
 import { useLeadTypesStore } from "@/stores/leadTypes";
+import { DEFAULT_CONTACT_MODE, contactModeEffect, contactModeOn, contactModeOptions } from "@/utils/contactMode";
 import ContactFields from "./ContactFields.vue";
 
 // One lead by hand (UX-006): the company, then its contact — the two creates the API offers, so the company lands
 // where an imported row lands (first stage, "company created"). Legal basis stays optional as in the import: the
-// outreach gate refuses a contact without one. The rest (phone, job title, industry) lives on the company card.
-const CONTACT_FIELDS = ["email", "first_name", "last_name", "legal_basis", "consent_ref"];
+// outreach gate refuses a contact without one. The phone is asked here (F3: phone work starts from it); the rest (job
+// title, industry) lives on the company card. F1: the contact mode, `personal` unless picked otherwise.
+const CONTACT_FIELDS = ["email", "first_name", "last_name", "phone", "legal_basis", "consent_ref"];
 
 const router = useRouter();
 const { handleApiError, getFieldError, clearErrors } = useFormErrors();
-const form = reactive({ domain: "", name: "", lead_type: "UNKNOWN", email: "", first_name: "", last_name: "", legal_basis: "", consent_ref: "" });
+const form = reactive({ domain: "", name: "", lead_type: "UNKNOWN", contact_mode: DEFAULT_CONTACT_MODE, email: "", first_name: "", last_name: "", phone: "", legal_basis: "", consent_ref: "" });
+const modeOn = ref(false);
+const modeOptions = contactModeOptions({ describe: true });
+const modeHint = computed(() => (form.contact_mode === "ai" ? contactModeEffect("ai") : t("leads.contact_mode.only_ai")));
 const leadTypes = useLeadTypesStore();
 const company = ref(null); // set once the company exists — a retry saves the contact only
 const existing = ref(null);
@@ -110,7 +119,7 @@ const actions = computed(() =>
 );
 const fieldError = (name) => getFieldError(name)?.msg || "";
 const errorCode = (err) => err?.error || "";
-const hasContact = () => ["email", "first_name", "last_name"].some((field) => form[field]);
+const hasContact = () => ["email", "first_name", "last_name", "phone"].some((field) => form[field]);
 
 // The host a user typed ("https://www.shop.pl/x" → "shop.pl") — enough to find the company that already holds it.
 const hostOf = (value) => value.replace(/^[a-z]+:\/\//i, "").split(/[/?#]/)[0].replace(/^www\./i, "").toLowerCase();
@@ -122,7 +131,12 @@ async function findExisting() {
 }
 
 async function createCompany() {
-  const body = { domain: form.domain, lead_type: form.lead_type, ...(form.name ? { name: form.name } : {}) };
+  const body = {
+    domain: form.domain,
+    lead_type: form.lead_type,
+    ...(form.name ? { name: form.name } : {}),
+    ...(modeOn.value ? { contact_mode: form.contact_mode } : {}),
+  };
   try {
     company.value = (await POST_Company(body)).data;
     return true;
@@ -172,7 +186,10 @@ async function save() {
   }
 }
 
-onMounted(() => leadTypes.load()); // a failed load leaves Unknown only
+onMounted(async () => {
+  leadTypes.load(); // a failed load leaves Unknown only
+  modeOn.value = await contactModeOn();
+});
 </script>
 
 <style scoped>

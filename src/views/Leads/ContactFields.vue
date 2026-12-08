@@ -16,30 +16,28 @@
     <FormField :label="$t('leads.add.last_name')">
       <BasicInput v-model.trim="form.last_name" :maxlength="128" autocomplete="off" :data-testid="`${testid}-last-name`" />
     </FormField>
-    <template v-if="full">
-      <FormField :label="$t('leads.contacts.job_title')">
-        <BasicInput v-model.trim="form.job_title" :maxlength="128" autocomplete="off" :data-testid="`${testid}-job-title`" />
-      </FormField>
-      <FormField :label="$t('leads.contacts.phone')" :error="errorOf('phone')">
-        <BasicInput
-          v-model.trim="form.phone"
-          :maxlength="32"
-          type="tel"
-          inputmode="tel"
-          autocomplete="off"
-          :data-testid="`${testid}-phone`"
-        />
-      </FormField>
-      <FormField :label="$t('leads.contacts.language')" :error="errorOf('language')">
-        <BasicInput
-          v-model.trim="form.language"
-          placeholder="pl"
-          :maxlength="2"
-          autocomplete="off"
-          :data-testid="`${testid}-language`"
-        />
-      </FormField>
-    </template>
+    <FormField v-if="full" :label="$t('leads.contacts.job_title')">
+      <BasicInput v-model.trim="form.job_title" :maxlength="128" autocomplete="off" :data-testid="`${testid}-job-title`" />
+    </FormField>
+    <FormField v-if="full || phone" :label="$t('leads.contacts.phone')" :error="errorOf('phone')">
+      <BasicInput
+        v-model.trim="form.phone"
+        :maxlength="32"
+        type="tel"
+        inputmode="tel"
+        autocomplete="off"
+        :data-testid="`${testid}-phone`"
+      />
+    </FormField>
+    <FormField v-if="full" :label="$t('leads.contacts.language')" :error="errorOf('language')">
+      <BasicInput
+        v-model.trim="form.language"
+        placeholder="pl"
+        :maxlength="2"
+        autocomplete="off"
+        :data-testid="`${testid}-language`"
+      />
+    </FormField>
     <FormField :label="$t('leads.contacts.legal_basis')" hint-level="important" :hint="$t('leads.add.basis_hint')">
       <BasicSelect v-model="form.legal_basis" :options="basisOptions" :data-testid="`${testid}-basis`" />
     </FormField>
@@ -70,6 +68,7 @@ defineProps({
   errorOf: { type: Function, required: true }, // field name → message ("" when none)
   testid: { type: String, required: true },
   full: { type: Boolean, default: false }, // + job title, phone, language, primary
+  phone: { type: Boolean, default: false }, // + phone alone (Add company: phone work starts from it)
   emailLocked: { type: Boolean, default: false }, // the email is set once, then immutable
   consentRecorded: { type: Boolean, default: false }, // the saved basis is already consent — no new reference asked
 });
