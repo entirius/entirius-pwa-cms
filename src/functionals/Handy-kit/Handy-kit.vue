@@ -104,8 +104,10 @@ export default {
   z-index: 100;
   cursor: pointer;
 
+  // The dynamic viewport (App.vue #app): the kit's Save stays above a phone's browser bar.
   .handy-kit-core {
     height: 100vh;
+    height: 100dvh;
     width: 50rem;
     position: absolute;
     right: 0;

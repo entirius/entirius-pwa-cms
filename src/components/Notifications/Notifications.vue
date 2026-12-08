@@ -99,13 +99,16 @@ export default {
   margin-left: var(--space-2);
 }
 /* Phone: after the base rules so it wins — the toast fits the screen and sits at the bottom, clear of the header
-   and the page's Back, and above a sticky action bar (`--action-bar-height`, set by ReviewActions) so it never covers
-   the action it explains. */
+   and the page's Back, above the shell's tab bar (`--bottom-bar-height`, 0 on a screen without it) and above a sticky
+   action bar (`--action-bar-height`, set by ReviewActions) so it never covers the navigation or the action it
+   explains. */
 @media screen and (max-width: 768px) {
   .notifications {
     top: auto;
     right: var(--space-5);
-    bottom: calc(max(var(--space-5), env(safe-area-inset-bottom)) + var(--action-bar-height, 0px));
+    bottom: calc(
+      max(var(--space-5), env(safe-area-inset-bottom)) + var(--bottom-bar-height, 0px) + var(--action-bar-height, 0px)
+    );
     left: var(--space-5);
     width: auto;
   }

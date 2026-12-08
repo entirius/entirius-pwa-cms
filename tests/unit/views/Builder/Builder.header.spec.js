@@ -79,6 +79,17 @@ describe("Builder — tile cap", () => {
     expect(reached({}, "s1")).toBe(false);
   });
 
+  it("blocks a section that holds more tiles than its cap and says so", () => {
+    const over = vm({ s1: ["a", "b", "c", "d", "e"] });
+    over.tileCountLabel = () => "5 tiles";
+    over.$t = (key, { max }) => `${key}:${max}`;
+    over.isTileLimitExceeded = Builder.methods.isTileLimitExceeded;
+    expect(Builder.methods.isTileLimitReached.call(over, "s1")).toBe(true);
+    expect(Builder.methods.tilesHeaderLabel.call(over, "s1")).toBe("5 tiles · builder.tiles_over_max:2");
+    over.tiles_order = { s1: ["a", "b"] };
+    expect(Builder.methods.tilesHeaderLabel.call(over, "s1")).toBe("5 tiles · builder.tiles_max:2");
+  });
+
   it("never blocks a section type without options", () => {
     expect(reached({ s2: ["a", "b", "c"] }, "s2")).toBe(false);
   });
@@ -120,7 +131,7 @@ describe("HomeVariantSwitcher — BasicSelect options", () => {
 // Plan 54b: the header mounted — the back target, the action order, and the advanced toggle's attention cue.
 describe("Builder — mounted header", () => {
   const PageLayout = { template: "<div><slot name='header' /></div>" };
-  const PageHeader = { name: "PageHeader", props: { title: String, back: String, sticky: Boolean }, template: "<header><slot name='actions' /></header>" };
+  const PageHeader = { name: "PageHeader", props: { title: String, back: String, sticky: Boolean }, template: "<header><div class='controls'><slot name='controls' /></div><slot name='actions' /></header>" };
   const ActionBar = { name: "ActionBar", props: ["actions"], template: "<div />" };
   const BasicSelect = { name: "BasicSelect", props: ["modelValue", "options"], emits: ["update:modelValue"], template: "<div />" };
 
@@ -167,9 +178,11 @@ describe("Builder — mounted header", () => {
   describe("the content language", () => {
     const LANGUAGES = [{ iso2: "EN" }, { iso2: "pl" }];
 
-    it("offers the ContentDB languages next to Save draft and Publish, on the page's language", () => {
+    // The language is a header control, not an action: a phone pins the actions row, and the pick stays out of it.
+    it("offers the ContentDB languages among the header controls, on the page's language", () => {
       const wrapper = mountHeader({ language: "EN" }, LANGUAGES);
-      const select = wrapper.find(".builder-actions").findComponent(BasicSelect);
+      expect(wrapper.find(".builder-actions").findComponent(BasicSelect).exists()).toBe(false);
+      const select = wrapper.find(".controls").findComponent(BasicSelect);
       expect(select.props("options")).toEqual([
         { label: "EN", value: "EN" },
         { label: "PL", value: "PL" },

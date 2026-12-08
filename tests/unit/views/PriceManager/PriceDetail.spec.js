@@ -36,6 +36,8 @@ vi.mock("@/composables/useFormErrors", () => ({
 
 vi.mock("@/functionals/Confirmation-modal/index.vue", () => ({ default: { template: "<div />" } }));
 
+import DataTable from "@/boots/DataTable/index.vue";
+import BasicCard from "@/boots/BasicCard/index.vue";
 import PriceDetail from "@/views/PriceManager/PriceDetail.vue";
 
 function buildPriceRow(overrides = {}) {
@@ -62,6 +64,7 @@ async function mountDetail(row) {
   const wrapper = mount(PriceDetail, {
     props: { sku: "CHAIR-001", channelIdxProp: "b2c-europe", embedded: true },
     global: {
+      components: { DataTable, BasicCard },
       provide: {
         pmChannelIdx: "b2c-europe",
         pmActiveChannel: { calculate_direction: "from_net_to_gross", default_country: "PL" },
@@ -192,5 +195,18 @@ describe("PriceDetail — product without prices (404)", () => {
     const wrapper = await mountNotFound({ configurable: true });
 
     expect(wrapper.find("empty-state-stub").attributes("message")).toBe("pm.prices_per_variant");
+  });
+});
+
+// The all-countries table is a DataTable (one phone mode for every list); the rate reads as a percent.
+describe("PriceDetail — all countries", () => {
+  it("lists every country with its rate as a percent", async () => {
+    const wrapper = await mountDetail(buildPriceRow());
+    wrapper.vm.showCountries = true;
+    await flushPromises();
+    const cell = (key) => wrapper.find(`.data-table__cell[data-column="${key}"]`).text();
+    expect(cell("country")).toBe("PL");
+    expect(cell("tax_rate")).toBe("23 %");
+    expect(cell("gross")).toBe("0.16");
   });
 });

@@ -25,27 +25,47 @@
         :item-key="(el) => el"
         class="grid grid-col-1 gap-2"
       >
-        <template #item="{ element: uid }">
-          <div
-            class="handle-button rounded b-default bg-base fs-200 t-secondary p-2 pointer"
-          >
-            <p class="fs-200 fw-600 t-body">
-              {{
-                inserts[uid]?.core_type
-                  ? formatCoreType(inserts[uid].core_type)
-                  : ""
-              }}
-            </p>
-            <p v-if="inserts[uid]?.title" class="fs-200 t-secondary mt-1 lc-1">
-              {{ inserts[uid].title }}
-            </p>
-            <p
-              v-else-if="inserts[uid]?.sku || inserts[uid]?.product_sku"
-              class="fs-200 t-accent mt-1"
-            >
-              SKU: {{ inserts[uid]?.sku || inserts[uid]?.product_sku }}
-            </p>
-            <p class="fs-200 t-muted mt-1">{{ uid.substring(0, 8) }}</p>
+        <template #item="{ element: uid, index }">
+          <div class="order-kit__item flex ai-ct gap-2 rounded b-default bg-base fs-200 t-secondary p-2">
+            <span class="handle-button order-kit__handle t-muted" :title="$t('order.drag_to_reorder')">
+              <FontAwesomeIcon :icon="$icons.drag" aria-hidden="true" />
+            </span>
+            <div class="fg-1 min-w-0">
+              <p class="fs-200 fw-600 t-body">
+                {{ inserts[uid]?.core_type ? typeLabel(inserts[uid].core_type) : "" }}
+              </p>
+              <p v-if="inserts[uid]?.title" class="fs-200 t-secondary mt-1 lc-1">
+                {{ inserts[uid].title }}
+              </p>
+              <p
+                v-else-if="inserts[uid]?.sku || inserts[uid]?.product_sku"
+                class="fs-200 t-accent mt-1"
+              >
+                SKU: {{ inserts[uid]?.sku || inserts[uid]?.product_sku }}
+              </p>
+              <p class="fs-200 t-muted mt-1">{{ uid.substring(0, 8) }}</p>
+            </div>
+            <!-- A touch screen moves an item one place per tap: dragging a long list there is fiddly. -->
+            <div class="flex gap-1">
+              <IconButton
+                icon="moveUp"
+                variant="outline"
+                size="sm"
+                :label="$t('order.move_up')"
+                :disabled="index === 0"
+                data-testid="order-up"
+                @click="move(index, -1)"
+              />
+              <IconButton
+                icon="moveDown"
+                variant="outline"
+                size="sm"
+                :label="$t('order.move_down')"
+                :disabled="index === order.length - 1"
+                data-testid="order-down"
+                @click="move(index, 1)"
+              />
+            </div>
           </div>
         </template>
       </draggable>
@@ -70,6 +90,7 @@
 import { useNotifyStore } from "@/stores/notify";
 import { useHandyStore } from "@/stores/handy";
 import draggable from "vuedraggable";
+import { configOptionLabel } from "@/utils/configOptionLabel";
 export default {
   setup() {
     const notify = useNotifyStore();
@@ -100,12 +121,21 @@ export default {
     pass_Asset(asset) {
       this.handy.pass_Asset(asset);
     },
-    formatCoreType(coreType) {
-      return coreType
-        .replace(/^(section|tile)-/, "")
-        .split("-")
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join(" ");
+    // The type picker's name of a section or tile type, else the core_type read out (as the builder shows it).
+    typeLabel(coreType) {
+      return (
+        configOptionLabel(this.$t, coreType) ||
+        coreType
+          .replace(/^(section|tile)-/, "")
+          .split("-")
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+          .join(" ")
+      );
+    },
+    move(index, step) {
+      const order = [...this.order];
+      [order[index], order[index + step]] = [order[index + step], order[index]];
+      this.order = order;
     },
     init() {
       if (!Object.keys(this.defaults).length) return;
@@ -117,7 +147,7 @@ export default {
       this.pass_Asset(this.order);
       this.notify.spawnNotification({
         title: this.$t("notifications.success"),
-        msg: this.$t("notifications.success_fun"),
+        msg: this.$t("notifications.applied"),
         type: "informative",
       });
       this.open_Handykit({});
@@ -131,3 +161,14 @@ export default {
   },
 };
 </script>
+
+<style lang="scss" scoped>
+.order-kit__handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-8);
+  min-height: var(--space-8);
+  cursor: grab;
+}
+</style>

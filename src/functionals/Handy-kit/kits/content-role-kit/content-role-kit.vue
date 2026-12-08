@@ -224,7 +224,7 @@ export default {
           const p_response = await Promise.allSettled(published_promises);
           this.notify.spawnNotification({
             title: this.$t("notifications.success"),
-            msg: this.$t("notifications.success_fun"),
+            msg: this.$t("notifications.applied"),
             type: "informative",
           });
         } catch (error) {

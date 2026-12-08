@@ -11,17 +11,20 @@
         <FontAwesomeIcon :icon="item.icon" class="bottom-tab-bar__icon" aria-hidden="true" />
         <CountBadge v-if="item.count" :count="item.count" class="bottom-tab-bar__badge" />
       </span>
-      <span class="bottom-tab-bar__label">{{ $t(item.labelKey) }}</span>
+      <span class="bottom-tab-bar__label" :title="item.shortLabelKey ? $t(item.labelKey) : undefined">
+        {{ $t(item.shortLabelKey || item.labelKey) }}
+      </span>
     </router-link>
   </nav>
 </template>
 
 <script setup>
-// The phone sub-navigation (r05 §6, Figma S5): the current panel's entries (icon + 12 px label, an entry's count as a
+// The phone sub-navigation (r05 §6, Figma S5): the current panel's entries (icon + a 12 px label of up to two lines, an entry's count as a
 // badge on its icon), the lit one
 // `aria-current="page"` by the nav resolver. Hidden with one entry or none and on `meta.noBottomBar` (Leads Review
 // keeps its sticky actions). 72 px high: `--bottom-bar-height` on `:root` (`utils/_mobile.scss`) names that height, so
-// FloatingActions and fixed bottom bars sit above it.
+// FloatingActions and fixed bottom bars sit above it. An entry's `shortLabelKey` (nav-routes) names it here when the full
+// label does not fit two lines.
 // `entries`, `label` and `current` replace the route's panel with fixed data (catalogue).
 import { computed } from "vue";
 import CountBadge from "@/boots/CountBadge/index.vue";
@@ -96,13 +99,18 @@ const navLabel = computed(() => {
   font-size: var(--fs-500);
 }
 
+// Two lines before the ellipsis: a five-entry bar gives a label about 70 px, short of "Zestawy atrybutów" or
+// "Rozszerzenia układu" on one line. The glyph and two lines fit the 72 px bar.
 .bottom-tab-bar__label {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   width: 100%;
   font-size: var(--fs-200);
-  line-height: 1.3;
-  white-space: nowrap;
+  line-height: 1.15;
   text-align: center;
-  text-overflow: ellipsis;
+  hyphens: auto;
 }
 </style>

@@ -130,6 +130,7 @@ defineExpose({ close });
 .basic-modal__panel {
   width: 100%;
   max-height: calc(100vh - var(--space-8));
+  max-height: calc(100dvh - var(--space-8));
   gap: var(--space-4);
   padding: var(--space-6);
   border: 1px solid var(--border-subtle);
@@ -201,6 +202,7 @@ defineExpose({ close });
     .basic-modal__panel {
       max-width: none;
       max-height: 90vh;
+      max-height: 90dvh;
       border-bottom-right-radius: 0;
       border-bottom-left-radius: 0;
     }

@@ -276,3 +276,57 @@ describe("DataTable boot — sort, selection and row click unchanged", () => {
     expect(wrapper.emitted("row-click")[0][0]).toEqual(rows[1]);
   });
 });
+
+// A list that opens its rows (a row-click listener) selects only through the checkbox: a tap on the row opens it and
+// must not tick it on the way (the bulk bar would flash before the page changes).
+describe("DataTable boot — row click on an opening list", () => {
+  it("emits row-click without selecting when the row opens something", async () => {
+    const onRowClick = vi.fn();
+    const wrapper = mount(DataTable, { props: { columns, rows, selectable: true, onRowClick } });
+    await wrapper.findAll(".data-table__row")[1].trigger("click");
+    expect(onRowClick).toHaveBeenCalledWith(rows[1]);
+    expect(wrapper.emitted("select")).toBeUndefined();
+  });
+});
+
+describe("DataTable boot — phone mode (`mobile` columns)", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const phoneColumns = [
+    { key: "thumb", label: "", priority: 2, mobile: "media" },
+    { key: "name", label: "Name", width: "2fr" },
+    { key: "sku", label: "SKU", priority: 2, mobile: "sub" },
+    { key: "value", label: "Value" },
+  ];
+  const phoneRows = [{ uid: 1, thumb: "img", name: "Jar of moments", sku: "SC-JES-001-VERY-LONG-VARIANT", value: 10 }];
+
+  it("on a phone keeps the media column and reads the sub column under the name, uncut", () => {
+    stubViewport(390);
+    const wrapper = mount(DataTable, { props: { columns: phoneColumns, rows: phoneRows } });
+    expect(cells(wrapper, "thumb")).toHaveLength(1);
+    expect(cells(wrapper, "sku")).toHaveLength(0);
+    const name = cells(wrapper, "name")[0];
+    expect(name.classes()).toContain("data-table__cell--stacked");
+    expect(name.find(".data-table__stack-main").text()).toBe("Jar of moments");
+    expect(name.find(".data-table__sub").text()).toBe("SC-JES-001-VERY-LONG-VARIANT");
+  });
+
+  it("above a phone the columns stay as they are", () => {
+    stubViewport(1440);
+    const wrapper = mount(DataTable, { props: { columns: phoneColumns, rows: phoneRows } });
+    expect(cells(wrapper, "sku")[0].text()).toBe("SC-JES-001-VERY-LONG-VARIANT");
+    expect(cells(wrapper, "thumb")).toHaveLength(1);
+    expect(wrapper.find(".data-table__stack").exists()).toBe(false);
+  });
+
+  it("a sub column renders its own slot under the title column", () => {
+    stubViewport(390);
+    const titled = [
+      { key: "value", label: "Value", mobile: "sub" },
+      { key: "name", label: "Name", mobile: "title" },
+    ];
+    const slots = { "cell-value": ({ value }) => h("b", `qty ${value}`) };
+    const wrapper = mount(DataTable, { props: { columns: titled, rows: phoneRows }, slots });
+    expect(cells(wrapper, "name")[0].find(".data-table__sub").html()).toContain("<b>qty 10</b>");
+  });
+});

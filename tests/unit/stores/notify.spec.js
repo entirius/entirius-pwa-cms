@@ -39,3 +39,24 @@ describe("notify.spawnNotification empty-msg guard", () => {
     expect(store.notifications[0].msg).toBe("Product saved");
   });
 });
+
+describe("notify: one confirmation at a time", () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+  });
+
+  it("replaces an earlier success or info toast with the newer one", () => {
+    const store = useNotifyStore();
+    store.spawnNotification({ msg: "Changes applied", type: "positive" });
+    store.spawnNotification({ title: "Success", msg: "Document saved", type: "informative" });
+    expect(store.notifications.map((n) => n.msg)).toEqual(["Document saved"]);
+  });
+
+  it("keeps errors and warnings next to a new confirmation", () => {
+    const store = useNotifyStore();
+    store.spawnNotification({ msg: "Save failed", type: "negative" });
+    store.spawnNotification({ msg: "Check the dates", type: "warning" });
+    store.spawnNotification({ msg: "Saved", type: "positive" });
+    expect(store.notifications.map((n) => n.msg)).toEqual(["Save failed", "Check the dates", "Saved"]);
+  });
+});

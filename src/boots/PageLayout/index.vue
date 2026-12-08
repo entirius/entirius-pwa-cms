@@ -1,6 +1,6 @@
 <template>
   <div class="page-layout h-100 ovy-auto" :class="{ 'page-layout--roomy': roomy }">
-    <slot name="header" />
+    <PageLayoutHeaderSlot><slot name="header" /></PageLayoutHeaderSlot>
     <!-- drawn as the other notices of the CMS (ConfigBanner, the AI hint): a flat warning bar, no animated frame -->
     <p v-if="readonly" class="page-layout__readonly fs-200" role="status" data-testid="readonly-notice">
       {{ $t("access.readonly_notice") }}
@@ -15,7 +15,7 @@
 // The content region of a page (R4: no border, no card; Figma draws content on the page background): padding 40 top /
 // 80 sides on desktop, 20 on a phone, and one scroll body. Slots: `header` (a PageHeader), `toolbar` (the filters
 // row), `default` (the content), `footer` (a list's Pagination, pinned to the bottom edge while the body scrolls).
-// A sticky PageHeader pins inside this scroll body. `roomy` keeps the desktop rhythm on a phone (40 top, 32 below
+// The header slot's PageHeader pins its actions row inside this scroll body below 1024 px (a `sticky` one its head). `roomy` keeps the desktop rhythm on a phone (40 top, 32 below
 // the header, the 30 px title): the Figma P5 frames (Home, content list, gallery).
 // Read-only mode (plan 19): decided here once, from the route's area (src/composables/useReadonly.js), and provided to
 // the page; one notice line under the header says why. `readonly` forces it on, it never lifts it. The toolbar (search
@@ -23,6 +23,7 @@
 import { useSlots } from "vue";
 import { hasSlotContent } from "@/composables/useSlotContent";
 import { ReadonlyOff, provideReadonly, usePageReadonly } from "@/composables/useReadonly";
+import { PageLayoutHeaderSlot, providePageLayoutBody } from "@/composables/pageHeader";
 
 const props = defineProps({
   roomy: { type: Boolean, default: false },
@@ -30,6 +31,8 @@ const props = defineProps({
 });
 
 const readonly = provideReadonly(usePageReadonly(() => props.readonly));
+// The header slot's PageHeader pins its actions row on a phone and a tablet; one nested in the body does not.
+providePageLayoutBody();
 
 const slots = useSlots();
 // A footer slot can render nothing (e.g. `<Pagination v-if="pages > 1" />` on one page): a strip with no content
@@ -45,20 +48,21 @@ const hasFooter = () => hasSlotContent(slots.footer?.());
 .page-layout {
   display: flex;
   flex-direction: column;
-  // Shared with PageHeader: its sticky head reaches the edge through this padding.
+  // Shared with PageHeader: its pinned rows reach the edge through this padding and keep its own spacing against
+  // this gap.
   --page-layout-pad-y: var(--space-10);
   --page-layout-pad-x: calc(2 * var(--space-10));
+  --page-layout-gap: var(--space-8);
   // The FAB's corner lane: bottom-pinned rows (the footer, a view's sticky decision bar) keep their right edge clear.
   --fab-lane: 0px;
 
-  gap: var(--space-8);
+  gap: var(--page-layout-gap);
   padding: var(--page-layout-pad-y) var(--page-layout-pad-x);
 
   @include max-tablet {
     --page-layout-pad-y: var(--space-5);
     --page-layout-pad-x: var(--space-5);
-
-    gap: var(--space-5);
+    --page-layout-gap: var(--space-5);
   }
 
   @include max-shell {
@@ -71,8 +75,7 @@ const hasFooter = () => hasSlotContent(slots.footer?.());
     --page-layout-pad-y: var(--space-10);
     // Read by PageHeader's phone title.
     --page-header-title-size: var(--fs-700);
-
-    gap: var(--space-8);
+    --page-layout-gap: var(--space-8);
   }
 }
 

@@ -106,7 +106,26 @@
               :data-column="col.key"
               role="gridcell"
             >
+              <!-- A phone stacks the `mobile: "sub"` columns as lines under the row's title. -->
+              <div v-if="col.key === stackKey" class="data-table__stack">
+                <div class="data-table__stack-main">
+                  <slot :name="'cell-' + col.key" :row="row" :value="row[col.key]" :index="index">
+                    {{ displayOf(row, col) }}
+                  </slot>
+                </div>
+                <div
+                  v-for="sub in subColumns"
+                  :key="sub.key"
+                  class="data-table__sub"
+                  :data-column="sub.key"
+                >
+                  <slot :name="'cell-' + sub.key" :row="row" :value="row[sub.key]" :index="index">
+                    {{ displayOf(row, sub) }}
+                  </slot>
+                </div>
+              </div>
               <slot
+                v-else
                 :name="'cell-' + col.key"
                 :row="row"
                 :value="row[col.key]"
@@ -141,7 +160,7 @@
 </template>
 
 <script setup>
-import { ref, computed, useSlots, onMounted, onUpdated } from "vue";
+import { ref, computed, useSlots, onMounted, onUpdated, getCurrentInstance } from "vue";
 import { t } from "@/i18n";
 import { useMediaQuery } from "@/composables/useMediaQuery";
 import { MAX_TABLET_QUERY } from "@/utils/breakpoints";
@@ -159,6 +178,9 @@ import { MAX_TABLET_QUERY } from "@/utils/breakpoints";
  * - `numeric`: right-aligned, tabular figures, no wrap.
  * - `actions`: right-aligned buttons that never shrink; the track is `max-content` unless `width` is given.
  * - `priority`: 1 (default) always shown; 2 hidden at `max-tablet` (≤ 768 px); 3 hidden below 1024 px.
+ * - `mobile`: the list's phone mode (≤ 768 px), one for every list. `"media"` keeps a picture column whatever its
+ *   priority; `"sub"` is no column there but a line under the row's title (an SKU, a type), wrapped, never cut;
+ *   `"title"` names the column those lines go under (default: the first `fr` column, else the first that is no media).
  * An empty value (null, undefined, "") renders "—".
  */
 const props = defineProps({
@@ -237,6 +259,7 @@ function isTruncated(col) {
 
 function cellClass(col) {
   return {
+    "data-table__cell--stacked": col.key === stackKey.value,
     "data-table__cell--truncate": isTruncated(col),
     "data-table__cell--text-title": titlesFromText(col),
     "data-table__cell--numeric": col.numeric,
@@ -277,12 +300,27 @@ onUpdated(syncSlotTitles);
 // --- Grid layout ---
 
 function isVisible(col) {
+  if (belowTablet.value && col.mobile === "sub") return false;
+  if (belowTablet.value && col.mobile === "media") return true;
   if (col.priority === 2) return !belowTablet.value;
   if (col.priority === 3) return !belowDesktop.value;
   return true;
 }
 
 const visibleColumns = computed(() => props.columns.filter(isVisible));
+
+// Phone mode: the `sub` columns as lines under the title column's cell.
+const subColumns = computed(() => (belowTablet.value ? props.columns.filter((col) => col.mobile === "sub") : []));
+
+const stackKey = computed(() => {
+  if (!subColumns.value.length) return null;
+  const cols = visibleColumns.value;
+  const title =
+    cols.find((col) => col.mobile === "title") ||
+    cols.find((col) => FR_WIDTH.test(col.width || "")) ||
+    cols.find((col) => col.mobile !== "media");
+  return title?.key ?? null;
+});
 
 function trackOf(col) {
   const width = col.width || (col.actions ? "max-content" : "auto");
@@ -415,8 +453,13 @@ defineExpose({ clearSelection });
 
 // --- Row click ---
 
+// A row that opens something (a `row-click` listener) only opens it: the checkbox alone selects, so a tap on a phone
+// never selects on its way to the record. A selectable list without a listener selects by the row.
+const instance = getCurrentInstance();
+const opensRows = () => Boolean(instance?.vnode.props?.onRowClick);
+
 function handleRowClick(row, index, event) {
-  if (props.selectable) {
+  if (props.selectable && !opensRows()) {
     toggleSelect(row, index, event);
   }
   emit("row-click", row);
@@ -553,6 +596,36 @@ function handleRowClick(row, index, event) {
     gap: var(--space-2);
     white-space: nowrap;
   }
+}
+
+// The phone mode's title cell: the title on up to two lines, the `sub` lines under it, wrapped (an SKU keeps its end).
+.data-table__cell--stacked {
+  display: flex;
+  min-width: 0;
+  white-space: normal;
+}
+
+.data-table__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.data-table__stack-main {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.data-table__sub {
+  font-size: var(--fs-200);
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .data-table__empty {

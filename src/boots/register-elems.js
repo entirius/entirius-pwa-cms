@@ -59,6 +59,7 @@ export default function registerBootComponents(app) {
   app.component("BasicCard", defineAsyncComponent(() => import("./BasicCard/index.vue")));
   app.component("PanelCard", defineAsyncComponent(() => import("./PanelCard/index.vue")));
   app.component("MediaTile", defineAsyncComponent(() => import("./MediaTile/index.vue")));
+  app.component("ProductThumb", defineAsyncComponent(() => import("./ProductThumb/index.vue")));
 
   // P3 page frame (plan 14)
   app.component("PageLayout", defineAsyncComponent(() => import("./PageLayout/index.vue")));

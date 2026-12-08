@@ -13,6 +13,9 @@ vi.mock("@/api/stock/api", () => ({
   }),
   PATCH_WarehouseStock: vi.fn(),
 }));
+vi.mock("@/api/pim/api", () => ({ GET_Products: vi.fn() }));
+vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isPanelEnabled: (panel) => panel === "pim" }) }));
+vi.mock("@/stores/pimChannel", () => ({ usePimChannelStore: () => ({ activeChannelIdx: "shop-pl" }) }));
 vi.mock("@/stores/loader", () => ({ useLoaderStore: () => ({ loaderStart() {}, loaderFinish() {} }) }));
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => ({ spawnNotification() {} }) }));
 vi.mock("@/composables/useFormErrors", () => ({
@@ -20,6 +23,7 @@ vi.mock("@/composables/useFormErrors", () => ({
   extractApiMessage: (e, fallback) => fallback,
 }));
 
+import { GET_Products } from "@/api/pim/api";
 import NumberInput from "@/boots/NumberInput/index.vue";
 import DataTable from "@/boots/DataTable/index.vue";
 import WarehouseStockTable from "@/views/Stock/WarehouseStockTable.vue";
@@ -69,14 +73,18 @@ describe("WarehouseStockTable quantity cell", () => {
 
 // Plan 40 review: the picker leads the actions row and the primary Save stays rightmost (R5); an integration
 // warehouse has no actions, so no ActionBar (a phone would show its "Actions" label above a lone select).
+// The picker is a header control: a phone pins the actions row (PageHeader below 1024 px) and the picker stays out of it.
 describe("WarehouseStockTable header", () => {
-  const PageHeader = { template: '<header><slot name="meta" /><slot name="actions" /></header>' };
+  const PageHeader = {
+    template: '<header><div class="controls"><slot name="controls" /></div><div class="actions"><slot name="actions" /></div></header>',
+  };
 
-  it("a manual warehouse: picker, then the ActionBar", async () => {
+  it("a manual warehouse: the picker among the controls, the ActionBar alone in the actions", async () => {
     const wrapper = mountTable(activeWarehouse, { PageHeader });
     await flushPromises();
-    const order = wrapper.findAll("header > div > *").map((el) => el.element.tagName.toLowerCase());
-    expect(order).toEqual(["stock-warehouse-picker-stub", "action-bar-stub"]);
+    const tags = (sel) => wrapper.findAll(`${sel} *`).map((el) => el.element.tagName.toLowerCase());
+    expect(tags(".controls")).toEqual(["stock-warehouse-picker-stub"]);
+    expect(tags(".actions")).toEqual(["action-bar-stub"]);
   });
 
   it("an integration warehouse: the picker alone", async () => {
@@ -84,5 +92,43 @@ describe("WarehouseStockTable header", () => {
     await flushPromises();
     expect(wrapper.find("stock-warehouse-picker-stub").exists()).toBe(true);
     expect(wrapper.find("action-bar-stub").exists()).toBe(false);
+  });
+});
+
+// Names and pictures: one PIM request per page (`sku__in`), in the warehouse's channel; only exact SKUs count.
+describe("WarehouseStockTable product names", () => {
+  const product = (sku, name) => ({ sku, name, thumbnail_url: `/media/${sku}.jpg` });
+
+  it("asks PIM once for the page's SKUs and shows the names", async () => {
+    GET_Products.mockReset().mockResolvedValue({ data: { results: [product("SKU-1", "Jar"), product("SKU-2", "Lamp")] } });
+    const wrapper = mountTable({ ...activeWarehouse, channel_idxs: ["shop-eu"] });
+    await flushPromises();
+    expect(GET_Products).toHaveBeenCalledTimes(1);
+    expect(GET_Products).toHaveBeenCalledWith("shop-eu", { sku__in: "SKU-1,SKU-2", page_size: 2 });
+    expect(wrapper.text()).toContain("Jar");
+    expect(wrapper.text()).toContain("Lamp");
+  });
+
+  it("falls back to the active PIM channel for a warehouse with none", async () => {
+    GET_Products.mockReset().mockResolvedValue({ data: { results: [] } });
+    mountTable();
+    await flushPromises();
+    expect(GET_Products.mock.calls[0][0]).toBe("shop-pl");
+  });
+
+  it("an older PIM that ignores the filter gives no wrong names", async () => {
+    GET_Products.mockReset().mockResolvedValue({ data: { results: [product("OTHER-9", "Wrong")] } });
+    const wrapper = mountTable();
+    await flushPromises();
+    expect(wrapper.vm.labels).toEqual({});
+    expect(wrapper.text()).not.toContain("Wrong");
+  });
+
+  it("a failed request leaves the SKUs alone", async () => {
+    GET_Products.mockReset().mockRejectedValue(new Error("down"));
+    const wrapper = mountTable();
+    await flushPromises();
+    expect(wrapper.text()).toContain("SKU-1");
+    expect(wrapper.vm.labels).toEqual({});
   });
 });

@@ -10,13 +10,13 @@
             :label="`${$t('stock.unsaved')}: ${dirtyCount}`"
           />
         </template>
-        <!-- The picker is too wide for the meta beside the title (a 390 px phone squeezes the H1): it leads the
-             actions row, left of the ActionBar, so the primary stays rightmost (R5). -->
-        <template #actions>
-          <div class="flex ai-ct jc-fe wrap gap-3">
-            <StockWarehousePicker />
-            <ActionBar v-if="isManual" :actions="headerActions" />
-          </div>
+        <!-- The picker is too wide for the meta beside the title (a 390 px phone squeezes the H1): it is the page's
+             control, left of the ActionBar on desktop and under the title on a phone, out of the pinned actions. -->
+        <template #controls>
+          <StockWarehousePicker />
+        </template>
+        <template v-if="isManual" #actions>
+          <ActionBar :actions="headerActions" />
         </template>
       </PageHeader>
     </template>
@@ -61,6 +61,10 @@
       empty-size="md"
       :empty-text="$t('stock.no_stock')"
     >
+      <template #cell-thumbnail="{ row }">
+        <ProductThumb :src="labelOf(row.sku).thumbnail_url || ''" :alt="labelOf(row.sku).name || row.sku" />
+      </template>
+      <template #cell-name="{ row }">{{ labelOf(row.sku).name || "—" }}</template>
       <template #cell-sku="{ row }">
         <span :class="{ 't-negative': row.has_stock && row.quantity === 0 }">{{ row.sku }}</span>
       </template>
@@ -109,6 +113,9 @@ import { useNotifyStore } from "@/stores/notify"
 import { useFormErrors } from "@/composables/useFormErrors"
 import { notifyApiError } from "@/composables/useNotify"
 import { GET_WarehouseProducts, PATCH_WarehouseStock } from "@/api/stock/api"
+import { GET_Products } from "@/api/pim/api"
+import { useMuninStore } from "@/stores/munin"
+import { usePimChannelStore } from "@/stores/pimChannel"
 import { useSearchDebounce } from "@/composables/useSearchDebounce"
 import ImportCSVModal from "./ImportCSVModal.vue"
 import StockWarehousePicker from "./StockWarehousePicker.vue"
@@ -122,7 +129,9 @@ export default {
     const notify = useNotifyStore()
     const formErrors = useFormErrors()
     const { debouncedFetch } = useSearchDebounce()
-    return { loader, notify, formErrors, debouncedFetch }
+    const munin = useMuninStore()
+    const pimChannel = usePimChannelStore()
+    return { loader, notify, formErrors, debouncedFetch, munin, pimChannel }
   },
   data() {
     return {
@@ -135,6 +144,8 @@ export default {
       activeFilter: "all",
       search: "",
       showImportModal: false,
+      // sku -> { name, thumbnail_url } of the page's products, from PIM
+      labels: {},
     }
   },
   computed: {
@@ -156,10 +167,13 @@ export default {
     },
     columns() {
       return [
-        { key: "sku", label: this.$t("stock.sku"), truncate: true },
+        // The product's picture and name come from PIM (fetchLabels); a phone reads the SKU and the status under the name.
+        { key: "thumbnail", label: "", width: "60px", mobile: "media" },
+        { key: "name", label: this.$t("stock.product"), width: "2fr", truncate: true },
+        { key: "sku", label: this.$t("stock.sku"), width: "1fr", truncate: true, mobile: "sub" },
         { key: "quantity", label: this.$t("stock.quantity"), width: "160px" },
         { key: "dispatch_resolved", label: this.$t("stock.dispatch_time"), width: "max-content", priority: 2 },
-        { key: "status", label: this.$t("stock.status"), width: "max-content", align: "right" },
+        { key: "status", label: this.$t("stock.status"), width: "max-content", align: "right", mobile: "sub" },
       ]
     },
     headerActions() {
@@ -201,11 +215,37 @@ export default {
         const { data } = await GET_WarehouseProducts(this.warehouse.code, params)
         this.products = data.results || []
         this.totalCount = data.count || 0
+        this.fetchLabels(this.products.map((row) => row.sku))
       } catch (err) {
         notifyApiError(this.notify, err, this.$t("notifications.error"))
       } finally {
         this.loading = false
       }
+    },
+    // One PIM request per page (`sku__in`, django-pim 3.12): names and pictures in the warehouse's channel. Only exact
+    // SKU matches count, so an older PIM that ignores the filter shows no names, never wrong ones. A failure is
+    // silent: the SKUs alone still make the list.
+    async fetchLabels(skus) {
+      this.labels = {}
+      const request = (this.labelsRequest = (this.labelsRequest || 0) + 1)
+      const channel = this.warehouse?.channel_idxs?.[0] || this.pimChannel.activeChannelIdx
+      if (!skus.length || !channel || !this.munin.isPanelEnabled("pim")) return
+      try {
+        const { data } = await GET_Products(channel, { sku__in: skus.join(","), page_size: skus.length })
+        // A later page asked again meanwhile: its answer wins.
+        if (request !== this.labelsRequest) return
+        const wanted = new Set(skus)
+        this.labels = Object.fromEntries(
+          (data.results || [])
+            .filter((product) => wanted.has(product.sku))
+            .map(({ sku, name, thumbnail_url }) => [sku, { name, thumbnail_url }])
+        )
+      } catch {
+        this.labels = {}
+      }
+    },
+    labelOf(sku) {
+      return this.labels[sku] || {}
     },
     getDisplayQty(item) {
       if (item.sku in this.dirtyItems) return this.dirtyItems[item.sku]
