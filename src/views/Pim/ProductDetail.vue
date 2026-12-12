@@ -974,6 +974,13 @@ export default {
         notifyApiError(this.notify, err, this.$t("notifications.error"));
       }
     },
+    // A field handed back to inheritance shows the default channel's value, not what was typed before.
+    dropEdit(featureIdx, language) {
+      const stored = this.formFromProduct();
+      const t9nKey = `${featureIdx}_t9n`;
+      if (featureIdx in stored) this.form[featureIdx] = stored[featureIdx];
+      if (t9nKey in stored) this.form[t9nKey][language] = stored[t9nKey][language];
+    },
     async onToggleOverride({ featureIdx, language, override }) {
       try {
         await POST_ToggleOverride(this.channelIdx, this.product.sku, {
@@ -981,16 +988,15 @@ export default {
           language,
           override,
         });
-        const langs = [...(this.overriddenLangsMap[featureIdx] || [])];
-        if (override) {
-          if (!langs.includes(language)) langs.push(language);
-        } else {
-          const idx = langs.indexOf(language);
-          if (idx !== -1) langs.splice(idx, 1);
+        if (!override) {
+          this.dropEdit(featureIdx, language);
+          await this.fetchProduct({ refresh: true });
+          return;
         }
+        const langs = this.overriddenLangsMap[featureIdx] || [];
         this.overriddenLangsMap = {
           ...this.overriddenLangsMap,
-          [featureIdx]: langs,
+          [featureIdx]: [...new Set([...langs, language])],
         };
       } catch (err) {
         notifyApiError(this.notify, err, this.$t("notifications.error"));

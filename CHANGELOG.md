@@ -82,6 +82,7 @@ All notable changes to this project will be documented in this file.
 
 - Product card: Save in the "unsaved changes" dialog stays on the card when the save is refused, instead of leaving
   without the edits; switching an inheritance flag keeps the other unsaved edits.
+- Product card: a field handed back to inheritance shows the default channel's value at once, not the one typed before.
 - Polish: the product's supplier tab and the supplier column of the product list read "Dostawca".
 - Product card: the OG image URL was lost on save, and shown empty, in a shop whose `og_image` feature is translated (a
   CSV import can create it so). The field now follows the feature's type: one URL, or one per language.

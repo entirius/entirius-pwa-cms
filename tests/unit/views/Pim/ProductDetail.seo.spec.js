@@ -142,6 +142,24 @@ describe("ProductDetail — the index switch", () => {
     expect(indexSwitch(wrapper).attributes("disabled")).toBeUndefined();
   });
 
+  it("going back to the inherited value shows it at once and drops the unsaved edit of that field only", async () => {
+    channel.isDefaultChannel = false;
+    const own = [{ feature_idx: "noindex", feature_type: 1, value_bool: true, overridden_langs: ["pl"] }];
+    const { wrapper } = await mountSeo({ noindex: true, inherit_attributes: true, attributes: own });
+    wrapper.vm.form.ean = "5901234123457";
+    api.POST_ToggleOverride.mockResolvedValue({ data: {} });
+    const { data: shown } = await api.GET_Product.mock.results[0].value;
+    const inherited = [{ ...own[0], value_bool: false, overridden_langs: [] }];
+    api.GET_Product.mockResolvedValue({ data: { ...shown, noindex: false, attributes: inherited } });
+
+    await wrapper.vm.onToggleOverride({ featureIdx: "noindex", language: "pl", override: false });
+    await flushPromises();
+
+    expect(indexSwitch(wrapper).attributes("aria-checked")).toBe("true");
+    expect(field(wrapper, "pim.index").get(".tag").text()).toBe("pim.inherited");
+    expect(wrapper.vm.form.ean).toBe("5901234123457");
+  });
+
   it("a page the user may only read shows the switch disabled", async () => {
     const provide = {
       [ACCESS_STORE]: { available: true, can: (area, action) => action !== "write" },
