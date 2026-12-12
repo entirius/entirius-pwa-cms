@@ -109,6 +109,27 @@ describe("Send policy — closed days", () => {
     expect(rows(wrapper)).toHaveLength(1);
     expect(wrapper.vm.dirty).toBe(true);
   });
+
+  it("a new period stored next to a refused one is neither deleted nor added again by the next Save", async () => {
+    const wrapper = await mountPolicy([]);
+    api.PUT_Policy.mockResolvedValue({ data: policy([]) });
+    const add = async (start, end, label) => {
+      await wrapper.get('[data-testid="policy-closed-add"]').trigger("click");
+      const row = rows(wrapper).at(-1);
+      row.findAllComponents({ name: "BasicDatePicker" })[0].vm.$emit("update:modelValue", start);
+      row.findAllComponents({ name: "BasicDatePicker" })[1].vm.$emit("update:modelValue", end);
+      await row.get('[data-testid="policy-closed-label"] input').setValue(label);
+    };
+    await add("2026-12-20", "2027-01-06", "Christmas break");
+    await add("2027-05-01", "2027-05-03", "May");
+    api.POST_ClosedPeriod.mockResolvedValueOnce({ data: XMAS }).mockRejectedValueOnce({ httpStatus: 400, message: "Invalid input" });
+    expect(await wrapper.vm.save()).toBe(false);
+    api.PUT_Policy.mockResolvedValue({ data: policy([XMAS]) });
+    api.POST_ClosedPeriod.mockReset().mockResolvedValue({ data: { id: 9 } });
+    expect(await wrapper.vm.save()).toBe(true);
+    expect(api.DELETE_ClosedPeriod).not.toHaveBeenCalled();
+    expect(api.POST_ClosedPeriod.mock.calls).toEqual([[{ start_date: "2027-05-01", end_date: "2027-05-03", label: "May" }]]);
+  });
 });
 
 describe("Send settings — default escalation person (F4)", () => {
