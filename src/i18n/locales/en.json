@@ -6262,7 +6262,9 @@
       "enrichment_profile": "Company profile",
       "agreements_storefront_url": "Storefront URL",
       "checkout_discount_codes": "Discount codes",
-      "django_checkout_W002": "PayPal webhooks"
+      "django_checkout_W002": "PayPal webhooks",
+      "pim_system_features": "Product features",
+      "pim_system_feature_types": "Product feature types"
     },
     "checks": {
       "toolbox_status": {
@@ -6297,6 +6299,12 @@
       },
       "django_checkout_W002": {
         "unconfigured": "PayPal payment methods without a webhook ID — PayPal notifications are refused, an order is confirmed only when the buyer returns to the shop"
+      },
+      "pim_system_features": {
+        "unconfigured": "Product fields without a feature: {scope} — what you type in them is not saved"
+      },
+      "pim_system_feature_types": {
+        "unconfigured": "Product features of the wrong type: {scope} — what you type in these fields is not saved"
       }
     }
   },

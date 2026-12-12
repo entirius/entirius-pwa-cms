@@ -64,6 +64,8 @@ All notable changes to this project will be documented in this file.
 - Product card, SEO tab: the Index switch the category page has; off asks search engines to leave the product out
   (`noindex`, django-pim 3.12; with an older PIM the switch is not there). It is inherited and overridden like the other
   SEO fields.
+- Configuration health: two checks of django-pim 3.12 in both languages: product features that are missing, and those
+  of another type than the product page writes.
 
 ### Changed
 

@@ -1,6 +1,6 @@
-// The configuration-health rows of django-agreements (storefront URL) and django-checkout (discount codes that clash
-// in a channel and currency, PayPal methods without a webhook ID) read in the UI language, never as the backend's
-// English title; the passing grid names each check.
+// The configuration-health rows of django-agreements (storefront URL), django-checkout (discount codes that clash in a
+// channel and currency, PayPal methods without a webhook ID) and django-pim 3.12 (product features that are missing or
+// of another type) read in the UI language, never as the backend's English title; the passing grid names each check.
 import { SUITE_CHANNEL } from "../../fixtures/dataset";
 import { describe, it, expect, afterEach } from "vitest";
 import { setLang } from "@/i18n";
@@ -20,9 +20,16 @@ const ROWS = [
     scope: "",
     title: `PayPal payment methods without 'webhook_id' in additional_data: [${SUITE_CHANNEL}] paypal.`,
   },
+  { code: "pim.system_features", state: "unconfigured", scope: "canonical_url, noindex", title: "System features are missing" },
+  {
+    code: "pim.system_feature_types",
+    state: "unconfigured",
+    scope: "og_image (VARCHAR255_T9N, expected VARCHAR255)",
+    title: "System features have another type than the product form expects",
+  },
 ];
 
-describe("configuration health — agreements and checkout checks", () => {
+describe("configuration health — agreements, checkout and pim checks", () => {
   afterEach(() => setLang("EN"));
 
   describe.each(["EN", "PL"])("%s", (lang) => {
@@ -34,9 +41,9 @@ describe("configuration health — agreements and checkout checks", () => {
       expect(checkName(row.code)).not.toBe(row.code);
     });
 
-    it("the discount-code row names its channel", () => {
+    it.each(ROWS.filter((row) => row.scope))("$code names what it is about", (row) => {
       setLang(lang);
-      expect(checkText(ROWS[1])).toContain(SUITE_CHANNEL);
+      expect(checkText(row)).toContain(row.scope);
     });
   });
 

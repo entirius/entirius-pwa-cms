@@ -6262,7 +6262,9 @@
       "enrichment_profile": "Profil firmy",
       "agreements_storefront_url": "Adres sklepu",
       "checkout_discount_codes": "Kody rabatowe",
-      "django_checkout_W002": "Webhooki PayPal"
+      "django_checkout_W002": "Webhooki PayPal",
+      "pim_system_features": "Cechy produktu",
+      "pim_system_feature_types": "Typy cech produktu"
     },
     "checks": {
       "toolbox_status": {
@@ -6297,6 +6299,12 @@
       },
       "django_checkout_W002": {
         "unconfigured": "Metody płatności PayPal bez webhook ID — powiadomienia PayPal są odrzucane, zamówienie potwierdza dopiero powrót kupującego do sklepu"
+      },
+      "pim_system_features": {
+        "unconfigured": "Pola produktu bez cechy w bazie: {scope} — wpisane w nich wartości nie zapiszą się"
+      },
+      "pim_system_feature_types": {
+        "unconfigured": "Cechy produktu o złym typie: {scope} — wpisane w tych polach wartości nie zapiszą się"
       }
     }
   },
