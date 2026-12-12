@@ -126,7 +126,11 @@ async function saveClosed(saved) {
   ];
   const answers = await Promise.allSettled(calls.map(([, call]) => call()));
   problems.value = {};
-  answers.forEach((answer, i) => answer.status === "rejected" && refuse(calls[i][0], answer.reason));
+  answers.forEach((answer, i) => {
+    const period = calls[i][0];
+    if (answer.status === "rejected") refuse(period, answer.reason);
+    else if (period && !period.id) period.id = answer.value?.data?.id ?? null; // stored now: the next Save knows it by its id
+  });
   return answers.every((answer) => answer.status === "fulfilled");
 }
 

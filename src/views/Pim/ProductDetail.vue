@@ -782,14 +782,21 @@ export default {
       this.translatingField = null;
     },
     // `refresh` re-reads the product of an open card (after a save): the card stays mounted, so the gallery keeps its
-    // pictures instead of reloading them behind a spinner.
+    // pictures instead of reloading them behind a spinner. Nothing covers the card meanwhile: what is typed until the
+    // answer stays, unsaved (refreshForm), and an answer for a channel left meanwhile is dropped.
     async fetchProduct({ refresh = false } = {}) {
+      const channel = this.channelIdx;
+      const base = refresh && this.formFromProduct();
       if (!refresh) this.loading = true;
       try {
         const { data } = await GET_Product(
           this.channelIdx,
           this.$route.params.sku
         );
+        if (refresh) {
+          if (channel === this.channelIdx) this.refreshForm(data, base);
+          return;
+        }
         this.product = data;
         this.channelMismatchWarning = false;
         this.resetForm();
@@ -808,7 +815,7 @@ export default {
         const msg = extractApiMessage(err, this.$t("notifications.error"));
         this.notify.spawnNotification({ type: "negative", msg });
       } finally {
-        this.loading = false;
+        if (!refresh) this.loading = false;
       }
     },
     onFeatureSetSelect(val) {
@@ -844,6 +851,20 @@ export default {
       this.form = this.formFromProduct();
       this.snapshot(this.form);
       this.track(this.form);
+    },
+    // The fresh product in the open form: a field still as in `base` takes the fresh value, an edited one keeps the edit.
+    refreshForm(data, base) {
+      const { form: typed, product: shown, changedAttributes, changedCategoryIdxs, translatingField } = this;
+      this.product = data;
+      this.resetForm();
+      for (const key of Object.keys(this.form)) {
+        if (JSON.stringify(typed[key]) !== JSON.stringify(base[key])) this.form[key] = typed[key];
+      }
+      Object.assign(this, { changedAttributes, changedCategoryIdxs, translatingField });
+      // The attribute and category editors hold their edits against the rows they got: those stay until saved.
+      if (changedAttributes) this.product.attributes = shown.attributes;
+      if (changedCategoryIdxs) this.product.categories = shown.categories;
+      if (changedAttributes || changedCategoryIdxs) this.$nextTick(() => (this.isDirty = true));
     },
     // The editable form of `this.product`: its plain fields and every t9n field filled for each channel language.
     formFromProduct() {
@@ -938,10 +959,11 @@ export default {
       this.changedCategoryIdxs = idxs;
       this.isDirty = true;
     },
+    // Answers whether nothing is left unsaved (saved, or no change at all).
     async saveProduct() {
       // Only an EAN typed here is checked: a stored one the operator did not touch never blocks other edits.
       const eanChanged = this.form.ean !== (this.product.ean || "");
-      if (eanChanged && !this.formErrors.validateFormats(this.form, { ean: { format: "ean" } })) return;
+      if (eanChanged && !this.formErrors.validateFormats(this.form, { ean: { format: "ean" } })) return false;
       this.loader.loaderStart();
       try {
         const payload = {};
@@ -1009,10 +1031,16 @@ export default {
             msg: this.$t("pim.no_changes_detected"),
           });
           this.loader.loaderFinish();
-          return;
+          return true;
         }
 
+        const { changedAttributes, changedCategoryIdxs } = this;
+        const saved = JSON.parse(JSON.stringify(this.form));
         await PATCH_Product(this.channelIdx, this.product.sku, payload);
+        if (this.changedAttributes === changedAttributes) this.changedAttributes = null;
+        if (this.changedCategoryIdxs === changedCategoryIdxs) this.changedCategoryIdxs = null;
+        Object.assign(this.product, saved); // the form's keys are the product's: stored now, so no longer a change
+        this.snapshot(saved);
         const changedKeys = Object.keys(payload);
         const fieldLabels = changedKeys.map((k) => {
           const map = {
@@ -1036,7 +1064,9 @@ export default {
         });
         // Saved: the overlay goes now; the re-read runs under the open card (no dimming, no gallery reload).
         this.loader.loaderFinish();
-        await this.fetchProduct({ refresh: true });
+        // Leaving (the unsaved-changes dialog): nobody reads this card again.
+        if (!this.pendingNav) await this.fetchProduct({ refresh: true });
+        return true;
       } catch (err) {
         const errData = err?.response?.data || err;
         let msg = this.$t("notifications.save_error");
@@ -1054,13 +1084,15 @@ export default {
           msg = errData.detail;
         }
         this.notify.spawnNotification({ type: "negative", msg });
+        return false;
       } finally {
         this.loader.loaderFinish();
       }
     },
+    // A refused save stays on the card: the edits and the reason are here.
     async saveAndLeave() {
-      await this.saveProduct();
-      this.confirmLeave();
+      if (await this.saveProduct()) this.confirmLeave();
+      else this.cancelLeave();
     },
     async deleteProduct() {
       this.showDeleteConfirm = false;

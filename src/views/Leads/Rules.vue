@@ -252,8 +252,9 @@ const body = () => ({
   ...(armsOn.value && draft.action === "communicate" && { arms: draft.arms.map(({ template_key, weight }) => ({ template_key, weight: Number(weight) || 1 })) }),
 });
 
-// F6: a backend that answers rules with `arms` takes them; the first arm's template is the rule's `template_key`.
-const armsOn = computed(() => rules.value.some(hasArms));
+// F6: a backend that answers rules with `arms` takes them (with no rule yet, the contact modes of the same release
+// tell); the first arm's template is the rule's `template_key`.
+const armsOn = computed(() => (rules.value.length ? rules.value.some(hasArms) : modeTrigger.value));
 function setArms(arms) {
   draft.arms = arms;
   draft.template_key = arms[0]?.template_key || "";
