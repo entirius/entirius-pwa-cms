@@ -1,3 +1,4 @@
+import { nextTick } from "vue";
 import { t } from "@/i18n";
 import { activityActor } from "@/utils/leadsLabels";
 import { channelTimeZone, formatLeadsDay, formatTime } from "@/utils/leadsTime";
@@ -42,6 +43,17 @@ export function isoToPicker(iso) {
 }
 
 export const defaultDue = (now = new Date()) => `${isoToPicker(now.toISOString()).slice(0, 10)} 17:00`;
+
+// F15: a call that booked a meeting opens the add dialog next, prefilled as the meeting with the same company and
+// contact, once the call's dialog has closed. `dialog` = the view's { mode, task, open } refs of its TaskDialog.
+export async function offerMeeting(task, dialog) {
+  if (task?.result !== "meeting_booked") return;
+  await nextTick();
+  dialog.mode.value = "add";
+  const { subject_ref, subject_label, contact_ref = "" } = task;
+  dialog.task.value = { kind: "meeting", title: t("leads.call_result.meeting_title"), subject_ref, subject_label, contact_ref };
+  dialog.open.value = true;
+}
 
 // U5: who cancelled a task, when, and why — "Cancelled by anna · 15 Nov 2026 — duplicate"; empty for any other task.
 export function cancelledLine(task) {

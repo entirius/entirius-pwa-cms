@@ -145,22 +145,13 @@
         @row-click="onRowClick"
       >
         <template #cell-thumbnail="{ row }">
-          <div class="product-thumb">
-            <img
-              v-if="row.thumbnail_url"
-              :src="mediaUrl(row.thumbnail_url)"
-              :alt="row.name || row.sku"
-              class="product-thumb__img"
-            />
-            <FontAwesomeIcon
-              v-else
-              :icon="$icons.image"
-              class="product-thumb__placeholder t-muted"
-            />
-          </div>
+          <ProductThumb :src="row.thumbnail_url || ''" :alt="row.name || row.sku" />
         </template>
         <template #cell-name="{ row }">
           {{ row.name || row.sku }}
+        </template>
+        <template #cell-visibility="{ row }">
+          {{ visibilityLabelKey(row.visibility_int) ? $t(visibilityLabelKey(row.visibility_int)) : "—" }}
         </template>
         <template #cell-product_class_name="{ row }">
           <StatusBadge
@@ -297,6 +288,7 @@ import {
 import RunAiTaskDialog from "./components/enrichment/RunAiTaskDialog.vue";
 import { useAiWorkers } from "./components/enrichment/useAiWorkers";
 import { gridFilterScope } from "./gridScope";
+import { VISIBILITIES, visibilityLabelKey } from "./helpers/pimEnums";
 import { MAX_REFS } from "./components/enrichment/taskTargets";
 
 import AiToolboxHint from "@/components/ConfigHealth/AiToolboxHint.vue";
@@ -451,8 +443,9 @@ export default {
     },
     columns() {
       const cols = [
-        { key: "thumbnail", label: "", sortable: false, width: "60px", priority: 2 },
-        { key: "sku", label: "SKU", sortable: true, width: "180px", priority: 2 },
+        // A phone keeps the picture and reads the SKU under the name (DataTable's phone mode).
+        { key: "thumbnail", label: "", sortable: false, width: "60px", priority: 2, mobile: "media" },
+        { key: "sku", label: "SKU", sortable: true, width: "180px", priority: 2, mobile: "sub" },
         {
           key: "name",
           label: this.$t("pim.name"),
@@ -473,6 +466,7 @@ export default {
           label: this.$t("pim.visibility"),
           sortable: true,
           width: "1fr",
+          truncate: true,
           priority: 2,
         },
         {
@@ -505,10 +499,7 @@ export default {
     visibilityOptions() {
       return [
         { value: null, label: this.$t("pim.all_visibilities") },
-        { value: 1, label: this.$t("pim.vis_not_visible") },
-        { value: 2, label: this.$t("pim.vis_catalog") },
-        { value: 3, label: this.$t("pim.vis_search") },
-        { value: 4, label: this.$t("pim.vis_catalog_search") },
+        ...VISIBILITIES.map(({ value, labelKey }) => ({ value, label: this.$t(labelKey) })),
       ];
     },
     productClassOptions() {
@@ -575,6 +566,7 @@ export default {
     this.fetchProducts();
   },
   methods: {
+    visibilityLabelKey,
     // The grid's filters as an AI task scope; null when none is set or one (quality gaps) has no adapter key.
     currentScope() {
       if (this.gapSeverityFilter || this.onlySourceGaps) return null;
@@ -840,11 +832,6 @@ export default {
         this.loader.loaderFinish();
       }
     },
-    mediaUrl(path) {
-      if (!path) return "";
-      if (path.startsWith("http")) return path;
-      return (process.env.VUE_APP_API_URL || "") + path;
-    },
     productClassLabel(name) {
       // etap-12 #24: ProductBase rows previously fell through to "Custom" via missing key.
       const map = {
@@ -922,26 +909,5 @@ export default {
 
 .product-list__gap-inherited {
   font-style: italic;
-}
-
-.product-thumb {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-base);
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface-raised);
-
-  &__img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  &__placeholder {
-    font-size: var(--fs-300);
-  }
 }
 </style>

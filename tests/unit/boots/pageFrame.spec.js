@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { nextTick, ref } from "vue";
+import { h, nextTick, ref } from "vue";
 import { mount } from "@vue/test-utils";
 
 const push = vi.fn();
@@ -170,5 +170,54 @@ describe("PageHeader wrapTitle", () => {
     const wrapper = header({ title: "A long topic", wrapTitle: true });
     expect(wrapper.find("h1").classes()).toContain("page-header__title--wrap");
     expect(header().find("h1").classes()).not.toContain("page-header__title--wrap");
+  });
+});
+
+// The header of a PageLayout pins its actions row below 1024 px (CSS: `page-header--pinned`, the row sticks to the top of
+// the scroll body), the same way on every page. `controls` (a language or warehouse pick) stay out of that row.
+describe("PageHeader in a PageLayout: pinned actions and controls", () => {
+  const inLayout = (props, slots) =>
+    mount(PageLayout, {
+      slots: { header: () => h(PageHeader, { title: "Product", ...props }, slots), default: () => h("p") },
+      global: { stubs: { RouterLink } },
+    });
+
+  it("pins the actions row of the page header and marks it for the harness", () => {
+    const wrapper = inLayout({}, { actions: () => h("button", { class: "act" }) });
+    const head = wrapper.get(".page-header");
+    expect(head.classes()).toContain("page-header--pinned");
+    expect(wrapper.get('[data-testid="page-actions"]').find(".act").exists()).toBe(true);
+  });
+
+  it("the pinned row wins over a sticky head, which would stack a second sticky row", () => {
+    const wrapper = inLayout({ sticky: true }, { actions: () => h("button") });
+    expect(wrapper.get(".page-header").classes()).not.toContain("page-header--sticky");
+    expect(wrapper.find('[data-fid="sticky-header"]').exists()).toBe(false);
+  });
+
+  it("pins nothing without actions", () => {
+    const wrapper = inLayout({}, {});
+    expect(wrapper.get(".page-header").classes()).not.toContain("page-header--pinned");
+  });
+
+  it("puts controls in their own row, outside the pinned actions", () => {
+    const wrapper = inLayout({}, { controls: () => h("select", { class: "pick" }), actions: () => h("button", { class: "act" }) });
+    expect(wrapper.get(".page-header__controls").find(".pick").exists()).toBe(true);
+    expect(wrapper.get('[data-testid="page-actions"]').find(".pick").exists()).toBe(false);
+  });
+
+  it("a header outside a PageLayout (a list without the frame, the catalogue) keeps its own behaviour", () => {
+    const wrapper = header({ sticky: true }, { slots: { actions: "<button />" } });
+    expect(wrapper.classes()).not.toContain("page-header--pinned");
+    expect(wrapper.classes()).toContain("page-header--sticky");
+    expect(wrapper.find('[data-testid="page-actions"]').exists()).toBe(false);
+  });
+
+  it("a PageHeader inside the layout's body (a nested card) is not the page's header and pins nothing", () => {
+    const wrapper = mount(PageLayout, {
+      slots: { default: () => h(PageHeader, { title: "Card" }, { actions: () => h("button") }) },
+      global: { stubs: { RouterLink } },
+    });
+    expect(wrapper.get(".page-header").classes()).not.toContain("page-header--pinned");
   });
 });

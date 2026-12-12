@@ -11,15 +11,19 @@ const leads = vi.hoisted(() => ({
   GET_AssignableUsers: vi.fn(() => Promise.resolve([{ id: 7, username: "anna", name: "Anna" }])),
   POST_AssignOwner: vi.fn(() => Promise.resolve({ data: { updated: 2 } })),
   POST_CompaniesAttribute: vi.fn(() => Promise.resolve({ data: { updated: 2 } })),
+  // F12: an older backend has no retention endpoint (404): no filter, no notice
+  GET_RetentionNextBatch: vi.fn(() => Promise.reject({ httpStatus: 404 })),
 }));
 const crm = vi.hoisted(() => ({ on: true }));
 vi.mock("@/api/leads/api", () => leads);
-vi.mock("@/stores/notify", () => ({ useNotifyStore: () => ({ spawnNotification: vi.fn() }) }));
+const notify = vi.hoisted(() => ({ spawnNotification: vi.fn() }));
+vi.mock("@/stores/notify", () => ({ useNotifyStore: () => notify }));
 vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isModuleAtLeast: () => crm.on }) }));
 const route = vi.hoisted(() => ({ name: "LeadsCompanies", query: {} }));
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("vue-router", async (original) => ({ ...(await original()), useRoute: () => route, useRouter: () => router }));
 
+import { t } from "@/i18n";
 import CompanyList from "@/views/Leads/CompanyList.vue";
 import { setControl } from "./leadsFrame";
 import { byTestid, mountOutbound } from "./outboundFrame";
@@ -37,6 +41,7 @@ describe("Leads → Companies", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     setActivePinia(createPinia());
+    window.localStorage.clear(); // the owner chip a test picked is remembered (00015 T1)
     crm.on = true;
     route.query = {};
     leads.GET_Companies.mockResolvedValue({ data: { count: 45, results: [company(1), company(2, { do_not_contact: true })] } });
@@ -144,6 +149,94 @@ describe("Leads → Companies", () => {
     wrapper.findComponent('[data-testid="companies-table"]').vm.$emit("select", [company(1)]);
     await flushPromises();
     expect(wrapper.findComponent('[data-testid="companies-bulk"]').props("actions").map((action) => action.key)).toEqual(["assign"]);
+  });
+
+  // 00015 T1: an unchosen Mine that comes back empty opens the list on All; a filter or a picked chip keeps Mine
+  it("an unchosen empty Mine falls back to All with a line saying so", async () => {
+    leads.GET_Companies.mockResolvedValueOnce({ data: { count: 0, results: [] } });
+    const wrapper = await mounted();
+    expect(leads.GET_Companies.mock.calls.map((call) => call[0].owner)).toEqual(["me", undefined]);
+    expect(byTestid(wrapper, "owner-fallback").exists()).toBe(true);
+    expect(byTestid(wrapper, "companies-owner-all").attributes("data-active")).toBe("true");
+    await byTestid(wrapper, "companies-owner-mine").trigger("click");
+    expect(window.localStorage.getItem("leads:owner:companies:")).toBe("me");
+    route.query = { stage: "new" };
+    leads.GET_Companies.mockClear();
+    leads.GET_Companies.mockResolvedValueOnce({ data: { count: 0, results: [] } });
+    await mounted();
+    expect(leads.GET_Companies).toHaveBeenCalledTimes(1);
+  });
+
+  // 00015 T2: a ticked page offers every matching company; the bulk calls then send the filter and the count seen
+  it("Select all matching sends the list's filter and count; a 409 says the list changed and reads it again", async () => {
+    route.query = { owner: "none", stage: "new" };
+    const modes = { contact_mode: "personal" }; // bulk by filter came to leads with the contact modes
+    leads.GET_Companies.mockResolvedValue({ data: { count: 45, results: [company(1, modes), company(2, modes)] } });
+    const wrapper = await mounted();
+    wrapper.findComponent('[data-testid="companies-table"]').vm.$emit("select", [company(1), company(2)]);
+    await flushPromises();
+    const bar = () => wrapper.findComponent('[data-testid="companies-bulk"]');
+    expect(bar().props()).toMatchObject({ count: 2, total: 45, pageCount: 2, allMatching: false });
+    bar().vm.$emit("update:allMatching", true);
+    await flushPromises();
+    expect(bar().props("count")).toBe(45);
+    bar().vm.$emit("action", "assign", "7");
+    await flushPromises();
+    expect(leads.POST_AssignOwner).toHaveBeenCalledWith({ filter: { owner: "none", stage: "new" }, expected_count: 45 }, 7);
+    wrapper.findComponent('[data-testid="companies-table"]').vm.$emit("select", [company(1), company(2)]);
+    await flushPromises();
+    bar().vm.$emit("update:allMatching", true);
+    leads.POST_AssignOwner.mockRejectedValueOnce({ httpStatus: 409, error: "count_changed" });
+    leads.GET_Companies.mockClear();
+    bar().vm.$emit("action", "assign", "none");
+    await flushPromises();
+    expect(notify.spawnNotification).toHaveBeenCalledWith({ msg: t("leads.companies.bulk_changed", { count: 45 }), type: "warning" });
+    // the list again, then the new selection's token (the next try is against them)
+    expect(leads.GET_Companies.mock.calls.map(([query]) => Boolean(query.selection_token))).toEqual([false, true]);
+  });
+
+  // leads 0.5.1 takes `company_ids` only: a body with `filter` is a 400
+  it("an older leads (companies without a contact mode) gets no Select all matching", async () => {
+    const wrapper = await mounted();
+    wrapper.findComponent('[data-testid="companies-table"]').vm.$emit("select", [company(1), company(2)]);
+    await flushPromises();
+    expect(wrapper.findComponent('[data-testid="companies-bulk"]').props("total")).toBe(null);
+  });
+
+  it("a bulk answer names the unchanged companies, and the bar holds its actions while the call runs", async () => {
+    route.query = { owner: "all" };
+    let answer;
+    leads.POST_AssignOwner.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const wrapper = await mounted();
+    wrapper.findComponent('[data-testid="companies-table"]').vm.$emit("select", [company(1), company(2)]);
+    await flushPromises();
+    const bar = () => wrapper.findComponent('[data-testid="companies-bulk"]');
+    bar().vm.$emit("action", "assign", "7");
+    await flushPromises();
+    expect(bar().props("busy")).toBe(true);
+    bar().vm.$emit("action", "assign", "7"); // a second click while it runs sends nothing
+    expect(leads.POST_AssignOwner).toHaveBeenCalledTimes(1);
+    answer({ data: { updated: 1, skipped: 1 } });
+    await flushPromises();
+    expect(notify.spawnNotification).toHaveBeenCalledWith({ msg: `${t("leads.companies.assigned_one", { count: 1, name: "Anna" })} ${t("leads.companies.bulk_skipped", { count: 1 })}`, type: "positive" });
+  });
+
+  // F12: the filter of the companies due for anonymisation and the line about the next run
+  it("retention: the filter and the notice of the next anonymisation run", async () => {
+    leads.GET_RetentionNextBatch.mockResolvedValue({ data: { date: "2099-01-05", cadence: "monthly", retention_days: 730, contacts: 12, companies: 5 } });
+    route.query = { owner: "all" };
+    let wrapper = await mounted();
+    expect(wrapper.find('[data-testid="retention-notice"]').exists()).toBe(false); // far away: only with the filter
+    wrapper.findComponent('[data-testid="companies-filter-retention"]').vm.$emit("update:modelValue", true);
+    expect(router.replace).toHaveBeenLastCalledWith({ query: { owner: "all", retention_due: "true" } });
+    route.query = { owner: "all", retention_due: "true" };
+    wrapper = await mounted();
+    expect(byTestid(wrapper, "retention-notice").text()).toContain("leads.retention.notice_many");
+    expect(leads.GET_Companies).toHaveBeenLastCalledWith(expect.objectContaining({ retention_due: "true" }));
+    leads.GET_RetentionNextBatch.mockResolvedValue({ data: { date: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10), contacts: 1, companies: 1 } });
+    route.query = { owner: "all" };
+    wrapper = await mounted();
+    expect(byTestid(wrapper, "retention-notice").text()).toContain("leads.retention.notice_one"); // within 14 days: always
   });
 
   it("filters with no match offer Clear filters", async () => {

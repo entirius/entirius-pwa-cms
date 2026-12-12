@@ -2,7 +2,96 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [3.11.0] (2026-12-12)
+
+### Added
+
+- The panel on a phone (390 × 844): PageHeader pins its actions (Save) to the top of the scroll and takes a `controls`
+  slot; DataTable `mobile` rows show picture, name and SKU, a tap opens the row; BasicTabs give an overflowing tab row an
+  "All sections" sheet; Pagination keeps five slots; bottom bar labels wrap to two lines (`shortLabelKey` for a shorter
+  one); page titles take two lines before the ellipsis.
+- Stock: product names and pictures beside the SKUs, one PIM request per page (`sku__in`, django-pim 3.12; an older PIM
+  or a role without PIM products shows the SKUs alone).
+- Page builder: a section over its type's tile limit says so ("ponad limit"); navigation editor: a pencil on a megamenu
+  column heading.
+- CRM contact mode (django-leads with `contact_mode`): Phone / AI / Personal on the company card (a confirmation says
+  what the change does to the automation), a column, filter and bulk change on Companies, a picker on Add company and
+  Import; the rules editor offers the trigger "Contact mode became AI"; the timeline reads mode changes, stopped
+  automation, handovers and refused follow-ups.
+- Phones: a phone column and a "Has phone" filter on Companies, the phone on Add company and on the Contacts tab, as text
+  with Copy (the CMS never dials).
+- Outreach sending settings: closed days (from, to, label) next to the send windows, saved with the page's Save; a
+  default person for escalated drafts.
+- Escalate a draft (django-communicator with escalation): in Review and the Approvals drawer, to a person with a
+  required note; the draft leaves the queue. Review and Approvals filter escalated drafts, an escalated draft shows who
+  asked whom and why, the Inbox and Approvals say how many drafts wait for you, the thread shows escalations as a line,
+  and a bulk approval names a draft escalated to somebody else.
+- Send now, ignore window and limits: a waiting hand-written mail leaves on the next send run after a confirmation that
+  it still counts toward today's limit (Inbox, scheduled mail, thread), offered to its author only (django-communicator
+  with forced sends); the thread shows the forced send as a line.
+- Companies: "Select all N matching" after the page is ticked; assign, Set attribute and the mode change then go by the
+  list's filter (django-leads with `contact_mode`; a changed list is refused, read again and the new count shown). Bulk
+  answers name the unchanged companies, and the bar holds its actions with a status line while a call runs; companies a
+  call could not change are named with a Retry that sends just those. Select all matching sends the selection's token as
+  well.
+- Log a call and Mark done of a phone task ask the call result (not answered, answered, call back, wrong number, not
+  interested, meeting booked), whom it reached and, optionally, when to call again; a logged call is one request, and
+  "Meeting booked" opens the meeting task next (django-todo 0.2.0; an older todo keeps the outcome-only dialog).
+- Tasks: the contact's name and copyable phone on every task row (also on the company's Tasks tab), the result on done
+  calls, a kind filter (all, phone, meeting, mail, to-do); the company timeline names a done call's result.
+- Skip, Skip company and a bulk reject ask why: a reason from the communicator's list, a note (required for Other);
+  rejected drafts show the reason in Review, the thread and the approvals log (django-communicator with reject reasons;
+  an older one keeps the free-text reason).
+- Companies: the filter "Contacts due for anonymisation" and a line on the next anonymisation run (date, companies,
+  contacts), shown with the filter or when the run is at most 14 days away (django-leads with retention).
+- Outreach results per template version (django-communicator with `results/`): a Results tab in Sequences (every
+  template) and on the template screen (one row per version, newest first), for a period that defaults to the last 30
+  days; sent, replied, reply classes and reject reasons as compact breakdowns, bounces and opt-outs, a hint on which day
+  each number counts. The table (`src/components/OutreachResults/`) is shared with the A/B results of a rule.
+- Prompt workbench on the template screen (Template | Workbench | Results tabs, `?tab=`): pick companies by search or
+  draw 2–5 at random by status, company type and contact mode, then generate their drafts in parallel side by side on
+  the unsaved prompt (subject, body, model, tokens, cost, the rendered prompt); nothing is saved. Without the CRM it
+  generates from a hand-written JSON context; company drafts need CRM settings access. Replaces the Test generate drawer.
+- Rules: A/B variants of a "Communicate" rule (django-leads with `arms`): 1–5 templates with weights, results per variant
+  under the rule, the variant a company drew on its conversation ("A/B: <template> (rule #id)").
+- CRM → Settings → Site analysis: the prompt of the site-audit analysis and the company fields it fills (django-leads
+  with `fills_attributes`); a value the audit filled reads "from audit" on the company card.
+- CRM → Reports → Team (CRM settings access): calls with their results, tasks, meetings, handovers to AI and draft
+  reviews per person, each person's days on expand (last 7 days by default, at most 92; one card per person on a phone).
+- Daily draft quota (django-leads / django-communicator with the quota): "Drafts today: used / quota" with the companies
+  waiting for a later day in Approvals' header (a link to Companies filtered by them), the percent of the sending cap in
+  Outreach → Settings → Sending, and the rule run outcome "Waiting for the draft quota".
+- Product card, SEO tab: the Index switch the category page has; off asks search engines to leave the product out
+  (`noindex`, django-pim 3.12; with an older PIM the switch is not there). It is inherited and overridden like the other
+  SEO fields.
+- Configuration health: two checks of django-pim 3.12 in both languages: product features that are missing, and those
+  of another type than the product page writes.
+
+### Changed
+
+- Toasts sit above the phone's bottom bar, and a new confirmation replaces the previous one (desktop too; errors and
+  warnings stay). The tab row scrolls to the active tab.
+- A selectable DataTable that opens its rows (PIM products, Atlas products, Leads companies, promotions) ticks a row only
+  by its checkbox; a click on the row opens it, also on desktop.
+- Polish labels: stock CSV import report, PIM save toast, bottom bar labels.
+- Companies, Deals and the Pipeline open on the last owner chip the user picked there; a Mine nobody picked that comes
+  back empty opens All instead, with a line saying so.
+- `/crm/companies/<not an id>` reads "Company not found" instead of a failed action.
+
+### Fixed
+
+- Product card: Save in the "unsaved changes" dialog stays on the card when the save is refused, instead of leaving
+  without the edits; switching an inheritance flag keeps the other unsaved edits.
+- Product card: a field handed back to inheritance shows the default channel's value at once, not the one typed before.
+- Polish: the product's supplier tab and the supplier column of the product list read "Dostawca".
+- Product card: the OG image URL was lost on save, and shown empty, in a shop whose `og_image` feature is translated (a
+  CSV import can create it so). The field now follows the feature's type: one URL, or one per language.
+- Enricher → Studio: the Enlarge button of a cover variant showed a raw key instead of its name.
+
+### Security
+
+- Dependency bumps for the open advisories of the build, test and dev-server tooling (cross-spawn, websocket-driver, ws,
+  http-proxy-middleware, terser, glob, minimatch). The built app does not change.
 
 ## [3.10.0] (2026-12-07)
 

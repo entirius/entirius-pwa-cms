@@ -26,6 +26,7 @@ vi.mock("@/composables/useIsDesktop", () => ({ useIsDesktop: () => desk }));
 vi.mock("@/stores/access", () => ({ useAccessStore: () => ({ can: () => true, me: { user: { id: 7 } } }) }));
 
 import Today from "@/views/Leads/Today.vue";
+import { setControl } from "./leadsFrame";
 import { byTestid, mountOutbound } from "./outboundFrame";
 import { crmStubs } from "./crmFrame";
 
@@ -128,6 +129,16 @@ describe("Leads → Today", () => {
     expect(todo.GET_Today).toHaveBeenCalled();
   });
 
+  // F16: a picked kind filters every list; the Due chip of "me" then reads the task lists (`today/` has no kind)
+  it("the kind filter goes into the task queries", async () => {
+    const wrapper = await mounted();
+    todo.GET_Today.mockClear();
+    wrapper.findComponent('[data-testid="today-kind"]').vm.$emit("update:modelValue", "phone");
+    await flushPromises();
+    expect(todo.GET_Today).not.toHaveBeenCalled();
+    expect(todo.GET_Tasks.mock.calls.slice(-2).map(([query]) => [query.kind, query.due])).toEqual([["phone", "overdue"], ["phone", "today"]]);
+  });
+
   // U5: the Cancelled chip lists cancelled tasks with who, when and why; they reopen, never edit
   it("Cancelled lists cancelled tasks with who, when and why", async () => {
     const wrapper = await mounted();
@@ -181,14 +192,18 @@ describe("Leads → Today", () => {
     expect(wrapper.findComponent({ name: "TaskDialog" }).props("task")).toMatchObject({ kind: "phone", owner: null });
   });
 
-  it("Mark done asks for the outcome, then closes the task", async () => {
+  // F15: a phone task on todo >= 0.2.0 is closed with its result (none = refused before any call)
+  it("Mark done of a call asks for the result and the outcome, then closes the task", async () => {
     const wrapper = await mounted();
     await byTestid(wrapper, "task-done").trigger("click");
     await flushPromises();
     expect(byTestid(wrapper, "task-outcome").exists()).toBe(true);
     await byTestid(wrapper, "task-submit").trigger("click");
+    expect(todo.POST_TaskDone).not.toHaveBeenCalled();
+    setControl(wrapper, "call-result", "answered");
+    await byTestid(wrapper, "task-submit").trigger("click");
     await flushPromises();
-    expect(todo.POST_TaskDone).toHaveBeenCalledWith(1, "");
+    expect(todo.POST_TaskDone).toHaveBeenCalledWith(1, { outcome: "", result: "answered", next_attempt_at: null });
   });
 
   it("without the todo module: the counters only and the note", async () => {

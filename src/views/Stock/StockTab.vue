@@ -67,7 +67,7 @@ export default {
     columns() {
       return [
         { key: "warehouse_name", label: this.$t("stock.warehouse") },
-        { key: "source_type", label: this.$t("stock.source_manual"), width: "max-content" },
+        { key: "source_type", label: this.$t("stock.source"), width: "max-content" },
         { key: "quantity", label: this.$t("stock.quantity"), width: "160px" },
       ]
     },

@@ -10,17 +10,17 @@
       <ImportChooseFile :file-name="selectedFile?.name" @select="onFileSelect" />
     </FormField>
 
-    <div v-else class="flex fd-col gap-2">
+    <div v-else class="flex-column gap-2" data-testid="import-report">
       <p class="fs-300 fw-600 t-positive mb-5">{{ $t("stock.import_success") }}</p>
-      <div class="flex jc-sb fs-300">
+      <div class="flex jc-sb gap-4 fs-300">
         <span>{{ $t("stock.import_rows_parsed") }}:</span>
         <span class="fw-600">{{ report.rows_parsed }}</span>
       </div>
-      <div class="flex jc-sb fs-300">
+      <div class="flex jc-sb gap-4 fs-300">
         <span>{{ $t("stock.import_rows_imported") }}:</span>
         <span class="fw-600 t-positive">{{ report.rows_imported }}</span>
       </div>
-      <div v-if="report.rows_skipped > 0" class="flex jc-sb fs-300">
+      <div v-if="report.rows_skipped > 0" class="flex jc-sb gap-4 fs-300">
         <span>{{ $t("stock.import_rows_skipped") }}:</span>
         <span class="fw-600 t-warning">{{ report.rows_skipped }}</span>
       </div>

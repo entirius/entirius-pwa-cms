@@ -11,6 +11,8 @@
     <div class="flex-column gap-8">
       <SettingsPolicy ref="policy" />
       <SettingsChannel ref="channel" />
+      <SettingsEscalation ref="escalation" />
+      <SettingsDraftQuota ref="draftQuota" />
       <SettingsFooter ref="footer" />
       <SettingsScheduled />
       <!-- communicator >= 0.5.0: the list moved to Settings → Do not contact -->
@@ -27,6 +29,8 @@ import { useNotifyStore } from "@/stores/notify";
 import { outboundOn } from "@/utils/leadsOutbound";
 import { saveAction } from "@/views/Leads/saveAction";
 import SettingsChannel from "./settings/SettingsChannel.vue";
+import SettingsDraftQuota from "./settings/SettingsDraftQuota.vue";
+import SettingsEscalation from "./settings/SettingsEscalation.vue";
 import SettingsFooter from "./settings/SettingsFooter.vue";
 import SettingsPolicy from "./settings/SettingsPolicy.vue";
 import SettingsScheduled from "./settings/SettingsScheduled.vue";
@@ -38,9 +42,11 @@ const notify = useNotifyStore();
 const outbound = computed(() => outboundOn(munin, "communicator"));
 const policy = ref(null);
 const channel = ref(null);
+const escalation = ref(null);
+const draftQuota = ref(null);
 const footer = ref(null);
 const saving = ref(false);
-const cards = () => [policy.value, channel.value, footer.value].filter(Boolean);
+const cards = () => [policy.value, channel.value, escalation.value, draftQuota.value, footer.value].filter(Boolean);
 const dirty = computed(() => cards().some((card) => card.dirty));
 const actions = computed(() => [saveAction({ dirty: dirty.value, saving: saving.value, testid: "settings-save", onClick: save })]);
 

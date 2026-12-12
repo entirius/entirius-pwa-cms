@@ -381,7 +381,7 @@ export default {
 
         this.notify.spawnNotification({
           title: this.$t("notifications.success"),
-          msg: this.$t("notifications.success_fun"),
+          msg: this.$t("notifications.applied"),
           type: "positive",
         });
       } catch (error) {
@@ -431,7 +431,7 @@ export default {
 
         this.notify.spawnNotification({
           title: this.$t("notifications.success"),
-          msg: this.$t("notifications.success_fun"),
+          msg: this.$t("notifications.applied"),
           type: "positive",
         });
       } catch (error) {

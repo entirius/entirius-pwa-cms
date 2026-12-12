@@ -2,12 +2,14 @@ import { communicatorApi } from "./client";
 import { useLeadsChannelStore } from "@/stores/leadsChannel";
 
 // django-communicator admin API v2 — review queue, threads, replies (plan 13).
-const base = () =>
-  `/api/communicator/v2/admin/${useLeadsChannelStore().activeChannelIdx}`;
+// `channel` names another channel than the active one (an Approvals row of another channel).
+const base = (channel) =>
+  `/api/communicator/v2/admin/${channel || useLeadsChannelStore().activeChannelIdx}`;
 
-export const GET_ReviewNext = () => communicatorApi.get(`${base()}/review/next/`);
+// params (sales funnel F4): { escalated } — none (default: drafts nobody escalated), only, me, all
+export const GET_ReviewNext = (params) => communicatorApi.get(`${base()}/review/next/`, params ? { params } : undefined);
 
-// params: { status, page, page_size }
+// params: { status, escalated, page, page_size }
 export const GET_ReviewList = (params) =>
   communicatorApi.get(`${base()}/review/`, { params });
 
@@ -31,11 +33,26 @@ export const POST_ReviewRewrite = (id, { notes }) =>
 export const POST_ReviewEdit = (id, { subject, body_text }) =>
   communicatorApi.post(`${base()}/review/${id}/edit/`, { subject, body_text });
 
-export const POST_ReviewSkip = (id, { reject_reason = "" } = {}) =>
-  communicatorApi.post(`${base()}/review/${id}/skip/`, { reason: reject_reason });
+// Sales funnel F18: why a draft is skipped, `{ reason, note }` (a code of `GET_RejectReasons`; `other` needs the note,
+// 400 without it). An older communicator takes the empty body; a newer one keeps free text as `other` + note.
+const rejectBody = ({ reason = "", note = "" } = {}) => ({ ...(reason ? { reason } : {}), ...(note ? { note } : {}) });
 
-export const POST_ReviewSkipCompany = (id) =>
-  communicatorApi.post(`${base()}/review/${id}/skip-company/`, {});
+export const POST_ReviewSkip = (id, choice) => communicatorApi.post(`${base()}/review/${id}/skip/`, rejectBody(choice));
+
+export const POST_ReviewSkipCompany = (id, choice) =>
+  communicatorApi.post(`${base()}/review/${id}/skip-company/`, rejectBody(choice));
+
+// F18 → { results: [{ code, label, requires_note }] } in display order (area communicator.review).
+export const GET_RejectReasons = () => communicatorApi.get(`${base()}/review/reject-reasons/`);
+
+// Sales funnel F4: hand a draft in review to another reviewer with a note; `to_user_id` null = the channel default.
+// 200 = the draft with its `escalation`; 400 `to_user_id` (no default, cannot review, the caller); 409 ALREADY_REVIEWED.
+export const POST_ReviewEscalate = (id, { to_user_id = null, note }, channel) =>
+  communicatorApi.post(`${base(channel)}/review/${id}/escalate/`, { to_user_id, note });
+
+// Who a draft can be escalated to: { results: [{ id, username, name }], default_id } (at most 50, by name).
+export const GET_EscalationTargets = (search = "", channel) =>
+  communicatorApi.get(`${base(channel)}/review/escalation-targets/`, { params: search ? { search } : {} });
 
 // params: { subject_ref, page, page_size } — newest first
 export const GET_Threads = (params) => communicatorApi.get(`${base()}/threads/`, { params });
@@ -78,8 +95,23 @@ export const PUT_Template = (id, body) => communicatorApi.put(`${base()}/templat
 
 export const GET_TemplateVersions = (id) => communicatorApi.get(`${base()}/templates/${id}/versions/`);
 
-export const POST_TestGenerate = (id, context) =>
-  communicatorApi.post(`${base()}/templates/${id}/test-generate/`, { context });
+// `version` (sales funnel F9): unsaved fields { subject?, body?, json_schema?, model? } drafted on instead of the current
+// version (`json_schema: null` clears it); left out = the saved version, the body an older communicator accepts.
+export const POST_TestGenerate = (id, context, version) =>
+  communicatorApi.post(`${base()}/templates/${id}/test-generate/`, { context, ...(version && { version }) });
+
+// Sales funnel F5 — results per template version: params { date_from, date_to } (inclusive days, server time zone).
+// `{ date_from, date_to, results: [{ template_id, template_key, language, audience, version_id, version_number, counts }],
+// total }`; sent by send day, replies by the send day of the answered mail, rejects by review day. 400 on bad dates.
+export const GET_TemplateResults = (id, params) => communicatorApi.get(`${base()}/templates/${id}/results/`, { params });
+
+export const GET_Results = (params) => communicatorApi.get(`${base()}/results/`, { params });
+
+// Sales funnel F10 — today's draft quota (`communicator.review`): { cap, open_day, percent, quota, used, remaining }
+// | null. The percent is the channel's `draft_quota_percent` (0–500, default 125), written by PATCH_ChannelDraftQuota.
+export const GET_DraftQuota = () => communicatorApi.get(`${base()}/drafts/quota/`);
+
+export const PATCH_ChannelDraftQuota = (percent) => communicatorApi.patch(`${base()}/channel/`, { draft_quota_percent: percent });
 
 export const GET_Models = () => communicatorApi.get(`${base()}/models/`);
 
@@ -103,9 +135,20 @@ export const PUT_Policy = (body) => communicatorApi.put(`${base()}/policy/`, bod
 
 export const GET_Channel = () => communicatorApi.get(`${base()}/channel/`);
 
-// Never sends live_enabled: that flag is Grappelli-only.
-export const PATCH_Channel = ({ mode, sandbox_mailbox }) =>
-  communicatorApi.patch(`${base()}/channel/`, { mode, sandbox_mailbox });
+// Never sends live_enabled: that flag is Grappelli-only. `escalation_target_id` (F4): the default person drafts are
+// escalated to (null clears it); a key left out is kept.
+export const PATCH_Channel = ({ mode, sandbox_mailbox, escalation_target_id }) =>
+  communicatorApi.patch(`${base()}/channel/`, { mode, sandbox_mailbox, escalation_target_id });
+
+// Sales funnel F2 — closed days of the send policy (both ends inclusive, channel calendar): { start_date, end_date,
+// label }. The list is `{ results }` by start date; PUT replaces a period, DELETE answers 204; 404 without a policy.
+export const GET_ClosedPeriods = () => communicatorApi.get(`${base()}/policy/closed-periods/`);
+
+export const POST_ClosedPeriod = (body) => communicatorApi.post(`${base()}/policy/closed-periods/`, body);
+
+export const PUT_ClosedPeriod = (id, body) => communicatorApi.put(`${base()}/policy/closed-periods/${id}/`, body);
+
+export const DELETE_ClosedPeriod = (id) => communicatorApi.delete(`${base()}/policy/closed-periods/${id}/`);
 
 // params (communicator >= 0.5.0): { scope, source, search, page }
 export const GET_Suppressions = (params) => communicatorApi.get(`${base()}/suppressions/`, { params });
@@ -118,7 +161,10 @@ export const DELETE_Suppression = (id) => communicatorApi.delete(`${base()}/supp
 export const GET_Messages = (params) => communicatorApi.get(`${base()}/messages/`, { params });
 
 // C-31: moves scheduled_at to the channel clock only; the next beat run sends.
-export const POST_SendNow = (id) => communicatorApi.post(`${base()}/messages/${id}/send-now/`, {});
+// F11 `force`: a hand-written (composed) waiting message leaves on the next send run past the window, the closed days
+// and the caps (it still counts in the day's total); 409 FORCE_NOT_ALLOWED (not hand-written), 409 NOT_WAITING.
+export const POST_SendNow = (id, { force = false } = {}) =>
+  communicatorApi.post(`${base()}/messages/${id}/send-now/`, force ? { force: true } : {});
 
 // UX-007 — the mail footer per language: HTML around `{{ legal }}` (the agreements text), sanitised on save.
 // U23 / U25: per brand too (blank = every brand: no `brand` param), with the text of its unsubscribe link.
@@ -138,9 +184,9 @@ const APPROVALS = "/api/communicator/v2/admin/approvals";
 // params: { channel, template_key, mailbox, search, min_age_hours, page, page_size } — oldest first, with `counts`
 export const GET_Approvals = (params) => communicatorApi.get(`${APPROVALS}/`, { params });
 
-// At most 100 ids per call; answers { done, failed: { id: why } }.
-export const POST_ApprovalsBulk = ({ action, ids, reason = "" }) =>
-  communicatorApi.post(`${APPROVALS}/bulk/`, { action, ids, reason });
+// At most 100 ids per call; answers { done, failed: { id: why } }. `reject` takes `{ reason, note }` (F18).
+export const POST_ApprovalsBulk = ({ action, ids, reason = "", note = "" }) =>
+  communicatorApi.post(`${APPROVALS}/bulk/`, { action, ids, reason, ...(note ? { note } : {}) });
 
 export const GET_ApprovalsLog = (params) => communicatorApi.get(`${APPROVALS}/log/`, { params });
 

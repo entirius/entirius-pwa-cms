@@ -1,3 +1,5 @@
+import { clearRejectReasons } from "@/utils/rejectReasons";
+import RejectReasonDialog from "@/views/Leads/RejectReasonDialog.vue";
 import { SUITE_CHANNEL } from "../../../fixtures/dataset";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mount, flushPromises, enableAutoUnmount } from "@vue/test-utils";
@@ -22,6 +24,7 @@ const api = vi.hoisted(() => ({
   GET_Replies: vi.fn(),
   GET_Conversations: vi.fn(),
   GET_Thread: vi.fn(),
+  GET_RejectReasons: vi.fn(() => Promise.reject({ httpStatus: 404 })), // F18: an older communicator
 }));
 vi.mock("@/api/communicator/api", () => api);
 const munin = vi.hoisted(() => ({ isModuleEnabled: () => true, isModuleAtLeast: () => false }));
@@ -91,6 +94,7 @@ const mountReview = async () => {
 describe("Leads Review", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    clearRejectReasons();
     munin.isModuleAtLeast = () => false;
     setActivePinia(createPinia());
     api.GET_ReviewMessage.mockResolvedValue(draft);
@@ -207,8 +211,25 @@ describe("Leads Review", () => {
     expect(api.POST_ReviewSkip).not.toHaveBeenCalled();
     vi.advanceTimersByTime(4000);
     await flushPromises();
-    expect(api.POST_ReviewSkip).toHaveBeenCalledWith(5);
+    expect(api.POST_ReviewSkip).toHaveBeenCalledWith(5, undefined);
     expect(spawnNotification).not.toHaveBeenCalled();
+  });
+
+  // F18: with reasons from the communicator Skip asks why first; the reason rides the delayed skip
+  it("Skip asks the reason first and sends it with the skip", async () => {
+    api.GET_RejectReasons.mockResolvedValueOnce({ data: { results: [{ code: "not_a_fit", label: "Not a fit", requires_note: false }] } });
+    vi.useFakeTimers();
+    api.POST_ReviewSkip.mockReturnValue(ok());
+    const wrapper = await mountReview();
+    await wrapper.get('[data-testid="review-skip"]').trigger("click");
+    const dialog = wrapper.findComponent(RejectReasonDialog);
+    expect(dialog.props("open")).toBe(true);
+    expect(api.POST_ReviewSkip).not.toHaveBeenCalled();
+    dialog.vm.$emit("confirm", { reason: "not_a_fit", note: "" });
+    await flushPromises();
+    vi.advanceTimersByTime(4000);
+    await flushPromises();
+    expect(api.POST_ReviewSkip).toHaveBeenCalledWith(5, { reason: "not_a_fit", note: "" });
   });
 
   it("rewrite with a note calls rewrite/ and opens the new version", async () => {
@@ -301,7 +322,7 @@ describe("Leads Review", () => {
     const wrapper = await mountReview();
     wrapper.findComponent(ReviewActions).vm.$emit("skip-company");
     await flushPromises();
-    expect(api.POST_ReviewSkipCompany).toHaveBeenCalledWith(5);
+    expect(api.POST_ReviewSkipCompany).toHaveBeenCalledWith(5, undefined);
   });
 
   it("more menu holds rewrite, edit and skip company; rewrite is disabled without a toolbox", async () => {
@@ -428,7 +449,7 @@ describe("Leads Review", () => {
     await flushPromises();
     await wrapper.get('[data-testid="review-send"]').trigger("click");
     await flushPromises();
-    expect(api.POST_ReviewSkip).toHaveBeenCalledWith(5);
+    expect(api.POST_ReviewSkip).toHaveBeenCalledWith(5, undefined);
     expect(api.POST_ReviewSkip.mock.invocationCallOrder[0]).toBeLessThan(api.POST_ReviewAccept.mock.invocationCallOrder[0]);
     expect(wrapper.find('[data-testid="review-undo"]').exists()).toBe(false);
     vi.advanceTimersByTime(10000);
@@ -523,7 +544,7 @@ describe("Leads Review", () => {
     await wrapper.get('[data-testid="review-skip"]').trigger("click");
     await flushPromises();
     wrapper.unmount();
-    expect(api.POST_ReviewSkip).toHaveBeenCalledWith(5);
+    expect(api.POST_ReviewSkip).toHaveBeenCalledWith(5, undefined);
   });
 
   it("the last draft skipped: the next one asked is that draft, so the queue reads as empty", async () => {

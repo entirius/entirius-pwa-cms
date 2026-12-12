@@ -424,6 +424,20 @@ test.describe("Navigation Editor", () => {
       ).toHaveText("My Column");
     });
 
+    test("edit column heading with the pencil (no double click)", async () => {
+      const megaItem = page.locator(".nav-item").nth(1);
+      const column = megaItem.locator(".nav-column").first();
+
+      await column.getByTestId("nav-column-heading-edit").click();
+
+      const input = column.locator(".nav-column__heading-input input");
+      await expect(input).toBeVisible({ timeout: 3000 });
+      await input.fill("Tapped Column");
+      await input.press("Enter");
+
+      await expect(column.locator(".nav-column__heading-group .fw-600")).toHaveText("Tapped Column");
+    });
+
     // --- Remove ---
 
     test("remove link from column", async () => {

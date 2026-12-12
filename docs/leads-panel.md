@@ -139,16 +139,77 @@ Desktop screens: `/crm/board` (status columns, drag or the card's "Change stage"
 board) → `companies/<id>/transition/`, refused move snaps back; rule badges from `GET rules/` — the stages payload
 carries none), `/crm/import` (U17: `POST imports/preview/` → the column mapping, then `POST imports/` with `mapping`; polls the batch).
 
+**Contact mode and phones (django-leads with `contact_mode`, sales funnel F1/F3).** A company is contacted by Phone,
+AI or Personal (`src/utils/contactMode.js`, PL Telefon / AI / Osobiście). The company card's select asks first
+(ConfirmDialog with the change's effect: AI starts the automation, Phone and Personal stop it and withdraw waiting
+drafts), then `PATCH companies/<id>/ {contact_mode}`. Companies has a Mode column, a mode filter and a bulk "Contact
+mode" action (`POST companies/bulk-contact-mode/`); Add company and Import (only with outbound on) take a mode. Phones
+are text with a Copy button (`PhoneNumber.vue`), never a `tel:` link: a Phone column and a "Has phone" filter on
+Companies, the phone on Add company (`ContactFields.vue`) and on the Contacts tab. The rules editor offers the trigger
+`contact_mode_ai`; the timeline reads mode changes, stopped automation, handovers and refused follow-ups
+(`leadsLabels.js`), and a draft the service withdrew for a mode change says so. Detected per row, no version gate: the
+screens show mode and phone only when the API returns `contact_mode`.
+
+**Owner default and select all (00015 T1, T2).** Companies, Deals and the Pipeline remember the last owner chip per
+screen and user (`useOwnerFilter.js`, `localStorage` `leads:owner:<screen>:<user id>`); with nothing picked a manager
+opens on Mine, and an empty Mine with no other filter opens All with a line saying so (`owner-fallback`). The company
+board has no owner filter. With the whole page ticked Companies offers "Select all N matching" (BulkActionBar
+`allMatching`; only on a leads with contact modes, an older one takes ids alone): assign (`companies/assign/`), Set attribute (`companies/bulk-attribute/`) and Contact mode
+(`companies/bulk-contact-mode/`) then send `{filter, expected_count}` (the list's `GET companies/` query without sort
+and page, `owner=all` left out) instead of `company_ids`. All three answer `{updated, skipped}`; the toast names the
+skipped ones (selected, already so). A 409 `count_changed` changed nothing: the list is read again and the toast gives
+the new count. The call is synchronous and a mode switch on thousands of companies takes a while, so the bar shows a
+status line and holds its actions until it answers (BulkActionBar `busy`, one call at a time). Picking "Select all N
+matching" reads the list once more with `selection_token=1`; the token goes with the filter as `expected_token`
+(none over 5000 matches), and a 409 `selection_changed` is handled as `count_changed`. `failed` ids of an answer stay
+under the list as "N could not be changed" with Retry, which sends those ids as `company_ids` (`companies-bulk-failed`,
+`companies-bulk-retry`).
+
+**Calls and the task list (F15, F16; django-todo 0.2.0).** `TaskDialog.vue` asks a phone task's result whenever todo
+takes one (munin `todo >= 0.2.0`, or a task row that carries `result`, `src/utils/callResults.js`): Log a call (company
+card, Tasks tab) and Mark done of a phone task show the result (required), the contact (the company's contacts with
+their phone), the note and "Next attempt on" (opens a "Call again" task). Log a call is one `POST tasks/` with
+`done: {outcome, result, next_attempt_at}`; Mark done sends `{outcome, result, next_attempt_at, contact_ref}`; a 400
+on `result` / `next_attempt_at` stays under its field. "Meeting booked" opens the add dialog as a meeting with the same
+company and contact (`offerMeeting` in `tasks.js`); picking another company there drops the contact. Task rows (Tasks list and the company's Tasks tab) carry `TaskContactLine.vue`:
+the result badge of a done call, the contact name and the phone as copyable text. The Tasks list has a kind filter
+(all, phone, meeting, mail, to-do; `kind=`); with a kind picked the Due chip reads `tasks/` (overdue + today), since
+`today/` has no kind. The company timeline's `task_done` line names the result when leads passes it.
+
+**Retention (F12).** With a backend that answers `GET retention/next-batch/` (`{date, cadence, retention_days, contacts,
+companies}`, a dry run) Companies has the filter "Contacts due for anonymisation" (`retention_due=true`) and a line
+(`RetentionNotice.vue`): "On <date> the contacts of N companies will be anonymised (contacts: M). Any activity on a
+company takes it off this list." The line shows while the filter is on, and without it when the run is at most 14 days
+away and takes any contact. The notification itself is the backend's.
+`/crm/companies/<not an id>` shows "Company not found" without a request.
+
 ## Reports
 
-`/crm/reports` is two tabs (`RouteTabs`, `LEADS_REPORTS_TABS`), each its own route: Pipeline (`LeadsReports`, the
-funnel as three tables, origin and period filters) and History (`LeadsHistory`, `/crm/history`). Desktop only.
+`/crm/reports` is three tabs (`RouteTabs`, `LEADS_REPORTS_TABS`), each its own route: Pipeline (`LeadsReports`, the
+funnel as three tables, origin and period filters), History (`LeadsHistory`, `/crm/history`), both desktop only, and Team
+(`LeadsTeamActivity`, `/crm/reports/team`, F13): `GET reports/team-activity/?date_from=&date_to=` (`leads.settings`,
+so the tab shows only to those who read the settings; both dates inclusive, at most 92 days, a 400 on `date_to` shown
+above the table), the totals per person with their days on expand, a help tooltip on each column, the calls by result
+under the number (`calls_by_result`, labels of `src/utils/callResults.js`; `{}` on a todo before call results); on a phone one card per person with the days under "By day". The period
+defaults to the last 7 days. A backend without the endpoint (404) shows an empty state.
 
 ## Settings (CRM)
 
 `/crm/settings` is the hub of the sales sections (`SETTINGS_HUBS.leads`, `LEADS_SETTINGS_SECTIONS`), two cards:
 Sales process — `settings/stages` (Company statuses), `settings/deal-stages` (Pipeline stages), `settings/company-types`
-(the old `settings/lead-types` redirects), `settings/custom-fields`, `settings/scoring`; Automation — `settings/rules`.
+(the old `settings/lead-types` redirects), `settings/custom-fields`, `settings/scoring`; Automation — `settings/rules`,
+`settings/analysis` (`LeadsAnalysisProfile`, F8: the `leads.analysis` profile — key, model, prompt, schema, active — and
+`fills_attributes`, the company fields the audit fills; a person's value is never overwritten, the audit's proposal
+goes to the timeline; the company card marks a value with `attribute_sources[key] === "audit"` as "from audit"; Save
+creates the profile when the channel has none; a leads whose profile has no `fills_attributes` gets neither the field nor
+its card).
+
+Rules with `arms` (F6, detected by any rule carrying the field, with no rule yet by the `contact_mode` fact): a "Communicate" rule edits 1–5 variants (`RuleArms.vue`:
+template, weight 1–1000, share), sent as `arms` with the first variant's template as `template_key`; two variants on one
+template are refused before the request. An open rule shows `GET rules/<id>/results/` per variant (`RuleArmResults.vue`,
+the shared results table; a removed variant is marked). The conversation names the variant a draft drew when the rule
+had more than one (`AbDrawBadge.vue`; `src/utils/leadsAb.js` reads the company's `draft` activities once, only for a
+company with `rule_draws`). A rule run with outcome `waiting` reads "Waiting for the draft quota" (F10).
 `meta.page`: full width, one scroller, no DesktopOnly wall; every section on PageLayout + PageHeader, its tables
 DataTables. Statuses: renames and moves wait for the header Save; reorder = `PATCH stages/<id>/ {order}` per moved stage
 (no bulk order endpoint); delete 409 inline. Company types follow the same pattern (rename, reorder by PATCH `order`,
@@ -176,12 +237,55 @@ The thread view opens the newest thread of `leads.Company:<id>` (closed or not);
 both fed by the store `configHealth` — see `docs/config-health.md`. `data-testid`s are the contract of the
 emporium page objects (`src/entirius_tests/cms_pages/`) — rename both together.
 
+**Escalation (django-communicator with escalation, F4).** Review and the Approvals drawer offer Escalate
+(`EscalateDialog.vue`: a person from `review/escalation-targets/`, which needs the review area, and a required note →
+`POST review/<id>/escalate/`); the draft leaves the Review queue. Review and Approvals have an Escalated filter, an
+escalated draft shows who asked whom with the note (`EscalationNote.vue`), the Inbox and Approvals count the drafts
+escalated to you (`EscalatedToMe.vue`), the thread draws `kind="escalation"` as a line (never a bubble) and a bulk
+approval that the service refuses with `failed[pk]="escalated"` says so in words. Detected by the `escalation` key on
+a draft. There is no bulk escalate.
+
+**Reject reasons (F18).** With a communicator that answers `GET review/reject-reasons/`, Skip (also by swipe), Skip
+company and the bulk reject of Approvals open `RejectReasonDialog.vue`: a reason from that list (codes in the panel's
+words, `leads.reject_reason.*`; an unknown code keeps the API label) and a note, required for a reason with
+`requires_note` (Other). Skip keeps its Undo: the reason rides the delayed skip. The bodies are `{reason, note}`;
+an older communicator keeps the free-text reason of Approvals and the bodiless Skip. A rejected draft shows its reason
+in Review ("Reason: …", `review-handled-reason`), in the thread's skipped line and in the approvals log
+(`src/utils/rejectReasons.js`).
+
+**Send outside the queue (F11).** A waiting (approved / scheduled) hand-written mail (`composed`) offers "Send now,
+ignore window and limits" beside Send now (`ForceSendButton.vue`, in the Inbox row, the waiting table of the sending
+settings and the thread bubble): a confirmation that it still counts toward today's limit, then
+`POST messages/<id>/send-now/ {"force": true}`. Automated drafts never offer it; 409 `FORCE_NOT_ALLOWED` and
+`NOT_WAITING` and `RETRY_WAIT` (a soft-bounce retry pending) are said in words and the screen reads the mail again.
+Only the author is offered the action (`created_by_id`, `canForce` in `leadsTime.js`); a communicator that names no author
+on the waiting message predates forced sends (it answers 200 and ignores the force), so nothing is offered there. The thread draws `kind="forced"` as a line ("Sent
+outside the queue by X") and that mail offers no second force. The Inbox row and the waiting table show it only when the
+API returns `composed` on the waiting message.
+
 ## Sequences, templates, texts and sending settings
 
-`/outreach/sequences` is one nav entry with three route tabs (`RouteTabs`, `OUTREACH_SEQUENCES_TABS`): **Sequences** (`SequenceList.vue`), **Templates** (`/outreach/sequences/templates`, `TemplateList.vue`; edit at `.../templates/:id`) and **Texts** (`/outreach/sequences/texts`, `SequenceTexts.vue`: one card per sequence with its text pool and an add form). The entry is lit on every tab and in the template editor. `/outreach/settings` is the hub of the sending sections (`SETTINGS_HUBS.outreach`, `OUTREACH_SETTINGS_SECTIONS`), two cards: Sending — Mail accounts (`settings/mailboxes`), Sending (`settings/sending`), Sending health, Do not contact; Replies — Reply classification and Reply actions (`settings/automatic-moves`). Reply actions are leads data (`leads.settings`, `stage-events/`), so that one section also needs the leads module and is absent without it.
+`/outreach/sequences` is one nav entry with four route tabs (`RouteTabs`, `OUTREACH_SEQUENCES_TABS`): **Sequences** (`SequenceList.vue`), **Templates** (`/outreach/sequences/templates`, `TemplateList.vue`; edit at `.../templates/:id`) **Texts** (`/outreach/sequences/texts`, `SequenceTexts.vue`: one card per sequence with its text pool and an add form) and **Results** (`/outreach/sequences/results`, `Results.vue`, below). The entry is lit on every tab and in the template editor. `/outreach/settings` is the hub of the sending sections (`SETTINGS_HUBS.outreach`, `OUTREACH_SETTINGS_SECTIONS`), two cards: Sending — Mail accounts (`settings/mailboxes`), Sending (`settings/sending`), Sending health, Do not contact; Replies — Reply classification and Reply actions (`settings/automatic-moves`). Reply actions are leads data (`leads.settings`, `stage-events/`), so that one section also needs the leads module and is absent without it.
 
-Template edit sends `auto_approve` back unchanged (Grappelli-only), test-generate
-never saves. `GET templates/` is unpaginated (every template of the channel in `results`) and takes no `is_active`
+Template edit sends `auto_approve` back unchanged (Grappelli-only). The template screen has three tabs (`BasicTabs` in the
+PageHeader, `?tab=template|workbench|results`; a tab mounts on its first visit and then stays):
+
+- Workbench (`TemplateWorkbench.vue`, F9): drafts side by side on the unsaved prompt, never saved. With the CRM,
+  `leads.settings` (draft previews are calibration) and `leads.companies` read (search and draw): pick up to 5 companies (search) or draw 2–5 (`GET companies/sample/?stage=&lead_type=&contact_mode=&n=`),
+  then one `POST companies/<id>/draft-preview/ {template_id, version?}` per company in parallel; `version` carries only
+  the changed fields (an unchanged prompt sends none, so an older communicator still answers; one that refuses `version` itself makes the
+  card say to save first). A CRM without
+  `draft-preview/` falls back to the six context values read from the company card through `test-generate/`. Without
+  the CRM: `test-generate/` with a hand-written JSON context, prefilled with the template's placeholders. A card shows
+  subject, body, model, tokens, cost and the rendered prompt (collapsed); a failed company says why on its card (the
+  API's `details` descriptions, e.g. "missing placeholders: body" for a static follow-up whose `{{ body }}` only a
+  sequence step gives).
+- Results (`TemplateResults.vue`, F5): `GET templates/<id>/results/?date_from=&date_to=`, one row per version, newest
+  first. `/outreach/sequences/results` (`CommunicatorResults`, a fourth Sequences tab) is `GET results/` for every
+  template, each row linking to its template's Results tab. Both default to the last 30 days; the period hint says
+  which day a number counts on. A backend without the endpoint (404) shows an empty state. The table
+  (`src/components/OutreachResults/`: `ResultsTable`, `ResultsBreakdown`, `ResultsPeriod`, `useResults`) is shared with
+  the A/B results of a rule. `GET templates/` is unpaginated (every template of the channel in `results`) and takes no `is_active`
 filter, so the Communicate modal filters the full list client-side. Settings: mail footer per language (`SettingsFooter.vue`: HTML around `{{ legal }}` — the agreements text at send time; the server sanitises on save and answers with the cleaned HTML, which goes back into the field; languages = footers + template languages; preview in an empty-sandbox `<iframe srcdoc>` with a sample legal text; no footer = the legal text alone), send policy (holiday country is set
 per channel — the SendPolicy API has no country field, so it is read-only here), channel mode (`PATCH channel/` never carries `live_enabled`; sandbox needs a
 mailbox), suppressions, waiting messages (`approved` + `scheduled`) with Send now =
@@ -191,6 +295,18 @@ clock that slides: `sendState` (`src/utils/leadsTime.js`) names an hour only for
 else it says due / daily cap reached / waiting for the window with its hours; a used-up cap wins over any slot and
 a closed window (policy `windows`, channel time zone) never shows a clock. `next_slot` (outbox endpoint, `GET_WaitingMessages`)
 is the one slot the Inbox rows, the Review confirmation (looked up after accept), the thread bubbles and this table all read, so no two screens disagree. The waiting table (DataTable, the recipient under the company) keeps Send now inside the card at 1280 px with the sidebar open; `scheduled-row` + `data-message` sit on the row through DataTable `rowAttrs`. Sequences: create (no step edit API). Texts tab: the text pool of every sequence: add, edit in place through the row's edit square (future follow-ups only), remove — a text a thread already got is deactivated, not deleted (DELETE answers 200 with the row instead of 204), listed dimmed with Restore (`TextPool.vue`).
+
+Sending (`SettingsPolicy.vue`) also holds the closed days (`closed_periods`: from, to, optional label; F2) next to the
+windows, saved with the page's Save; no mail leaves and no sequence step is made on them. The section is there when
+the policy carries `closed_periods`. Sending also picks the default person for escalated drafts
+(`SettingsEscalation.vue`, channel `escalation_target_id`, shown when the channel carries it).
+
+Daily draft quota (F10): Sending holds the channel's `draft_quota_percent` (`SettingsDraftQuota.vue`, 0–500, default
+125, `PATCH channel/`; shown when the channel carries it) with today's quota under it. `DraftQuota.vue`
+(`src/components/DraftQuota/`) is one line in Approvals' header: "Drafts today: used / quota (percent of the sending
+cap)" or "Closed today", plus the companies waiting for a later day as a link to Companies with `?draft_waiting=true`.
+It reads leads `GET drafts/waiting/` with `leads.companies`, else communicator `GET drafts/quota/` with
+`communicator.review` (no count of waiting companies), and shows nothing on a 404.
 
 ## Sender settings (U20–U25, Outreach → Settings → Mail accounts)
 

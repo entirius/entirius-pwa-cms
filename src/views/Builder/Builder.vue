@@ -25,18 +25,19 @@
             @switch="onHomeVariantSwitch"
           />
         </template>
+        <template v-if="!loading && languageOptions.length" #controls>
+          <BasicSelect
+            class="builder-language"
+            :model-value="language"
+            :options="languageOptions"
+            :aria-label="$t('builder.content_language')"
+            data-testid="builder-language"
+            @update:model-value="setLanguage"
+          />
+        </template>
         <template #actions>
           <div v-if="!loading" class="builder-actions flex ai-ct jc-fe wrap gap-3">
             <StatusBadge v-if="isDirty" tone="warning" :dot="false" :label="$t('unsaved.changes')" />
-            <BasicSelect
-              v-if="languageOptions.length"
-              class="builder-language"
-              :model-value="language"
-              :options="languageOptions"
-              :aria-label="$t('builder.content_language')"
-              data-testid="builder-language"
-              @update:model-value="setLanguage"
-            />
             <ActionBar :actions="editorActions" />
           </div>
         </template>
@@ -531,22 +532,17 @@
                         "
                       >
                         <div class="tiles-header flex jc-sb ai-ct">
-                          <p class="fs-300 fw-500">
-                            {{ $t("builder.tiles") }} ({{
-                              `${
-                                tiles_order && tiles_order[s_uid]
-                                  ? tiles_order[s_uid].length
-                                  : "0"
-                              }/${
-                                section_options(sections[s_uid]["core_type"]) ===
-                                "no_options"
-                                  ? "~"
-                                  : section_options(
-                                      sections[s_uid]["core_type"],
-                                      "max_tiles"
-                                    )
-                              }`
-                            }})
+                          <p
+                            class="fs-300 fw-500"
+                            :class="{ 't-warning': isTileLimitExceeded(s_uid) }"
+                            data-testid="tiles-count"
+                          >
+                            <font-awesome-icon
+                              v-if="isTileLimitExceeded(s_uid)"
+                              :icon="$icons.warning"
+                              class="mr-2"
+                              aria-hidden="true"
+                            />{{ tilesHeaderLabel(s_uid) }}
                           </p>
                           <div class="flex gap-1 ai-ct">
                             <SubscriberSetter
@@ -781,9 +777,7 @@
                                   <div class="flex jc-sb ai-st">
                                     <div>
                                       <p class="fs-200 fw-500 t-secondary">
-                                        {{
-                                          formatCoreType(tiles[t_uid]["core_type"])
-                                        }}
+                                        {{ typeLabel(tiles[t_uid]["core_type"]) }}
                                       </p>
                                       <p
                                         class="fs-200 t-muted pointer mt-1"
@@ -934,6 +928,7 @@ import HomeVariantSwitcher from "@/views/Builder/HomeVariantSwitcher.vue";
 import { pluralKey } from "@/utils/plural";
 import { usePageReadonly } from "@/composables/useReadonly";
 import { sanitizeHtml } from "@/utils/sanitizeHtml";
+import { configOptionLabel, configSummaryItem } from "@/utils/configOptionLabel";
 
 export default {
   components: {
@@ -1143,10 +1138,23 @@ export default {
       const count = this.tiles_order[s_uid]?.length || 0;
       return this.$t(`builder.tiles_${pluralKey(count)}`, { count });
     },
+    // "2 kafelki · maks. 3": the cap only when the section type has one; past it (data from before the cap, the
+    // storefront still shows every tile) "5 kafelków · ponad limit 3", in the warning tone, tiles kept.
+    tilesHeaderLabel(s_uid) {
+      const max = this.section_options(this.sections[s_uid].core_type, "max_tiles");
+      const count = this.tileCountLabel(s_uid);
+      if (!(Number(max) > 0)) return count;
+      const key = this.isTileLimitExceeded(s_uid) ? "builder.tiles_over_max" : "builder.tiles_max";
+      return `${count} · ${this.$t(key, { max })}`;
+    },
+    isTileLimitExceeded(s_uid) {
+      const max = Number(this.section_options(this.sections[s_uid]?.core_type, "max_tiles"));
+      return max > 0 && (this.tiles_order[s_uid]?.length ?? 0) > max;
+    },
     copyToClipboard(text) {
       navigator.clipboard.writeText(text);
       this.notify.spawnNotification({
-        title: "Copied",
+        title: this.$t("builder.copied"),
         msg: text.substring(0, 8) + "...",
         type: "informative",
       });
@@ -1176,10 +1184,8 @@ export default {
     typeLabel(coreType) {
       return this.optionLabel(coreType) || this.formatCoreType(coreType);
     },
-    optionLabel(value) {
-      const key = `config_option.${value}`;
-      const label = this.$t(key);
-      return label === key ? "" : label;
+    optionLabel(value, prop = null) {
+      return configOptionLabel(this.$t, value, prop);
     },
     // A section's tiles are edited here unless its type takes none (a slider fed by a category, a 0 cap).
     tilesAllowed(s_uid) {
@@ -1254,7 +1260,7 @@ export default {
           .filter(({ prop }) => prop !== "core_type" && this.sections[s_uid]?.[prop])
           .map(({ prop }) => {
             const value = this.sections[s_uid][prop];
-            return `${this.props_dictionary[prop]}: ${this.optionLabel(value) || value}`;
+            return configSummaryItem(this.props_dictionary[prop], this.optionLabel(value, prop) || String(value));
           })
           .join(" · ") || "—"
       );
@@ -1264,7 +1270,9 @@ export default {
       const coreType = this.sections[s_uid]?.core_type;
       if (this.section_options(coreType) === "no_options") return false;
       const order = this.tiles_order[s_uid];
-      return Boolean(order) && order.length == this.section_options(coreType, "max_tiles");
+      const max = Number(this.section_options(coreType, "max_tiles"));
+      // At the cap or past it: a seeded or imported section may hold more tiles than its type allows today.
+      return Boolean(order) && max > 0 && order.length >= max;
     },
     section_options(value, look_for = null) {
       if (!this.config_options || !this.config_options[value])
@@ -1961,9 +1969,9 @@ export default {
 <style lang="scss" scoped>
 @import "@/assets/scss/utils/media-query";
 
-// On a phone the sticky page head holds the top edge: the blog bar scrolls with the content there.
+// Below 1024 px the pinned page actions hold the top edge: the blog bar scrolls with the content there.
 .builder-blog-bar {
-  @include min-tablet {
+  @include min-shell {
     position: sticky;
     top: 0;
     z-index: 2;
@@ -2067,13 +2075,17 @@ export default {
     margin-inline: var(--space-10);
   }
 }
-// The gap between two sections is where a new one goes in.
+// The gap between two sections is where a new one goes in. Faded until a pointer comes near; a touch screen has no
+// hover, so there it stays at full strength.
 .section-inserter {
   height: var(--space-10);
   opacity: 0.5;
   transition: opacity 0.15s;
   &:hover,
   &:focus-within {
+    opacity: 1;
+  }
+  @media (hover: none) {
     opacity: 1;
   }
 }

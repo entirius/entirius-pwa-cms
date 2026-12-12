@@ -305,7 +305,7 @@ export default {
       this.handy.pass_Asset(pass_me);
       this.notify.spawnNotification({
         title: this.$t("notifications.success"),
-        msg: this.$t("notifications.success_fun"),
+        msg: this.$t("notifications.applied"),
         type: "informative",
       });
       this.handy.open_Handykit({});

@@ -49,7 +49,10 @@ describe("toasts", () => {
     expect(wrapper.find(".notification").exists()).toBe(true);
     expect(document.documentElement.style.getPropertyValue("--action-bar-height")).toBe("81px");
     const phoneRule = notificationsSource.slice(notificationsSource.indexOf("@media screen and (max-width: 768px)"));
-    expect(phoneRule).toMatch(/\.notifications \{[^}]*bottom: calc\([^;]*\+ var\(--action-bar-height, 0px\)\);/);
+    // Above the tab bar too (0 on a screen without it).
+    expect(phoneRule).toMatch(
+      /\.notifications \{[^}]*bottom: calc\([^;]*\+ var\(--bottom-bar-height, 0px\) \+ var\(--action-bar-height, 0px\)\s*\);/
+    );
     bar.unmount();
     expect(document.documentElement.style.getPropertyValue("--action-bar-height")).toBe("");
     height.mockRestore();

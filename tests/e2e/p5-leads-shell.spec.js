@@ -51,6 +51,13 @@ async function createDraft(page, company, tag) {
   });
 }
 
+// Skip asks for a reason (django-communicator with reject reasons).
+async function skipDraft(page) {
+  await page.getByTestId('review-skip').click();
+  await page.getByTestId('reject-reason').getByRole('radio').first().check();
+  await page.getByTestId('reject-reason-confirm').click();
+}
+
 async function createCompany(page, tag) {
   return api(page, 'POST', `${LEADS}/companies/`, { domain: `e2e-shell-${RUN}-${tag}.test`, name: `E2E shell ${RUN} ${tag}` });
 }
@@ -116,7 +123,7 @@ test.describe('Leads shell (desktop)', () => {
 
     await page.goto(`/outreach/inbox/${draft.id}`);
     await expect(page.getByTestId('review-draft')).toBeVisible();
-    await page.getByTestId('review-skip').click();
+    await skipDraft(page);
     await expect(page.getByText(SKIPPED)).toBeVisible();
     // U1: the skip reaches the service when its Undo time (4 s) is over; a full page load before that cancels it
     await expect(page.getByTestId('review-undo')).toBeHidden({ timeout: 10_000 });
@@ -144,7 +151,7 @@ test.describe('Leads shell (phone)', () => {
     try {
       await page.goto(`/outreach/inbox/${first.id}`);
       await expect(page.getByTestId('review-draft')).toBeVisible();
-      await page.getByTestId('review-skip').click();
+      await skipDraft(page);
       await expect(page.getByTestId('review-confirmation')).toHaveText(SKIPPED);
       await expect(page).not.toHaveURL(new RegExp(`/outreach/inbox/${first.id}$`));
       await expect(page.getByTestId('review-draft')).toBeVisible();
@@ -156,7 +163,7 @@ test.describe('Leads shell (phone)', () => {
       await expect(page.getByTestId('review-confirmation')).toBeVisible();
     } finally {
       for (const draft of [first, second]) {
-        await page.request.post(`${COMMUNICATOR}/review/${draft.id}/skip/`, { headers: await authHeaders(page), data: { reason: 'e2e cleanup' } });
+        await page.request.post(`${COMMUNICATOR}/review/${draft.id}/skip/`, { headers: await authHeaders(page), data: { reason: 'duplicate' } });
       }
     }
   });

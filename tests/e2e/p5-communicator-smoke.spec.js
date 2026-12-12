@@ -126,10 +126,13 @@ test.describe('P5 Outreach sequences and settings', () => {
     await expect(page.getByTestId('template-versions-list')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('template-versions-list')).toHaveCount(0);
-    await page.getByTestId('template-test-generate').click();
-    await expect(page.getByTestId('test-generate-search').locator('input')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByTestId('test-generate')).toHaveCount(0);
+    // Sales funnel F9 / F5: the workbench and the results are tabs of the template screen; the form waits on its tab.
+    await page.getByTestId('template-tab-workbench').click();
+    await expect(page.getByTestId('template-workbench')).toBeVisible();
+    await page.getByTestId('template-tab-results').click();
+    await expect(page.getByTestId('template-results')).toBeVisible();
+    await page.getByTestId('template-tab-template').click();
+    await expect(page.getByTestId('template-workbench')).toBeHidden();
 
     collector.assertNoErrors(expect, 'Template edit');
   });

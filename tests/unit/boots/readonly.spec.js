@@ -145,6 +145,13 @@ describe("PageLayout read-only decision", () => {
     expect(wrapper.findAll(".probe").map((probe) => probe.text())).toEqual(["false", "false", "true"]);
   });
 
+  // A content language or the document's channels save with the page: the header's controls follow the mode.
+  it("leaves the header's controls read-only, like the actions", () => {
+    const header = () => h(PageHeader, { title: "FAQ" }, { controls: () => h(Probe, { class: "control" }) });
+    const wrapper = mountPage({ meta: { area: "faq.faq" }, access: accessWith({ "faq.faq": "read" }), slots: { header } });
+    expect(wrapper.get(".page-header__controls .probe").text()).toBe("true");
+  });
+
   it("is not read-only without the access store (unit tests, no shell)", () => {
     expect(mountPage({ meta: { area: "faq.faq" }, access: null }).find(".probe").text()).toBe("false");
   });

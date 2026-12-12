@@ -158,6 +158,7 @@ import { loadRequiredFeatures } from "@/composables/usePimCapabilities";
 import PimChannelSelect from "./components/PimChannelSelect.vue";
 import RequiredAttributeFields from "./components/RequiredAttributeFields.vue";
 import { buildAttributePayload, isRowFilled, rowsFromRequired } from "./helpers/requiredFeatures";
+import { VISIBILITIES } from "./helpers/pimEnums";
 
 const PRODUCT_FORMATS = { sku: { format: "key" }, ean: { format: "ean" } };
 
@@ -185,18 +186,15 @@ export default {
         deep: "",
       },
       featureSetOptions: [],
-      visibilityOptions: [
-        { label: "Not visible individually", value: 1 },
-        { label: "Catalog", value: 2 },
-        { label: "Search", value: 3 },
-        { label: "Catalog & Search", value: 4 },
-      ],
       selectedChannels: {},
       // Inputs of the set's required features; stays empty on a PIM older than 3.3.0 (legacy create).
       requiredRows: [],
     };
   },
   computed: {
+    visibilityOptions() {
+      return VISIBILITIES.map(({ value, labelKey }) => ({ value, label: this.$t(labelKey) }));
+    },
     headerActions() {
       return [
         { key: "save", role: "primary", label: this.$t("common.save"), onClick: this.createProduct },

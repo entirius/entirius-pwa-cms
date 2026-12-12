@@ -100,3 +100,45 @@ describe("BulkActionBar boot", () => {
     expect(wrapper.findAll(".stub-dropdown").length).toBe(1);
   });
 });
+
+// 00015 T2: a fully ticked page of a longer list offers every matching row; taken, the bar says so.
+describe("BulkActionBar — select all matching", () => {
+  const bar = (props) => mount(BulkActionBar, { props: { actions: [buttonAction], ...props }, global: { stubs } });
+  const offer = (wrapper) => wrapper.find('[data-testid="bulk-select-all-matching"]');
+
+  it("offers all matching only when the whole page is ticked and the list has more", async () => {
+    expect(offer(bar({ count: 3 })).exists()).toBe(false); // no total: a list without the option
+    expect(offer(bar({ count: 2, total: 45, pageCount: 20 })).exists()).toBe(false);
+    expect(offer(bar({ count: 20, total: 20, pageCount: 20 })).exists()).toBe(false);
+    const wrapper = bar({ count: 20, total: 45, pageCount: 20 });
+    expect(offer(wrapper).text()).toBe('common.bulk_select_all_matching::{"total":45}');
+    await offer(wrapper).trigger("click");
+    expect(wrapper.emitted("update:allMatching")[0]).toEqual([true]);
+  });
+
+  it("taken, it names the scope instead of the offer", () => {
+    const wrapper = bar({ count: 45, total: 45, pageCount: 20, allMatching: true });
+    expect(offer(wrapper).exists()).toBe(false);
+    expect(wrapper.get('[data-testid="bulk-all-matching"]').text()).toBe("common.bulk_all_matching");
+  });
+});
+
+// A bulk call in flight: one status line, and nothing in the bar takes a second click.
+describe("BulkActionBar — busy", () => {
+  it("disables every action and Clear and says it works", () => {
+    const wrapper = mount(BulkActionBar, {
+      props: { count: 2, actions: [buttonAction, dropdownAction], busy: true },
+      global: {
+        stubs: {
+          Loader: true,
+          BasicSelect: { name: "BasicSelect", props: ["disabled"], template: "<div class='stub-dropdown' />" },
+          BasicButton: { name: "BasicButton", props: ["disabled"], template: "<button :disabled='disabled'><slot /></button>" },
+        },
+      },
+    });
+    expect(wrapper.get('[data-testid="bulk-busy"]').text()).toContain("common.bulk_working");
+    expect(wrapper.findAll("button")).toHaveLength(2); // the action and Clear
+    expect(wrapper.findAll("button").every((button) => button.attributes("disabled") !== undefined)).toBe(true);
+    expect(wrapper.findComponent({ name: "BasicSelect" }).props("disabled")).toBe(true);
+  });
+});

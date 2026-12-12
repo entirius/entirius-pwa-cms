@@ -1,0 +1,2 @@
+# Mocked e2e: a made-up selection token (hex placeholder), not a credential; replaced in 08680e24.
+9f2c192106147f7c0df8dbbd9f23dd40306a3ab6:tests/e2e/37-sales-funnel-mock.spec.js:generic-api-key:83

@@ -38,11 +38,13 @@
       </span>
     </router-link>
     <!-- U19: the Inbox column has no PageLayout — Send now reads the area its endpoint writes (conversations) -->
-    <ReadonlyArea v-if="marker === 'waiting' && canSendNow(row.waiting)" :area="AREAS.COMMUNICATOR_CONVERSATIONS">
+    <ReadonlyArea v-if="marker === 'waiting' && (canSendNow(row.waiting) || forceable)" :area="AREAS.COMMUNICATOR_CONVERSATIONS">
       <div class="inbox-row__send">
-        <BasicButton size="sm" mutates data-testid="inbox-item-send-now" @click="$emit('send-now', row.waiting.id)">
+        <BasicButton v-if="canSendNow(row.waiting)" size="sm" mutates data-testid="inbox-item-send-now" @click="$emit('send-now', row.waiting.id)">
           {{ $t("communicator.scheduled.send_now") }}
         </BasicButton>
+        <!-- F11: a hand-written mail may leave outside the window and the limits (never an automated draft) -->
+        <ForceSendButton v-if="forceable" :message-id="row.waiting.id" @forced="$emit('forced')" />
       </div>
     </ReadonlyArea>
   </article>
@@ -59,9 +61,11 @@ import { formatDay } from "@/utils/format";
 import { replyTypeLabel, sendStateSentence, threadTone } from "@/utils/leadsLabels";
 import { replyTone } from "@/utils/leadsOutbound";
 import { splitQuote } from "@/utils/leadsThread";
-import { canSendNow, formatTime, sendState } from "@/utils/leadsTime";
+import { canForce, canSendNow, formatTime, sendState } from "@/utils/leadsTime";
+import { useAccessStore } from "@/stores/access";
 import { pluralKey } from "@/utils/plural";
 import { companyIdFromSubjectRef, routeForSubjectRef } from "@/utils/subjectRef";
+import ForceSendButton from "./ForceSendButton.vue";
 
 // One conversation of the Inbox (its newest thread; draft, waiting mail and reply from any of its threads). The row
 // keeps one layout; a single marker says what it waits for: a draft to review, a mail waiting for the send beat
@@ -73,10 +77,12 @@ const props = defineProps({
   // the newest classified reply of the conversation ({ intent, needs_review, intent_return_date }), null = none
   reply: { type: Object, default: null },
 });
-defineEmits(["send-now"]);
+defineEmits(["send-now", "forced"]);
 
 const munin = useMuninStore();
 const companyName = ref("");
+const access = useAccessStore();
+const forceable = computed(() => canForce(props.row.waiting, access.me?.user?.id));
 
 // The chip the user looks through decides the marker of a conversation that is in several states at once.
 const MARKER_ORDER = { all: ["draft", "replied", "waiting"], draft: ["draft"], waiting: ["waiting"], replied: ["replied"] };

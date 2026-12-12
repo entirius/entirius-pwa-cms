@@ -5,7 +5,7 @@
     </template>
     <template #toolbar>
       <div class="gallery__controls">
-        <span id="gallery-filter-label" class="gallery__label">{{ $t("gallery.filter_by_tag") }}</span>
+        <span v-if="tags.length" id="gallery-filter-label" class="gallery__label">{{ $t("gallery.filter_by_tag") }}</span>
         <div v-if="tags.length" class="gallery__chips" role="group" aria-labelledby="gallery-filter-label">
           <FilterChip
             v-for="tag in tags"
@@ -842,6 +842,11 @@ export default {
 }
 
 @include max-tablet {
+  // The selects' floating labels sit above their boxes: the stacked rows leave them room.
+  .gallery__controls {
+    row-gap: var(--space-5);
+  }
+
   .gallery__label,
   .gallery__chips,
   .gallery__selects {

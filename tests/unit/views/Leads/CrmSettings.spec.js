@@ -262,6 +262,26 @@ describe("Leads → Settings → Rules", () => {
     expect(byTestid(wrapper, "rule-no-conditions").exists()).toBe(false);
   });
 
+  // Sales funnel F1: "Contact mode became AI" is a trigger only where the leads facts know the mode; it has no stage.
+  it("offers the contact-mode trigger when the backend has it, without a stage", async () => {
+    leads.GET_Fields.mockResolvedValue({ data: { results: [...facts.data.results, { name: "contact_mode", kind: "select", label: "Contact mode", options: [] }] } });
+    const wrapper = await mounted(Rules);
+    await byTestid(wrapper, "rules-add").trigger("click");
+    await flushPromises();
+    const trigger = wrapper.findComponent('[data-testid="rule-trigger"]');
+    expect(trigger.props("options").map((option) => option.value)).toEqual(["stage_entered", "intel_ready", "contact_mode_ai"]);
+    trigger.vm.$emit("update:modelValue", "contact_mode_ai");
+    await flushPromises();
+    expect(byTestid(wrapper, "rule-stage").exists()).toBe(false);
+  });
+
+  it("without contact_mode among the facts there is no contact-mode trigger", async () => {
+    const wrapper = await mounted(Rules);
+    await byTestid(wrapper, "rules-add").trigger("click");
+    await flushPromises();
+    expect(wrapper.findComponent('[data-testid="rule-trigger"]').props("options").map((option) => option.value)).toEqual(["stage_entered", "intel_ready"]);
+  });
+
   it("the active switch saves on change; read-only hides Add and delete", async () => {
     const wrapper = await mounted(Rules);
     setControl(wrapper, "rule-active", false);

@@ -2,6 +2,16 @@
   <PageLayout class="fs-300 t-body">
     <template #header>
       <PageHeader :title="docName || $route.params.uid || '—'" back="/pages/layout-extender">
+        <!-- The document's channels are a control, out of the actions row a phone pins. -->
+        <template v-if="!loading" #controls>
+          <ChannelMultiSelect
+            v-model="selectedChannels"
+            :channels="contentDBChannelStore.channels"
+            :label="$t('layout_extender.channels')"
+            :all-label="$t('layout_extender.all')"
+            class="nav-editor__channel-dropdown"
+          />
+        </template>
         <template v-if="!loading" #actions>
           <div class="flex ai-ct jc-fe wrap gap-3">
             <StatusBadge
@@ -10,13 +20,6 @@
               :dot="false"
               :label="$t('layout_extender.unsaved')"
               data-testid="nav-editor-unsaved-badge"
-            />
-            <ChannelMultiSelect
-              v-model="selectedChannels"
-              :channels="contentDBChannelStore.channels"
-              :label="$t('layout_extender.channels')"
-              :all-label="$t('layout_extender.all')"
-              class="nav-editor__channel-dropdown"
             />
             <ActionBar :actions="headerActions" />
           </div>
@@ -123,10 +126,19 @@
                             />
                           </template>
                           <template v-else>
+                            <!-- The pencil edits the heading in one tap; a double click on it still does on a desktop. -->
                             <span
                               class="fw-600 fs-300 t-body pointer"
                               @dblclick="startEditHeading(index, colIdx)"
                             >{{ col.heading || $t("layout_extender.heading") }}</span>
+                            <IconButton
+                              icon="edit"
+                              mutates
+                              :label="$t('layout_extender.edit_heading')"
+                              size="sm"
+                              data-testid="nav-column-heading-edit"
+                              @click="startEditHeading(index, colIdx)"
+                            />
                             <IconButton
                               v-if="channelLanguages.length > 1"
                               icon="translate"
@@ -230,7 +242,7 @@
                 </div>
 
                 <!-- Add column buttons -->
-                <div class="flex gap-5 mt-8">
+                <div class="flex wrap gap-5 mt-8">
                   <BasicButton :disabled="element.columns.length >= 4" @click="addLinksColumn(index)">
                     {{ $t("layout_extender.add_column") }}
                   </BasicButton>

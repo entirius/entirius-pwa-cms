@@ -17,6 +17,7 @@ const api = vi.hoisted(() => ({
   GET_Replies: vi.fn(),
   GET_Conversations: vi.fn(),
   GET_Thread: vi.fn(),
+  GET_RejectReasons: vi.fn(() => Promise.reject({ httpStatus: 404 })), // F18: an older communicator
 }));
 vi.mock("@/api/communicator/api", () => api);
 vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isModuleEnabled: () => true, isModuleAtLeast: () => false }) }));
@@ -119,7 +120,7 @@ describe("Leads Review — swipe intro", () => {
       expect(localStorage.getItem(KEY)).toBe("1");
       vi.advanceTimersByTime(4000);
       await flushPromises();
-      expect(api.POST_ReviewSkip).toHaveBeenCalledWith(5);
+      expect(api.POST_ReviewSkip).toHaveBeenCalledWith(5, undefined);
     } finally {
       vi.useRealTimers();
     }

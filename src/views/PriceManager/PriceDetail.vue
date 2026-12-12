@@ -125,31 +125,18 @@
 
           <!-- All-countries breakdown (collapsible) -->
           <BasicCard v-if="showCountries" :title="$t('pm.all_countries')" gap class="mb-8">
-            <div class="pm-country-table">
-              <div class="pm-country-table__head">
-                <span>{{ $t('pm.country') }}</span>
-                <span>{{ $t('pm.currency') }}</span>
-                <span>{{ $t('pm.tax_rate') }}</span>
-                <span>{{ $t('pm.net') }}</span>
-                <span>{{ $t('pm.gross') }}</span>
-                <span>{{ $t('pm.special') }}</span>
-              </div>
-              <div
-                v-for="row in filteredCountries"
-                :key="row.country"
-                class="pm-country-table__row"
-              >
-                <span class="fw-600">{{ row.country }}</span>
-                <span>{{ row.currency }}</span>
-                <span>{{ row.tax_rate }}</span>
-                <span>{{ fmt2(row.net) }}</span>
-                <span>{{ fmt2(row.gross) }}</span>
+            <DataTable :columns="countryColumns" :rows="filteredCountries" row-key="country">
+              <template #cell-country="{ row }"><span class="fw-600">{{ row.country }}</span></template>
+              <template #cell-tax_rate="{ row }">{{ taxPercent(row.tax_rate) }}</template>
+              <template #cell-net="{ row }">{{ fmt2(row.net) }}</template>
+              <template #cell-gross="{ row }">{{ fmt2(row.gross) }}</template>
+              <template #cell-special="{ row }">
                 <span class="t-muted">
                   {{ fmt2(row.special_net) || '—' }}
                   <template v-if="row.special_gross"> → {{ fmt2(row.special_gross) }}</template>
                 </span>
-              </div>
-            </div>
+              </template>
+            </DataTable>
           </BasicCard>
 
           <!-- History (collapsible) -->
@@ -227,6 +214,17 @@ export default {
     }
   },
   computed: {
+    // A phone reads the currency and the tax rate under the country (DataTable's phone mode).
+    countryColumns() {
+      return [
+        { key: "country", label: this.$t("pm.country"), width: "1fr", mobile: "title" },
+        { key: "currency", label: this.$t("pm.currency"), width: "1fr", mobile: "sub" },
+        { key: "tax_rate", label: this.$t("pm.tax_rate"), width: "1fr", mobile: "sub" },
+        { key: "net", label: this.$t("pm.net"), width: "max-content", numeric: true },
+        { key: "gross", label: this.$t("pm.gross"), width: "max-content", numeric: true },
+        { key: "special", label: this.$t("pm.special"), width: "max-content", numeric: true },
+      ]
+    },
     // The price actions exist once the product's prices loaded (not while loading, not for an unknown product).
     showActions() {
       return !this.loading && !this.productNotFound
@@ -386,6 +384,12 @@ export default {
         // silent — currencies dropdown will be empty
       }
     },
+    // The API's rate is a fraction ("0.2300"): the table reads it as a percent, short enough for a phone's sub line.
+    taxPercent(rate) {
+      const value = Number(rate);
+      if (rate === null || rate === undefined || rate === "" || Number.isNaN(value)) return "—";
+      return `${Math.round(value * 10000) / 100} %`;
+    },
     fmt2(val) {
       if (val == null || val === '') return ''
       const num = Number(val)
@@ -497,34 +501,6 @@ export default {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-}
-
-.pm-country-table {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-base);
-  overflow: hidden;
-}
-
-.pm-country-table__head {
-  display: grid;
-  grid-template-columns: 60px 60px 70px 1fr 1fr 1fr;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-5);
-  background: var(--surface-raised);
-  font-size: var(--fs-200);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-muted);
-}
-
-.pm-country-table__row {
-  display: grid;
-  grid-template-columns: 60px 60px 70px 1fr 1fr 1fr;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-5);
-  border-top: 1px solid var(--border-subtle);
-  align-items: center;
 }
 
 .pm-history-row {
