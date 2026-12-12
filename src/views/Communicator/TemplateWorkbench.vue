@@ -225,10 +225,13 @@ async function companyPreview(company) {
 const manualPreview = async () => (await POST_TestGenerate(props.templateId, parseContext(contextText.value).value, changes.value)).data;
 
 // A refused preview says why when the API names it ("missing placeholders: body"), not only "Request validation failed".
-// The leads client rejects with the body itself (createClient), axios with it under `response.data`.
+// A refusal of `version` itself (its fields would read `version.body`) is a communicator that drafts on the saved prompt
+// only. The leads client rejects with the body itself (createClient), axios with it under `response.data`.
 function cardError(err) {
   const body = err?.response?.data || err;
-  const details = (Array.isArray(body?.details) ? body.details : []).map((detail) => detail.description).filter(Boolean);
+  const refused = Array.isArray(body?.details) ? body.details : [];
+  if (refused.some((detail) => detail.field === "version")) return t("communicator.workbench.save_first");
+  const details = refused.map((detail) => detail.description).filter(Boolean);
   return details.length ? details.join("; ") : extractApiMessage(err, t("leads.review.error"));
 }
 

@@ -28,6 +28,7 @@ vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isModuleEnabled: (key
 import Inbox from "@/views/Leads/Inbox.vue";
 import { useLeadsChannelStore } from "@/stores/leadsChannel";
 import { useLeadsReviewStore } from "@/stores/leadsReview";
+import { useAccessStore } from "@/stores/access";
 import { applyPolicy, formatTime } from "@/utils/leadsTime";
 import { clearCompanyNames } from "@/utils/leadsCompanyNames";
 import { useLeadsThreadStore } from "@/stores/leadsThread";
@@ -161,7 +162,8 @@ describe("Leads Inbox (one list: drafts, waiting mails, conversations)", () => {
   // F11: a waiting mail written by hand may leave outside the window and limits, after a confirmation; never an automated one
   it("a waiting hand-written mail offers Send now outside the queue; an automated one does not", async () => {
     applyPolicy({ sent_today: 5, daily_cap: 5 });
-    server.rows = [waitingRow, base(8, { waiting: { id: 81, status: "approved", scheduled_at: inMinutes(-5), next_slot: inMinutes(-1), composed: true } })];
+    server.rows = [waitingRow, base(8, { waiting: { id: 81, status: "approved", scheduled_at: inMinutes(-5), next_slot: inMinutes(-1), composed: true, created_by_id: 7, forced_at: null } })];
+    useAccessStore().me = { user: { id: 7 } }; // its author
     server.counts = { all: 2, draft: 0, waiting: 2, replied: 0 };
     const wrapper = mountInbox();
     await flushPromises();

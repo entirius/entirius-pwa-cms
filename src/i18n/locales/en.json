@@ -6209,6 +6209,7 @@
       "how_many": "How many",
       "draw_none": "No company matches these filters",
       "draw_unavailable": "Drawing companies needs a newer CRM module on the server",
+      "save_first": "This server drafts on the saved prompt only. Save your changes, then generate.",
       "none_picked": "Pick companies with the search or draw a few at random (up to 5)",
       "context_label": "Values (JSON)",
       "context_hint": "One value per placeholder of the prompt, as a JSON object (first_name: Anna). The prompt's placeholders are filled in to start with.",

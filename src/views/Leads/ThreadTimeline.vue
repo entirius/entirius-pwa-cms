@@ -181,7 +181,7 @@ function waitingState(item) {
   return sendStateLabel(sendState(waitingOf(item)?.next_slot || ""));
 }
 
-// F11: the waiting message (its author and `forced_at`, when the API gives them) with the entry's own `composed`.
+// F11: the waiting message (it carries the author and `forced_at`) with the entry's own `composed`.
 const access = useAccessStore();
 const forceable = (item) =>
   Boolean(item.message_id) && !forcedIds.value.has(item.message_id) && canForce({ ...waitingOf(item), composed: composedMail(item) }, access.me?.user?.id);
