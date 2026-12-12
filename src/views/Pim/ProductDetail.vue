@@ -158,10 +158,11 @@
         <BasicCard v-if="T9N_TABS[activeTab]" :title="activeTabLabel" gap>
           <div class="form-grid">
             <ProductT9nField
-              v-for="field in T9N_TABS[activeTab]"
+              v-for="field in tabT9nFields"
               :key="field"
               v-model="form[`${field}_t9n`][defaultLang]"
               :label="t9nFieldLabel(field)"
+              :hint="field === 'og_image' ? $t('pim.og_image_url_help') : ''"
               :language="defaultLang"
               :control="t9nControl(field)"
               :inheritance="t9nInheritance(field)"
@@ -171,7 +172,7 @@
               @translate="openTranslations(field)"
             />
             <FormField
-              v-if="activeTab === 'seo'"
+              v-if="activeTab === 'seo' && !form.og_image_t9n"
               :label="$t('pim.og_image_url')"
               :hint="$t('pim.og_image_url_help')"
               class="form-grid__wide"
@@ -417,6 +418,8 @@ const T9N_TABS = {
   product_tile: ["subname", "subname2"],
   seo: ["url_key", "meta_title", "meta_description", "canonical_url"],
 };
+// Feature types whose text is stored per language, in `value_txt_t9n` (FEATURE_TYPES: varchar_t9n, text_t9n).
+const T9N_TEXT_TYPES = [4, 6];
 const DESCRIPTION_FIELDS = ["name", "description", "short_description"];
 const INHERIT_FLAGS = ["inherit_attributes", "inherit_descriptions", "inherit_images"];
 // The "more" menu items that open a dialog, by key (the inheritance flags toggle instead).
@@ -435,6 +438,15 @@ const EMBEDDED_AREAS = {
   supplier: AREAS.ATLAS_PRODUCTS,
   ai: AREAS.ENRICHMENT_PROPOSALS,
 };
+
+// `og_image` is a plain text feature, but a shop's CSV import may have made it a translated one. The product's own
+// `og_image` is then empty (one language's URL since PIM 3.12) and only the attribute row holds them all: they go where
+// the other translated fields are. A product without the row does not say which type the shop has (saveProduct).
+const ogImageRow = (product) => product.attributes?.find((attr) => attr.feature_idx === "og_image");
+function withTranslatedOgImage(product) {
+  const row = ogImageRow(product);
+  return T9N_TEXT_TYPES.includes(row?.feature_type) ? { ...product, og_image_t9n: row.value_txt_t9n || {} } : product;
+}
 
 export default {
   name: "ProductDetail",
@@ -564,6 +576,11 @@ export default {
         tabs.push({ value: "quality", label: this.$t("pim.quality_tab") });
       }
       return tabs;
+    },
+    // The open tab's translated fields; og_image is one of them only where its feature is translated.
+    tabT9nFields() {
+      const fields = T9N_TABS[this.activeTab] || [];
+      return this.activeTab === "seo" && this.form.og_image_t9n ? [...fields, "og_image"] : fields;
     },
     activeTabLabel() {
       return this.tabs.find((t) => t.value === this.activeTab)?.label || "";
@@ -698,7 +715,7 @@ export default {
   },
   methods: {
     t9nFieldLabel(field) {
-      return this.$t(`pim.${field}`);
+      return this.$t(field === "og_image" ? "pim.og_image_url" : `pim.${field}`);
     },
     t9nControl(field) {
       if (["description", "short_description"].includes(field)) return WYSIWYG;
@@ -742,7 +759,7 @@ export default {
       try {
         const { data } = await GET_Product(this.channelIdx, this.product.sku);
         if (!this.isDirty) {
-          this.product = data;
+          this.product = withTranslatedOgImage(data);
           return this.resetForm();
         }
         this.mergeAppliedField(data, `${loc.feature_idx}_t9n`, loc.language);
@@ -794,10 +811,10 @@ export default {
           this.$route.params.sku
         );
         if (refresh) {
-          if (channel === this.channelIdx) this.refreshForm(data, base);
+          if (channel === this.channelIdx) this.refreshForm(withTranslatedOgImage(data), base);
           return;
         }
-        this.product = data;
+        this.product = withTranslatedOgImage(data);
         this.channelMismatchWarning = false;
         this.resetForm();
       } catch (err) {
@@ -860,11 +877,19 @@ export default {
       for (const key of Object.keys(this.form)) {
         if (JSON.stringify(typed[key]) !== JSON.stringify(base[key])) this.form[key] = typed[key];
       }
+      // The first stored picture URL says the shop's og_image is translated: an edit of the plain field moves there.
+      if (this.form.og_image_t9n && !typed.og_image_t9n && typed.og_image !== base.og_image) {
+        this.form.og_image = this.product.og_image || "";
+        this.form.og_image_t9n = this.inEveryLanguage(typed.og_image);
+      }
       Object.assign(this, { changedAttributes, changedCategoryIdxs, translatingField });
       // The attribute and category editors hold their edits against the rows they got: those stay until saved.
       if (changedAttributes) this.product.attributes = shown.attributes;
       if (changedCategoryIdxs) this.product.categories = shown.categories;
       if (changedAttributes || changedCategoryIdxs) this.$nextTick(() => (this.isDirty = true));
+    },
+    inEveryLanguage(value) {
+      return Object.fromEntries(this.pimChannel.activeChannelLanguages.map((lang) => [lang, value]));
     },
     // The editable form of `this.product`: its plain fields and every t9n field filled for each channel language.
     formFromProduct() {
@@ -879,6 +904,7 @@ export default {
         "subname_t9n",
         "subname2_t9n",
       ];
+      if (this.product.og_image_t9n) t9nKeys.push("og_image_t9n");
       const t9nData = {};
       for (const key of t9nKeys) {
         const src = { ...(this.product[key] || {}) };
@@ -998,10 +1024,11 @@ export default {
           { formKey: "canonical_url_t9n", featureIdx: "canonical_url" },
           { formKey: "subname_t9n", featureIdx: "subname" },
           { formKey: "subname2_t9n", featureIdx: "subname2" },
+          { formKey: "og_image_t9n", featureIdx: "og_image" },
         ];
         for (const { formKey, featureIdx } of systemT9nFields) {
           const orig = this.product[formKey] || {};
-          for (const lang of Object.keys(this.form[formKey])) {
+          for (const lang of Object.keys(this.form[formKey] || {})) {
             if (this.form[formKey][lang] !== (orig[lang] || "")) {
               t9nAttrs.push({
                 feature_idx: featureIdx,
@@ -1012,9 +1039,12 @@ export default {
           }
         }
 
-        // og_image — plain VARCHAR255 system feature
+        // The plain og_image field. A product that never stored one does not say whether the shop's feature is plain or
+        // translated: both values go, PIM stores the one of its type and ignores the other.
         if (this.form.og_image !== (this.product.og_image || "")) {
-          t9nAttrs.push({ feature_idx: "og_image", value_txt: this.form.og_image });
+          const attr = { feature_idx: "og_image", value_txt: this.form.og_image };
+          if (!ogImageRow(this.product)) attr.value_txt_t9n = this.inEveryLanguage(this.form.og_image);
+          t9nAttrs.push(attr);
         }
 
         if (this.changedAttributes || t9nAttrs.length) {
