@@ -88,6 +88,11 @@ All notable changes to this project will be documented in this file.
   CSV import can create it so). The field now follows the feature's type: one URL, or one per language.
 - Enricher → Studio: the Enlarge button of a cover variant showed a raw key instead of its name.
 
+### Security
+
+- Dependency bumps for the open advisories of the build, test and dev-server tooling (cross-spawn, websocket-driver, ws,
+  http-proxy-middleware, terser, glob, minimatch). The built app does not change.
+
 ## [3.10.0] (2026-12-07)
 
 ### Changed

@@ -133,11 +133,11 @@
     "css-minimizer-webpack-plugin@^3": "^3.4.1",
     "launch-editor": "^2.14.1",
     "shell-quote": "^1.10.0",
-    "websocket-driver": "^0.7.5",
+    "websocket-driver": "^0.8.3",
     "express@^4": "^4.22.2",
     "compression": "^1.8.1",
     "on-headers": "^1.1.0",
-    "http-proxy-middleware@^2": "^2.0.10",
+    "http-proxy-middleware@^2": "^2.0.12",
     "node-forge": "^1.4.0",
     "serialize-javascript": "^7.1.0",
     "svgo@^2": "^2.8.4",
@@ -146,7 +146,7 @@
     "minimatch@^3": "^3.1.5",
     "brace-expansion@^1": "^1.1.18",
     "brace-expansion@^2": "^2.1.4",
-    "cross-spawn": "^7.0.6",
+    "cross-spawn": "^7.1.2",
     "nanoid@^3": "^3.3.18",
     "postcss@^8": "^8.5.26",
     "picomatch@^2": "^2.3.2",
@@ -156,11 +156,17 @@
     "markdown-it@^14": "^14.3.0",
     "linkify-it@^5": "^5.0.2",
     "uuid": "^11.1.1",
-    "ws": "^8.21.3",
+    "ws": "^8.23.2",
     "fast-uri": "^3.1.6",
     "webpack-dev-server": "^5.2.6",
     "@vue/component-compiler-utils": {
       "postcss": "^8.5.26"
+    },
+    "js-beautify": {
+      "glob": "^14.0.9"
+    },
+    "editorconfig": {
+      "minimatch": "^11.0.12"
     }
   }
 }
