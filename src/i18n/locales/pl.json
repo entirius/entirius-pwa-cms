@@ -3631,6 +3631,7 @@
         "must_show": "Musi pokazywać",
         "prompt": "Prompt",
         "enlarge": "Powiększ",
+        "enlarge_variant": "Powiększ: {title}",
         "alt": "Tekst alternatywny",
         "alt_hint": "Co pokazuje obraz i po co jest na tej stronie. Czytają go wyszukiwarki i czytniki ekranu.",
         "text": "Tekst na obrazie",

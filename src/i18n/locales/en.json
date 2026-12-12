@@ -3631,6 +3631,7 @@
         "must_show": "Must show",
         "prompt": "Prompt",
         "enlarge": "Enlarge",
+        "enlarge_variant": "Enlarge: {title}",
         "alt": "Alt text",
         "alt_hint": "What the image shows and why it is on this page. Search engines and screen readers read it.",
         "text": "Text on the image",
