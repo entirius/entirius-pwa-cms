@@ -86,6 +86,20 @@ describe("Rules → A/B arms (sales funnel F6)", () => {
     expect(leads.GET_RuleResults).not.toHaveBeenCalled();
   });
 
+  it("the first rule of a channel: variants where the facts list contact modes (the same leads), one template before", async () => {
+    leads.GET_Rules.mockResolvedValue({ data: { results: [] } });
+    const add = async () => {
+      const wrapper = mountOutbound(Rules, { area: "leads.settings", stubs });
+      await flushPromises();
+      await byTestid(wrapper, "rules-add").trigger("click");
+      await flushPromises();
+      return wrapper;
+    };
+    expect(arms(await add()).exists()).toBe(false);
+    leads.GET_Fields.mockResolvedValueOnce({ data: { results: [{ name: "contact_mode", kind: "select" }] } });
+    expect(arms(await add()).exists()).toBe(true);
+  });
+
   it("edits the arms, sends them with the first arm as the template, and lists the rule as A/B", async () => {
     const wrapper = await openRule([rule({ arms: [{ template_key: "intro", weight: 1 }] })]);
     expect(arms(wrapper).props("modelValue")).toEqual([{ template_key: "intro", weight: 1 }]);

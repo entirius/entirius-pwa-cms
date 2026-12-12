@@ -21,13 +21,17 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
 import { GET_ReviewList } from "@/api/communicator/api";
+import { AREAS } from "@/configs/areas";
+import { useAccessStore } from "@/stores/access";
 import { useLeadsReviewStore } from "@/stores/leadsReview";
 import { escalationOn } from "@/utils/leadsEscalation";
 import { pluralKey } from "@/utils/plural";
 
 // "2 drafts escalated to you · Review them" above the Inbox and Approvals: opens the oldest one in Review, which walks
-// the rest (`?escalated=me`). Nothing shows on a backend without escalation, or when nothing waits for this person.
+// the rest (`?escalated=me`). Nothing shows on a backend without escalation, or when nothing waits for this person; a
+// role without drafts review asks nothing (a 403 would raise the global "access denied" toast).
 const props = defineProps({ from: { type: String, default: "" } }); // `approvals`: the Review keeps Approvals as its way back
+const access = useAccessStore();
 const reviewQueue = useLeadsReviewStore();
 const count = ref(0);
 const firstId = ref(null);
@@ -39,7 +43,7 @@ const reviewRoute = computed(() => ({
 }));
 
 async function load() {
-  if (!(await escalationOn())) return;
+  if (!access.can(AREAS.COMMUNICATOR_REVIEW) || !(await escalationOn())) return;
   try {
     const { data } = await GET_ReviewList({
       status: "review_required",
