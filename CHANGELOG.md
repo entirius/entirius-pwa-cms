@@ -61,6 +61,9 @@ All notable changes to this project will be documented in this file.
 - Daily draft quota (django-leads / django-communicator with the quota): "Drafts today: used / quota" with the companies
   waiting for a later day in Approvals' header (a link to Companies filtered by them), the percent of the sending cap in
   Outreach → Settings → Sending, and the rule run outcome "Waiting for the draft quota".
+- Product card, SEO tab: the Index switch the category page has; off asks search engines to leave the product out
+  (`noindex`, django-pim 3.12; with an older PIM the switch is not there). It is inherited and overridden like the other
+  SEO fields.
 
 ### Changed
 

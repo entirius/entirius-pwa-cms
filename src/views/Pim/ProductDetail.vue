@@ -157,6 +157,27 @@
 
         <BasicCard v-if="T9N_TABS[activeTab]" :title="activeTabLabel" gap>
           <div class="form-grid">
+            <FormField
+              v-if="activeTab === 'seo' && form.noindex !== undefined"
+              :label="$t('pim.index')"
+              :hint="$t('pim.index_help')"
+              class="form-grid__wide"
+            >
+              <InheritanceField
+                :inherited="!!t9nInheritFlag('noindex')"
+                :language="defaultLang"
+                :overridden-langs="overriddenLangsMap.noindex?.length ? [defaultLang] : []"
+                @toggle-override="({ language, override }) => onToggleOverride({ featureIdx: 'noindex', language, override })"
+              >
+                <template #default="{ readonly }">
+                  <BasicSwitch
+                    :model-value="!form.noindex"
+                    :disabled="readonly"
+                    @update:model-value="(on) => (form.noindex = !on)"
+                  />
+                </template>
+              </InheritanceField>
+            </FormField>
             <ProductT9nField
               v-for="field in tabT9nFields"
               :key="field"
@@ -923,6 +944,7 @@ export default {
         height: this.product.height || "",
         deep: this.product.deep || "",
         og_image: this.product.og_image || "",
+        noindex: this.product.noindex, // undefined from a PIM before 3.12: no switch, nothing sent
         ...t9nData,
       };
     },
@@ -1045,6 +1067,10 @@ export default {
           const attr = { feature_idx: "og_image", value_txt: this.form.og_image };
           if (!ogImageRow(this.product)) attr.value_txt_t9n = this.inEveryLanguage(this.form.og_image);
           t9nAttrs.push(attr);
+        }
+
+        if (this.form.noindex !== this.product.noindex) {
+          t9nAttrs.push({ feature_idx: "noindex", value_bool: this.form.noindex });
         }
 
         if (this.changedAttributes || t9nAttrs.length) {
