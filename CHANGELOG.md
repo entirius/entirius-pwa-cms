@@ -27,12 +27,13 @@ All notable changes to this project will be documented in this file.
   asked whom and why, the Inbox and Approvals say how many drafts wait for you, the thread shows escalations as a line,
   and a bulk approval names a draft escalated to somebody else.
 - Send now, ignore window and limits: a waiting hand-written mail leaves on the next send run after a confirmation that
-  it still counts toward today's limit (Inbox, scheduled mail, thread), offered to its author only; the thread shows
-  the forced send as a line.
+  it still counts toward today's limit (Inbox, scheduled mail, thread), offered to its author only (django-communicator
+  with forced sends); the thread shows the forced send as a line.
 - Companies: "Select all N matching" after the page is ticked; assign, Set attribute and the mode change then go by the
-  list's filter (a changed list is refused, read again and the new count shown). Bulk answers name the unchanged
-  companies, and the bar holds its actions with a status line while a call runs; companies a call could not change are
-  named with a Retry that sends just those. Select all matching sends the selection's token as well.
+  list's filter (django-leads with `contact_mode`; a changed list is refused, read again and the new count shown). Bulk
+  answers name the unchanged companies, and the bar holds its actions with a status line while a call runs; companies a
+  call could not change are named with a Retry that sends just those. Select all matching sends the selection's token as
+  well.
 - Log a call and Mark done of a phone task ask the call result (not answered, answered, call back, wrong number, not
   interested, meeting booked), whom it reached and, optionally, when to call again; a logged call is one request, and
   "Meeting booked" opens the meeting task next (django-todo 0.2.0; an older todo keeps the outcome-only dialog).
@@ -53,13 +54,18 @@ All notable changes to this project will be documented in this file.
   generates from a hand-written JSON context; company drafts need CRM settings access. Replaces the Test generate drawer.
 - Rules: A/B variants of a "Communicate" rule (django-leads with `arms`): 1–5 templates with weights, results per variant
   under the rule, the variant a company drew on its conversation ("A/B: <template> (rule #id)").
-- CRM → Settings → Site analysis: the prompt of the site-audit analysis and the company fields it fills; a value the
-  audit filled reads "from audit" on the company card.
+- CRM → Settings → Site analysis: the prompt of the site-audit analysis and the company fields it fills (django-leads
+  with `fills_attributes`); a value the audit filled reads "from audit" on the company card.
 - CRM → Reports → Team (CRM settings access): calls with their results, tasks, meetings, handovers to AI and draft
   reviews per person, each person's days on expand (last 7 days by default, at most 92; one card per person on a phone).
 - Daily draft quota (django-leads / django-communicator with the quota): "Drafts today: used / quota" with the companies
   waiting for a later day in Approvals' header (a link to Companies filtered by them), the percent of the sending cap in
   Outreach → Settings → Sending, and the rule run outcome "Waiting for the draft quota".
+- Product card, SEO tab: the Index switch the category page has; off asks search engines to leave the product out
+  (`noindex`, django-pim 3.12; with an older PIM the switch is not there). It is inherited and overridden like the other
+  SEO fields.
+- Configuration health: two checks of django-pim 3.12 in both languages: product features that are missing, and those
+  of another type than the product page writes.
 
 ### Changed
 
@@ -71,6 +77,16 @@ All notable changes to this project will be documented in this file.
 - Companies, Deals and the Pipeline open on the last owner chip the user picked there; a Mine nobody picked that comes
   back empty opens All instead, with a line saying so.
 - `/crm/companies/<not an id>` reads "Company not found" instead of a failed action.
+
+### Fixed
+
+- Product card: Save in the "unsaved changes" dialog stays on the card when the save is refused, instead of leaving
+  without the edits; switching an inheritance flag keeps the other unsaved edits.
+- Product card: a field handed back to inheritance shows the default channel's value at once, not the one typed before.
+- Polish: the product's supplier tab and the supplier column of the product list read "Dostawca".
+- Product card: the OG image URL was lost on save, and shown empty, in a shop whose `og_image` feature is translated (a
+  CSV import can create it so). The field now follows the feature's type: one URL, or one per language.
+- Enricher → Studio: the Enlarge button of a cover variant showed a raw key instead of its name.
 
 ## [3.10.0] (2026-12-07)
 

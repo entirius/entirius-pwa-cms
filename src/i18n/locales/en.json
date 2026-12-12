@@ -3631,6 +3631,7 @@
         "must_show": "Must show",
         "prompt": "Prompt",
         "enlarge": "Enlarge",
+        "enlarge_variant": "Enlarge: {title}",
         "alt": "Alt text",
         "alt_hint": "What the image shows and why it is on this page. Search engines and screen readers read it.",
         "text": "Text on the image",
@@ -6209,6 +6210,7 @@
       "how_many": "How many",
       "draw_none": "No company matches these filters",
       "draw_unavailable": "Drawing companies needs a newer CRM module on the server",
+      "save_first": "This server drafts on the saved prompt only. Save your changes, then generate.",
       "none_picked": "Pick companies with the search or draw a few at random (up to 5)",
       "context_label": "Values (JSON)",
       "context_hint": "One value per placeholder of the prompt, as a JSON object (first_name: Anna). The prompt's placeholders are filled in to start with.",
@@ -6260,7 +6262,9 @@
       "enrichment_profile": "Company profile",
       "agreements_storefront_url": "Storefront URL",
       "checkout_discount_codes": "Discount codes",
-      "django_checkout_W002": "PayPal webhooks"
+      "django_checkout_W002": "PayPal webhooks",
+      "pim_system_features": "Product features",
+      "pim_system_feature_types": "Product feature types"
     },
     "checks": {
       "toolbox_status": {
@@ -6295,6 +6299,12 @@
       },
       "django_checkout_W002": {
         "unconfigured": "PayPal payment methods without a webhook ID — PayPal notifications are refused, an order is confirmed only when the buyer returns to the shop"
+      },
+      "pim_system_features": {
+        "unconfigured": "Product fields without a feature: {scope} — what you type in them is not saved"
+      },
+      "pim_system_feature_types": {
+        "unconfigured": "Product features of the wrong type: {scope} — what you type in these fields is not saved"
       }
     }
   },

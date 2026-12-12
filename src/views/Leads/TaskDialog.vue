@@ -50,7 +50,7 @@
           :fetch-fn="findCompanies"
           :placeholder="$t('leads.task.company_search')"
           data-testid="task-company"
-          @update:model-value="loadContacts"
+          @update:model-value="pickCompany"
         />
         <p v-if="companyCount" class="task-dialog__count t-muted m-0" data-testid="task-company-count">{{ companyCount }}</p>
       </FormField>
@@ -160,14 +160,16 @@ const ownerLabel = (owner) => owner.name || owner.username;
 
 function reset() {
   const task = props.task || {};
+  // a new task that follows another one (a booked meeting) starts on that task's company
+  const companyId = props.mode === "add" && !props.company ? companyIdFromSubjectRef(task.subject_ref) : null;
   Object.assign(form, {
     title: props.mode === "call" ? t("leads.task.call_title") : task.title || "",
     kind: props.mode === "call" ? "phone" : task.kind || "todo",
     due: props.mode === "call" ? "" : task.id ? isoToPicker(task.due_at) : defaultDue(),
     ownerId: task.id ? task.owner?.id ?? null : access.me?.user?.id ?? null,
     contactId: contactIdFromRef(task.contact_ref) ?? (props.mode === "call" ? primaryContact() : null),
-    companyId: null,
-    companyName: "",
+    companyId: companyId && String(companyId),
+    companyName: (companyId && task.subject_label) || "",
     note: task.note || "",
     outcome: "",
     result: null,
@@ -196,7 +198,8 @@ watch(
     dismissToasts();
     reset();
     if (!outcomeOnly.value) loadOwners();
-    if (asksResult.value && !props.company) loadTaskCompany();
+    if (form.companyId) loadContacts(form.companyId).catch(() => {}); // no contact pick, the task keeps its contact
+    else if (asksResult.value && !props.company) loadTaskCompany();
   }
 );
 
@@ -229,9 +232,17 @@ async function loadTaskCompany() {
   }
 }
 
+// Another company: the contact picked so far is not its own.
+function pickCompany(id) {
+  form.contactId = null;
+  return loadContacts(id);
+}
+
 async function loadContacts(id) {
   picked.value = id ? { id: Number(id), name: form.companyName, contacts: [] } : null;
-  if (id) picked.value = { ...picked.value, contacts: (await GET_Company(id)).data.contacts || [] };
+  if (!id) return;
+  const { contacts } = (await GET_Company(id)).data;
+  if (picked.value?.id === Number(id)) picked.value = { ...picked.value, contacts: contacts || [] };
 }
 
 function close(value = false) {

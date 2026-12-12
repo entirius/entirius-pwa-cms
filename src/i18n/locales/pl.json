@@ -1028,6 +1028,7 @@
     "tab_files": "Pliki",
     "tab_variants": "Warianty",
     "tab_audit_log": "Historia zmian",
+    "tab_supplier": "Dostawca",
     "media_gallery": "Galeria mediów",
     "media_count_one": "1 plik",
     "media_count_few": "{count} pliki",
@@ -3630,6 +3631,7 @@
         "must_show": "Musi pokazywać",
         "prompt": "Prompt",
         "enlarge": "Powiększ",
+        "enlarge_variant": "Powiększ: {title}",
         "alt": "Tekst alternatywny",
         "alt_hint": "Co pokazuje obraz i po co jest na tej stronie. Czytają go wyszukiwarki i czytniki ekranu.",
         "text": "Tekst na obrazie",
@@ -6208,6 +6210,7 @@
       "how_many": "Ile firm",
       "draw_none": "Żadna firma nie pasuje do tych filtrów",
       "draw_unavailable": "Losowanie firm wymaga nowszej wersji modułu CRM na serwerze",
+      "save_first": "Ten serwer generuje tylko z zapisanego promptu. Zapisz zmiany i wygeneruj ponownie.",
       "none_picked": "Wybierz firmy wyszukiwarką albo wylosuj kilka (do 5)",
       "context_label": "Wartości (JSON)",
       "context_hint": "Jedna wartość na każde pole promptu, jako obiekt JSON (first_name: Anna). Na start wpisane są pola z promptu.",
@@ -6259,7 +6262,9 @@
       "enrichment_profile": "Profil firmy",
       "agreements_storefront_url": "Adres sklepu",
       "checkout_discount_codes": "Kody rabatowe",
-      "django_checkout_W002": "Webhooki PayPal"
+      "django_checkout_W002": "Webhooki PayPal",
+      "pim_system_features": "Cechy produktu",
+      "pim_system_feature_types": "Typy cech produktu"
     },
     "checks": {
       "toolbox_status": {
@@ -6294,6 +6299,12 @@
       },
       "django_checkout_W002": {
         "unconfigured": "Metody płatności PayPal bez webhook ID — powiadomienia PayPal są odrzucane, zamówienie potwierdza dopiero powrót kupującego do sklepu"
+      },
+      "pim_system_features": {
+        "unconfigured": "Pola produktu bez cechy w bazie: {scope} — wpisane w nich wartości nie zapiszą się"
+      },
+      "pim_system_feature_types": {
+        "unconfigured": "Cechy produktu o złym typie: {scope} — wpisane w tych polach wartości nie zapiszą się"
       }
     }
   },

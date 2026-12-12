@@ -9,6 +9,7 @@
  */
 const { test, expect, devices } = require('@playwright/test');
 const { installApiMock } = require('../helpers/api-mock');
+const fixtures = require('../fixtures/mobile-api.json');
 
 const { defaultBrowserType, ...iPhone } = devices['iPhone 14'];
 const PHONE = { ...iPhone, viewport: { width: 390, height: 844 } };
@@ -242,6 +243,25 @@ test.describe('Shop panel on a phone (mocked API)', () => {
     await expect(page.locator('.loader, .spinner')).toHaveCount(0);
     expect(pictureLoads()).toBe(before);
     await expectToastsAboveTabBar(page);
+  });
+
+  test('product SEO tab: the index switch fits the phone and its change is saved', async ({ page }) => {
+    // The recorded PIM is older than 3.12 and sends no `noindex`: this one does.
+    const recorded = fixtures['GET /api/pim/v2/admin/sloik-pl/products/SC-JES-001/'].body;
+    await page.route((url) => url.pathname.endsWith('/sloik-pl/products/SC-JES-001/'), (route) =>
+      route.request().method() === 'GET' ? route.fulfill({ json: { ...recorded, noindex: false } }) : route.fallback()
+    );
+    await page.goto(`${PRODUCT}#seo`);
+    const index = page.getByRole('switch', { name: 'Indeksowanie' });
+    await expect(index).toHaveAttribute('aria-checked', 'true');
+    await index.click();
+    await expect(index).toHaveAttribute('aria-checked', 'false');
+    await expectNoSidewaysScroll(page);
+    await page.getByTestId('page-actions').getByRole('button', { name: 'Zapisz' }).click();
+    await expect(page.locator('.notification')).toContainText('Produkt zapisany');
+    expect(mock.calls.find((call) => call.method === 'PATCH')?.body).toEqual({
+      attributes: [{ feature_idx: 'noindex', value_bool: true }],
+    });
   });
 
   test('stock CSV import: the report reads as a column and Done stays in reach', async ({ page }) => {

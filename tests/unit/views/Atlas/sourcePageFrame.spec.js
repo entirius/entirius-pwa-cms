@@ -108,9 +108,9 @@ describe("SourceDetail — page frame", () => {
 });
 
 describe("OverviewTab — Save in the page header", () => {
-  function mountOverview() {
+  function mountOverview(listeners = {}) {
     return mount(OverviewTab, {
-      props: { supplier: { ...supplier, sku_prefix: "AC" } },
+      props: { supplier: { ...supplier, sku_prefix: "AC" }, ...listeners },
       global: {
         mocks: { $t },
         stubs: {
@@ -135,10 +135,13 @@ describe("OverviewTab — Save in the page header", () => {
     expect(lastActions(wrapper)[0].disabled).toBe(false);
   });
 
+  // A listener, as SourceDetail has one: test-utils 2.6 drops what is emitted during unmount from `emitted()`.
   it("clears the header actions when it unmounts", () => {
-    const wrapper = mountOverview();
+    const onHeaderActions = vi.fn();
+    const wrapper = mountOverview({ onHeaderActions });
+    expect(onHeaderActions).toHaveBeenLastCalledWith([expect.objectContaining({ key: "save" })]);
     wrapper.unmount();
-    expect(lastActions(wrapper)).toEqual([]);
+    expect(onHeaderActions).toHaveBeenLastCalledWith([]);
   });
 });
 

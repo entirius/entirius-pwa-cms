@@ -38,7 +38,7 @@
         <BasicSwitch v-model="form.is_active" :label="$t('leads.analysis.active')" data-testid="analysis-active" />
       </BasicCard>
       <!-- Sales funnel F8: the audit's findings as company attributes -->
-      <BasicCard :title="$t('leads.analysis.fills_card')" gap data-testid="analysis-fills-card">
+      <BasicCard v-if="fillsOn" :title="$t('leads.analysis.fills_card')" gap data-testid="analysis-fills-card">
         <FormField :label="$t('leads.analysis.fills')" :hint="$t('leads.analysis.fills_hint')" hint-level="important" :error="fieldError('fills_attributes')">
           <BasicSelect
             v-model="form.fills_attributes"
@@ -69,21 +69,24 @@ import { extractApiMessage, useFormErrors } from "@/composables/useFormErrors";
 import { useConfigHealthStore } from "@/stores/configHealth";
 import { useMuninStore } from "@/stores/munin";
 import { useNotifyStore } from "@/stores/notify";
+import { contactModeOn } from "@/utils/contactMode";
 import { fieldText } from "@/utils/leadsForm";
 import { withStoredOption } from "@/utils/options";
 
 // CRM → Settings → Site analysis: the prompt profile the intel analysis runs on (`leads.analysis`), and (sales funnel
 // F8) the company attributes it may fill from its findings. The channel's profile with the default key is edited
-// here; without one, Save creates it. A person's attribute value is never overwritten by the audit.
+// here; without one, Save creates it. Leads before F8 answers no `fills_attributes` and refuses a save that carries it:
+// the card and the field stay out there (with no profile to read, the contact modes of the same release tell). A person's attribute value is never overwritten by the audit.
 const DEFAULT_KEY = "leads.analysis";
 const FORM_ID = "analysis-profile-form";
-const FIELDS = ["key", "model", "prompt_text", "is_active", "fills_attributes"];
+const FIELDS = ["key", "model", "prompt_text", "is_active"];
 const notify = useNotifyStore();
 const configHealth = useConfigHealthStore();
 const formErrors = useFormErrors();
 const form = reactive({ key: DEFAULT_KEY, model: "", prompt_text: "", is_active: true, fills_attributes: [] });
 const schemaText = ref("");
 const profileId = ref(null);
+const fillsOn = ref(false);
 const attributes = ref([]);
 const models = ref([]);
 const loaded = ref(false);
@@ -143,7 +146,11 @@ async function save() {
   saving.value = true;
   saveError.value = "";
   formErrors.clearErrors();
-  const body = { ...Object.fromEntries(FIELDS.map((field) => [field, form[field]])), json_schema: parseSchema(schemaText.value).value };
+  const body = {
+    ...Object.fromEntries(FIELDS.map((field) => [field, form[field]])),
+    json_schema: parseSchema(schemaText.value).value,
+    ...(fillsOn.value && { fills_attributes: form.fills_attributes }),
+  };
   try {
     const { data } = await (profileId.value ? PATCH_AnalysisProfile(profileId.value, body) : POST_AnalysisProfile(body));
     fill(data);
@@ -159,8 +166,10 @@ async function save() {
 async function loadProfile() {
   const list = (await GET_AnalysisProfiles()).data.results || [];
   const current = list.find((profile) => profile.key === DEFAULT_KEY) || list[0];
-  if (current) fill((await GET_AnalysisProfile(current.id)).data);
+  const profile = current && (await GET_AnalysisProfile(current.id)).data;
+  if (profile) fill(profile);
   else stored.value = state();
+  fillsOn.value = profile ? "fills_attributes" in profile : await contactModeOn();
 }
 
 // The model list comes from the toolbox through communicator: none while either is off (the field takes the id).
