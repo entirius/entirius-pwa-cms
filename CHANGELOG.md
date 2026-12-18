@@ -12,6 +12,11 @@ All notable changes to this project will be documented in this file.
   blank, the CMS renders exactly as before (pinned by `tests/unit/components/Shell/EnvBanner.spec.js` and the
   `ShellPageHeader` title test).
 
+### Security
+
+- The lock moves vite from 8.3.5 to 8.4.4 (GHSA-p4f5-76q4-ffq7, dev server only). It comes in through `vue-router`'s
+  dev tooling; the production build does not contain it.
+
 ## [3.11.0] (2026-12-12)
 
 ### Added
