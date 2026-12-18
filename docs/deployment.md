@@ -46,7 +46,7 @@ VUE_APP_PASSWORD=your-password
 | `VUE_APP_PASSWORD` | No       | --      | Dev auto-login password (development only; a production build fails when set) |
 | `VUE_APP_SSO_API_BASE` | No   | --      | Path of the backend SSO endpoints. Set it to show "Log in with SSO"; see `docs/sso-login.md` |
 | `VUE_APP_PANELS`   | No       | --      | Fallback panel IDs when the backend module registry is unavailable. See `docs/panels-routing.md` for the panel registry and gating model |
-| `VUE_APP_ENV_BANNER` | No   | --      | Text of a sticky warning bar on every screen and a `[text] ` tab-title prefix, for test/staging instances (e.g. `TEST — changes never reach the shop`). Unset or blank: no bar |
+| `VUE_APP_ENV_BANNER` | No   | --      | Text of a warning bar on every screen and a `[text] ` tab-title prefix, for test/staging instances (e.g. `TEST — changes never reach the shop`). Unset or blank: no bar |
 
 If required variables are missing, the app shows a "Configuration Required" screen listing what needs to be set. Build output also prints warnings in the terminal.
 

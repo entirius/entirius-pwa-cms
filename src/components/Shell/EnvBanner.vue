@@ -1,7 +1,7 @@
 <template>
   <div
     v-if="text"
-    class="env-banner bg-warning-subtle t-strong fs-300 fw-600 txt-center pv-3 ph-5"
+    class="env-banner bg-warning-subtle t-strong fs-300 fw-600 txt-center"
     role="note"
     data-fid="env-banner"
   >
@@ -18,11 +18,11 @@ const text = envBanner();
 </script>
 
 <style lang="scss" scoped>
+// In the flow above the shell: the document never scrolls (App.vue #app), so the bar stays in view without `sticky`.
+// No z-index: a full-screen drawer or menu opens over it, its header and close button stay whole.
 .env-banner {
-  position: sticky;
-  top: 0;
-  z-index: 1000;
   flex: none;
+  padding: var(--space-3) var(--space-5);
   border-bottom: 2px solid var(--warning);
 }
 </style>
