@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Email channel: "Reply-To Email" next to the sender, the address that receives customer replies. Needs django-email
+  4.5.0; with an older one the field is not shown.
+
 ## [3.12.0] (2026-12-18)
 
 ### Added

@@ -1713,6 +1713,8 @@
     "branding": "Branding",
     "from_name": "From Name",
     "from_email": "From Email",
+    "reply_to_email": "Reply-To Email",
+    "reply_to_email_hint": "Empty: replies go to the From Email.",
     "main_background_color": "Main Background Color",
     "body_background_color": "Body Background Color",
     "main_text_color": "Main Text Color",

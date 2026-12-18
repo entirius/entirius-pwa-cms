@@ -4,11 +4,12 @@ import { mount, flushPromises, RouterLinkStub } from "@vue/test-utils";
 
 const mockGetChannel = vi.fn();
 const mockGetLangConfigs = vi.fn();
+const mockPatchChannel = vi.fn();
 // Every export any of the three Emails edit views pulls from the client: unused ones are never called here.
 vi.mock("@/api/emails/api", () => ({
   GET_EmailChannel: (...a) => mockGetChannel(...a),
   GET_EmailLangConfigs: (...a) => mockGetLangConfigs(...a),
-  PATCH_EmailChannel: vi.fn(),
+  PATCH_EmailChannel: (...a) => mockPatchChannel(...a),
   GET_EmailChannels: vi.fn(),
   GET_EmailTemplates: vi.fn(),
   GET_EmailTemplate: vi.fn(),
@@ -108,5 +109,34 @@ describe("EmailChannelEdit failed load", () => {
     expect(wrapper.findComponent({ name: "EmptyState" }).exists()).toBe(false);
     expect(wrapper.find(".form-grid").exists()).toBe(true);
     expect(wrapper.find('[data-testid="emails-save"]').exists()).toBe(true);
+  });
+});
+
+describe("EmailChannelEdit Reply-To", () => {
+  const load = async (channel) => {
+    mockGetChannel.mockReset().mockResolvedValue({ data: channel });
+    mockGetLangConfigs.mockReset().mockResolvedValue({ data: { results: [] } });
+    mockPatchChannel.mockReset().mockResolvedValue({ data: channel });
+    const wrapper = mount(EmailChannelEdit, {
+      global: {
+        mocks: { $route: { params: { channelPk: "7" }, query: {}, path: "/emails/channels/7" } },
+        stubs: { FormField: { template: "<div><slot /></div>" }, BasicInput: { template: "<input />" } },
+      },
+    });
+    await flushPromises();
+    await wrapper.vm.saveChannel();
+    return { shown: wrapper.find('[data-testid="emails-reply-to"]').exists(), sent: mockPatchChannel.mock.calls[0][1] };
+  };
+
+  it("shows and saves the field when the backend returns it, empty included", async () => {
+    const { shown, sent } = await load({ idx: "c7", reply_to_email: null });
+    expect(shown).toBe(true);
+    expect(sent).toHaveProperty("reply_to_email", null);
+  });
+
+  it("an older backend gets neither the field nor the key", async () => {
+    const { shown, sent } = await load({ idx: "c7" });
+    expect(shown).toBe(false);
+    expect(sent).not.toHaveProperty("reply_to_email");
   });
 });

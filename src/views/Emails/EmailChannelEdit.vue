@@ -35,6 +35,13 @@
           <FormField :label="$t('emails.from_email')">
             <BasicInput v-model="channel.from_email" />
           </FormField>
+          <FormField
+            v-if="hasReplyTo"
+            :label="$t('emails.reply_to_email')"
+            :hint="$t('emails.reply_to_email_hint')"
+          >
+            <BasicInput v-model="channel.reply_to_email" data-testid="emails-reply-to" />
+          </FormField>
           <FormField :label="$t('emails.main_background_color')">
             <ColorInput v-model="channel.main_background_color" />
           </FormField>
@@ -139,6 +146,10 @@ export default {
     };
   },
   computed: {
+    // django-email older than 4.5.0 does not return the field
+    hasReplyTo() {
+      return "reply_to_email" in this.channel;
+    },
     headerActions() {
       return [
         {
@@ -184,6 +195,7 @@ export default {
         const { data } = await PATCH_EmailChannel(pk, {
           from_name: this.channel.from_name,
           from_email: this.channel.from_email,
+          ...(this.hasReplyTo && { reply_to_email: this.channel.reply_to_email }),
           main_background_color: this.channel.main_background_color,
           body_background_color: this.channel.body_background_color,
           main_text_color: this.channel.main_text_color,
