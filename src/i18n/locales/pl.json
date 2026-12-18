@@ -1713,6 +1713,8 @@
     "branding": "Branding",
     "from_name": "Nazwa nadawcy",
     "from_email": "E-mail nadawcy",
+    "reply_to_email": "E-mail do odpowiedzi",
+    "reply_to_email_hint": "Puste: odpowiedzi trafiają na e-mail nadawcy.",
     "main_background_color": "Główny kolor tła",
     "body_background_color": "Kolor tła treści",
     "main_text_color": "Główny kolor tekstu",
