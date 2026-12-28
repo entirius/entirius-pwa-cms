@@ -47,7 +47,7 @@ describe("configs-kit", () => {
     const wrapper = await mountKit();
     const typeSelect = wrapper.findAllComponents(BasicSelect)[0];
 
-    expect(typeSelect.props("floatingLabel")).toBe("config.core_type");
+    expect(typeSelect.props("floatingLabel")).toBe("Type");
     expect(typeSelect.props("options").map(({ value }) => value)).toContain("section-hero-slider");
   });
 
@@ -57,5 +57,12 @@ describe("configs-kit", () => {
 
     const coreType = wrapper.vm.core_config.find(({ prop }) => prop === "core_type");
     expect(coreType.__value).toBe("section-hero-slider");
+  });
+
+  it("names a field the locales do not know by its config label, never by the key", async () => {
+    const { vm } = await mountKit();
+    expect(vm.tProp("own_prop", "Own prop")).toBe("Own prop");
+    expect(vm.tConfig("own_option", null)).toBe("own_option");
+    expect(vm.$options.methods.fieldLabel.call({ $t: () => "Translated" }, "prop.title", "Title")).toBe("Translated");
   });
 });

@@ -82,7 +82,8 @@ import HandyKit from "./functionals/Handy-kit/Handy-kit.vue";
 
 // The shell (R1, R2; r05): skip link → AppHeader → SidebarNav (from the shell breakpoint up, every authenticated
 // route) + <main> (fallback page header, router view) → BottomTabBar + MobileMenu (below it). `meta.fullscreen`,
-// the login wall and public routes stay shell-less. A path change moves focus to <main>; a query change does not.
+// the login wall and public routes stay shell-less. A path change moves focus to <main>, unless a field
+// of the page that stays open holds it; a query change does not.
 export default {
   setup() {
     const loader = useLoaderStore();
@@ -183,12 +184,19 @@ export default {
     focusMain() {
       this.$refs.main?.focus({ preventScroll: true });
     },
+    // The first save of a new document changes the path under an open page or side panel: whoever types there goes on
+    // typing. Anywhere else (a menu, the header search) the new page takes the focus.
+    focusNewPage() {
+      const field = document.activeElement?.closest?.('input, textarea, select, [contenteditable="true"]');
+      if (field && (this.$refs.main?.contains(field) || field.closest(".handy-kit"))) return;
+      this.focusMain();
+    },
   },
 
   async created() {
     // Not on the first navigation: the page loads with focus at the top, so the skip link comes first.
     this.$router.afterEach((to, from) => {
-      if (from.matched.length && to.path !== from.path) this.$nextTick(this.focusMain);
+      if (from.matched.length && to.path !== from.path) this.$nextTick(this.focusNewPage);
     });
     this.userStore.appInit();
     if (this.userStore.isAuth) {

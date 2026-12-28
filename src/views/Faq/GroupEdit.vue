@@ -188,6 +188,7 @@ export default {
       groupItems: [],
       allItems: [],
       loading: false,
+      saving: false,
       showDeleteConfirm: false,
       showTranslationsDrawer: false,
       form: {
@@ -215,7 +216,7 @@ export default {
           ? [{ key: "delete", role: "utility", icon: "delete", variant: "danger", label: this.$t("common.delete"),
               onClick: () => (this.showDeleteConfirm = true) }]
           : []),
-        { key: "save", role: "primary", label: this.$t("common.save"), onClick: this.saveGroup },
+        { key: "save", role: "primary", label: this.$t("common.save"), onClick: this.saveGroup, loading: this.saving },
       ];
     },
     channelOptions() {
@@ -265,19 +266,24 @@ export default {
   beforeRouteLeave(to, from) {
     return this.guardNavigation(to, from);
   },
+  // Another record under the same route; a query change keeps the form.
+  beforeRouteUpdate(to, from) {
+    return to.path === from.path || this.guardNavigation(to, from);
+  },
   async mounted() {
-    await this.fetchChannels();
     if (this.isEdit) {
-      await this.fetchGroup();
       await Promise.all([
+        this.fetchChannels(),
+        this.fetchGroup(),
         this.fetchTranslations(),
         this.fetchGroupItems(),
         this.fetchAllItems(),
       ]);
-    } else {
-      this.snapshot(this.form);
-      this.track(this.form);
+      return;
     }
+    this.snapshot(this.form);
+    this.track(this.form);
+    await this.fetchChannels();
   },
   methods: {
     async fetchChannels() {
@@ -404,17 +410,22 @@ export default {
         this.loader.loaderFinish();
       }
     },
+    // Leaves only once the data is saved: a refused save closes the dialog and stays on the form with its errors.
     async saveAndLeave() {
-      await this.saveGroup();
-      this.confirmLeave();
+      if (this.saving) return;
+      if (await this.saveGroup()) this.confirmLeave();
+      else this.cancelLeave();
     },
+    // Resolves true once saved. One save at a time: a second click before the answer would create a second record.
     async saveGroup() {
+      if (this.saving) return false;
       const valid = this.formErrors.validateRequired(this.form, {
         idx: this.$t("faq.idx"),
         name: this.$t("faq.name"),
       });
-      if (!valid) return;
+      if (!valid) return false;
 
+      this.saving = true;
       this.loader.loaderStart();
       try {
         const payload = {
@@ -436,12 +447,17 @@ export default {
             type: "positive",
             msg: this.$t("faq.group_created"),
           });
-          this.$router.push(`/faq/groups/${data.idx}`);
+          this.snapshot(this.form);
+          // A navigation held by the unsaved-changes dialog goes on to its own page.
+          if (!this.pendingNav) await this.$router.push(`/faq/groups/${data.idx}`);
         }
+        return true;
       } catch (err) {
         this.formErrors.handleApiError(err);
         notifyApiError(this.notify, err, this.$t("notifications.save_error"));
+        return false;
       } finally {
+        this.saving = false;
         this.loader.loaderFinish();
       }
     },

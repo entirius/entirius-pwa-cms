@@ -8,6 +8,31 @@ All notable changes to this project will be documented in this file.
 
 - Email channel: "Reply-To Email" next to the sender, the address that receives customer replies. Needs django-email
   4.5.0; with an older one the field is not shown.
+- Page builder: the author panel is available in a new document, before its first save.
+- FAQ item: the group select shows that the list is loading, and a failed load says so and offers a retry.
+
+### Changed
+
+- Rich-text editor: a link is made only with the Link button. Typed or pasted text with dots ("e.g.", a domain) stays
+  text, and a new link has no `target` or `rel`. Stored links keep their attributes.
+- Builder side panel, section names and option names: a field, type or option without a translation shows the label of
+  its `__client/` config instead of the raw key. A translation still wins over the config label.
+- Texts of the repeated-items field say "item" instead of "group"; the tile count in a section's header shows only
+  when it has tiles; the blog tile bar no longer covers a section's buttons while scrolling.
+
+### Fixed
+
+- Page builder: adding, editing, copying or deleting a section or tile, the name and the authors now count as unsaved
+  changes. Before, leaving the page dropped them without a question.
+- Page builder: an edit made while a save is running stays unsaved, and the first save of a new document no longer
+  takes the focus out of the field being typed in.
+- Page builder: copying a section copies its tiles. A draft the server refused is no longer published.
+- "Save & leave" (page builder, FAQ item, FAQ group) leaves only after a successful save.
+- FAQ item, FAQ group, author and new document: a second click on Save before the answer no longer creates a
+  duplicate, and saving a new record no longer asks about unsaved changes.
+- FAQ and authors: opening another record, or Create, from an open form loads that record.
+- Session: browser tabs no longer sign each other out when both refresh the token at once (Web Locks, so on https or
+  localhost).
 
 ## [3.12.0] (2026-12-18)
 

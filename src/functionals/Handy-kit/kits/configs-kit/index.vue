@@ -44,7 +44,7 @@
                   )
                 )
               "
-              :floatingLabel="tConfig(prop)"
+              :floatingLabel="tConfig(prop, label)"
               :options="
                 _for[processing_config_type].map(
                   ({ label = null, value = null, variants = null }) => {
@@ -97,7 +97,7 @@
                   )
                 )
               "
-              :floatingLabel="tConfig(prop)"
+              :floatingLabel="tConfig(prop, label)"
               :options="
                 _for[processing_config_type].map(
                   ({ label = null, value = null, variants = null }) => {
@@ -145,7 +145,7 @@
             class="mt-10"
           >
             <div class="flex ai-ct jc-sb mb-1">
-              <p class="field-label">{{ tProp(prop) }}</p>
+              <p class="field-label">{{ tProp(prop, label) }}</p>
               <BasicButton
                 v-if="skuPickerChannel"
                 variant="ghost"
@@ -198,7 +198,7 @@
               prop !== 'product_sku' &&
               prop !== 'sku' &&
               props_dependency_check('props', _for[processing_config_type])
-            " :label="tProp(prop)">
+            " :label="tProp(prop, label)">
             <BasicInput
               :modelValue="__value"
               @onFocusout="
@@ -219,7 +219,7 @@
               props_dependency_check('props', _for[processing_config_type])
             "
           >
-            <p class="mb-1 mt-5 fs-200" v-if="label">{{ tProp(prop) }}</p>
+            <p class="mb-1 mt-5 fs-200" v-if="label">{{ tProp(prop, label) }}</p>
             <BasicWysiwyg
               class="b-default rounded p-2 bg-base fs-200"
               @onFocusout="
@@ -242,7 +242,7 @@
               props_dependency_check('props', _for[processing_config_type])
             "
             :value="__value"
-            :label="tProp(prop)"
+            :label="tProp(prop, label)"
             @onChange="
               ($event) =>
                 (core_properties = core_properties.map((property) => {
@@ -272,7 +272,7 @@
               ]
             "
             :value="__value"
-            :label="tProp(prop)"
+            :label="tProp(prop, label)"
             @onChange="
               ($event) =>
                 (core_properties = core_properties.map((property) => {
@@ -291,7 +291,7 @@
               props_dependency_check('props', _for[processing_config_type])
             "
             :value="__value"
-            :label="tProp(prop)"
+            :label="tProp(prop, label)"
             :configName="
               props_dependency_check('options', _for[processing_config_type])
             "
@@ -325,7 +325,7 @@
               _for[processing_config_type]
             )}`"
             class="fs-200 mt-5"
-            :label="tProp(prop)"
+            :label="tProp(prop, label)"
           >
             <BasicDatePicker
               :model-value="__value"
@@ -352,7 +352,7 @@
               props_dependency_check('props', _for[processing_config_type])
             "
             :value="__value"
-            :label="tProp(prop)"
+            :label="tProp(prop, label)"
             :config="
               props_options[
                 props_dependency_check('options', _for[processing_config_type])
@@ -487,15 +487,20 @@ export default {
     pass_Asset(asset) {
       this.handy.pass_Asset(asset);
     },
-    tConfig(prop) {
-      return this.$t("config." + prop);
+    tConfig(prop, label) {
+      return this.fieldLabel("config." + prop, label || prop);
     },
     // "" for an untranslated option (numeric dye / variant values): the caller falls back to the config's label.
     tOption(value, prop) {
       return configOptionLabel(this.$t, value, prop);
     },
-    tProp(prop) {
-      return this.$t("prop." + prop);
+    tProp(prop, label) {
+      return this.fieldLabel("prop." + prop, label || prop);
+    },
+    // A field the locales do not know (a deployment's own prop) shows the label of its config, never the raw key.
+    fieldLabel(key, fallback) {
+      const text = this.$t(key);
+      return text === key ? fallback : text;
     },
     async load_configs() {
       try {

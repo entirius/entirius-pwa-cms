@@ -254,7 +254,7 @@
         "
         :handyType="{
           id: 'configs-kit',
-          label: 'Document configurator',
+          label: $t('builder.document_options'),
         }"
         :options="{ config_type: 'document_configs' }"
         :defaults="{
@@ -280,7 +280,7 @@
           order: sections_order,
           inserts: sections_order.reduce((o, uid) => {
             const s = sections[uid] || {};
-            o[uid] = { title: s.title || null, core_type: s.core_type || null };
+            o[uid] = { title: s.title || null, core_type: s.core_type || null, type_label: typeLabel(s.core_type) };
             return o;
           }, {}),
         }"
@@ -300,7 +300,7 @@
       <BasicTooltip :text="$t('builder.blog_repr_tip')">
         <SubscriberSetter
           @on_AssetPass="blog_extension = $event"
-          :handyType="{ id: 'configs-kit', label: 'Blog tile repr.' }"
+          :handyType="{ id: 'configs-kit', label: $t('builder.blog_repr_tile') }"
           :options="{
             config_type: 'tile_configs',
             prevent_configuration: ['core_type'],
@@ -395,7 +395,7 @@
                         <div class="section-title-wrap">
                           <p class="section-title fs-300 fw-600 t-secondary">
                             {{ typeLabel(sections[s_uid]["core_type"]) }}
-                            <span class="fs-200 t-muted fw-400 ml-2"
+                            <span v-if="tiles_order[s_uid]?.length" class="fs-200 t-muted fw-400 ml-2"
                               >· {{ tileCountLabel(s_uid) }}</span
                             >
                             <span
@@ -437,11 +437,7 @@
                             icon="duplicate"
                             :label="$t('common.copy')"
                             @click="
-                              copy_elem({
-                                _to: [`sections_order`, 'sections'],
-                                _after: s_idx,
-                                copy: sections[s_uid],
-                              })
+                              copy_section(s_uid, s_idx)
                             "
                           />
                           <IconButton
@@ -674,7 +670,7 @@
                                     </p>
                                     <p
                                       v-if="tileExcerpt(t_uid)"
-                                      class="fs-200 t-secondary lc-3"
+                                      class="tile-excerpt fs-200 t-secondary lc-3"
                                     >
                                       {{ tileExcerpt(t_uid) }}
                                     </p>
@@ -928,7 +924,7 @@ import HomeVariantSwitcher from "@/views/Builder/HomeVariantSwitcher.vue";
 import { pluralKey } from "@/utils/plural";
 import { usePageReadonly } from "@/composables/useReadonly";
 import { sanitizeHtml } from "@/utils/sanitizeHtml";
-import { configOptionLabel, configSummaryItem } from "@/utils/configOptionLabel";
+import { configFileLabel, configOptionLabel, configSummaryItem } from "@/utils/configOptionLabel";
 
 export default {
   components: {
@@ -952,7 +948,16 @@ export default {
     const canPublish = computed(() => access.can(AREAS.CONTENT_PUBLISH, "write"));
     return { notify, userStore, handy, ...unsaved, contentDBChannel, canPublish, readonly: usePageReadonly() };
   },
+  watch: {
+    // The editor replaces whole branches (a new sections map per edit), so the tracked state follows the live one.
+    editedState(state) {
+      this.track(state);
+    },
+  },
   computed: {
+    editedState() {
+      return this.formState();
+    },
     authorFields() {
       return [
         { key: "authors", label: this.$t("authors.primary") },
@@ -1009,10 +1014,10 @@ export default {
           ? [utility("document-options", "edit", this.$t("builder.document_options"), () =>
               this.$refs.documentConfigSetter?.$el?.click())]
           : []),
-        { key: "draft", role: "secondary", icon: "saveDraft", onClick: this.saveDraft,
+        { key: "draft", role: "secondary", icon: "saveDraft", onClick: this.saveDraft, loading: this.saving,
           label: this.uid ? this.$t("builder.save_draw") : this.$t("builder.post_draw") },
         this.canPublish && { key: "publish", role: "primary", icon: "publish", onClick: this.saveAndPublish,
-          label: this.$t("builder.publish_document"), disabled: !this.uid },
+          label: this.$t("builder.publish_document"), disabled: !this.uid || this.saving },
       ].filter(Boolean);
     },
     // R6, R7: the section order is an important action, so it gets a visible label next to the FAB.
@@ -1038,6 +1043,7 @@ export default {
   data() {
     return {
       loading: false,
+      saving: false,
       config_options: null,
       props_dictionary: {},
       core_config: null,
@@ -1169,23 +1175,27 @@ export default {
         ? url
         : (process.env.VUE_APP_API_URL || "") + url;
     },
-    // Plain text of the tile's first rich-text prop: the card shows it without opening the editor.
+    // Plain text of the tile's first rich-text prop, one line per block: the card shows it without opening the editor.
     tileExcerpt(t_uid) {
       const tile = this.tiles[t_uid];
       const rich = (this.core_properties || []).find(
         ({ prop, type }) => type === "wysiwyg" && tile?.[prop]
       );
       if (!rich) return "";
-      return new DOMParser()
-        .parseFromString(tile[rich.prop], "text/html")
-        .body.textContent.trim();
+      const { body } = new DOMParser().parseFromString(tile[rich.prop], "text/html");
+      const blocks = [...body.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, tr, br")];
+      blocks.forEach((block) => block.after("\n"));
+      return body.textContent.replace(/\s*\n\s*/g, "\n").trim();
     },
     // The editor's name of a section or tile type (the one the type picker shows), else the core_type read out.
     typeLabel(coreType) {
       return this.optionLabel(coreType) || this.formatCoreType(coreType);
     },
     optionLabel(value, prop = null) {
-      return configOptionLabel(this.$t, value, prop);
+      return (
+        configOptionLabel(this.$t, value, prop) ||
+        configFileLabel([...(this.core_config || []), ...(this.optional_config || [])], value, prop || "core_type")
+      );
     },
     // A section's tiles are edited here unless its type takes none (a slider fed by a category, a 0 cap).
     tilesAllowed(s_uid) {
@@ -1306,6 +1316,19 @@ export default {
       this.edited_section_uid = null;
       this.insert_section_at = null;
     },
+    // The copy owns its tiles: new uids, so editing or deleting one never touches the original's.
+    copy_section(s_uid, index) {
+      const uid = uuidv4();
+      const copies = (this.tiles_order[s_uid] || [])
+        .filter((t_uid) => this.tiles[t_uid])
+        .map((t_uid) => [uuidv4(), cloneDeep(this.tiles[t_uid])]);
+
+      this.sections = { ...this.sections, [uid]: cloneDeep(this.sections[s_uid]) };
+      this.sections_order = [...this.sections_order.slice(0, index + 1), uid, ...this.sections_order.slice(index + 1)];
+      if (!copies.length) return;
+      this.tiles = { ...this.tiles, ...Object.fromEntries(copies) };
+      this.tiles_order = { ...this.tiles_order, [uid]: copies.map(([t_uid]) => t_uid) };
+    },
     copy_elem({ _to = null, _after = null, copy = null }) {
       const uid = uuidv4();
       const _copy = cloneDeep(copy);
@@ -1381,7 +1404,7 @@ export default {
         : delete this.tiles_order[relation];
     },
     async copy_content() {
-      this.Modify_content({
+      const saved = await this.Modify_content({
         method: "post",
         url: `/${this.content_type}/${this.type}/`,
         payload: {
@@ -1403,8 +1426,10 @@ export default {
           channels: this.channels,
         },
       });
+      if (!saved) return;
       this.custom_doc_name = this.copy_doc_label;
       this.routes = [];
+      this.snapshotFormState();
     },
     getPayload() {
       return {
@@ -1467,13 +1492,23 @@ export default {
         msg,
       });
     },
-    async saveDraft() {
-      const error = await this.validateHomeRules();
-      if (error) {
-        this.notifyHomeError(error);
-        return;
+    // One save at a time: a second click before the answer would create a second document. Resolves true once saved.
+    async saveOnce(save) {
+      if (this.saving) return false;
+      this.saving = true;
+      try {
+        const error = await this.validateHomeRules();
+        if (error) this.notifyHomeError(error);
+        return !error && (await save());
+      } finally {
+        this.saving = false;
       }
-      this.Modify_content({
+    },
+    saveDraft() {
+      return this.saveOnce(this.putDraft);
+    },
+    putDraft() {
+      return this.Modify_content({
         method: this.uid ? "put" : "post",
         url: `/${this.content_type}/${this.type}/${
           this.uid ? `${this.uid}/` : ""
@@ -1482,27 +1517,28 @@ export default {
       });
     },
     async saveAndPublish() {
-      if (!this.uid) return;
-      const error = await this.validateHomeRules();
-      if (error) {
-        this.notifyHomeError(error);
-        return;
-      }
-      await this.Modify_content({
+      if (this.uid) await this.saveOnce(this.publishDraft);
+    },
+    // A draft the server refused is not published: that would put its previous version live.
+    async publishDraft() {
+      const saved = await this.Modify_content({
         method: "put",
         url: `/${this.content_type}/${this.type}/${this.uid}/`,
         payload: this.getPayload(),
         silent: true,
       });
-      await this.Modify_content({
+      if (!saved) return false;
+      return this.Modify_content({
         method: "post",
         url: `/${this.content_type}/${this.type}/${this.uid}/published/`,
         payload: this.getPayload(),
       });
     },
+    // Leaves only once the draft is saved: a failed save closes the dialog and keeps the page with its edits.
     async saveAndLeave() {
-      await this.saveDraft();
-      this.confirmLeave();
+      if (this.saving) return;
+      if (await this.saveDraft()) this.confirmLeave();
+      else this.cancelLeave();
     },
     async onHomeVariantSwitch({ channel_idx, target_uid }) {
       if (target_uid) {
@@ -1575,10 +1611,8 @@ export default {
         });
       }
     },
-    // A primitive field (the language) changes the tracked state only when it is built again: re-track it.
     setLanguage(value) {
       this.language = value;
-      this.track(this.formState());
     },
     formState() {
       return {
@@ -1596,6 +1630,8 @@ export default {
         tiles_order: this.tiles_order,
         blog_extension: this.blog_extension,
         attributes: this.attributes,
+        authors: this.authors,
+        co_authors: this.co_authors,
       };
     },
     snapshotFormState() {
@@ -1603,6 +1639,7 @@ export default {
       this.snapshot(state);
       this.track(state);
     },
+    // Resolves true once saved. The saved state is the one sent: an edit made while the request runs stays unsaved.
     async Modify_content({
       method = "post",
       url = null,
@@ -1611,6 +1648,8 @@ export default {
       silent = false,
       ...options
     }) {
+      const sent = cloneDeep(this.formState());
+      const is_publishing = url.split("/").includes("published");
       try {
         const { data: response } = await _METHOD_content({
           method,
@@ -1628,22 +1667,24 @@ export default {
           });
         }
 
-        this.$nextTick(() => this.snapshotFormState());
+        // Publishing copies the draft the request before it saved.
+        if (!is_publishing) this.snapshot(sent);
 
         if (method === "post") {
           const { data = {} } = response;
           const { content = [], uid = null } = data;
-          // check if PUBLISH
-          const is_publishing = url.split("/").includes("published");
-          if (is_publishing) return;
+          if (is_publishing) return true;
           // -------------------------
           this.uid = uid;
+          // A navigation held by the unsaved-changes dialog goes on to its own page.
+          if (this.pendingNav) return true;
           this.$router.replace({
             name: "Builder",
             params: { type: this.type, uid: uid },
             query: { lg: this.language },
           });
         }
+        return true;
       } catch (error) {
         console.log("Error!", error);
         this.notify.spawnNotification({
@@ -1651,6 +1692,16 @@ export default {
           msg: this.$t("notifications.save_error"),
           type: "negative",
         });
+        return false;
+      }
+    },
+    async loadAuthorSupport(slug) {
+      try {
+        const { data: ctRes } = await GET_ContentTypes({ CDB_TYPE: "content" });
+        const ct = (ctRes?.data || []).find((t) => t.slug === slug);
+        this.supportsAuthors = Boolean(ct?.supports_authors);
+      } catch {
+        this.supportsAuthors = false;
       }
     },
     async GET_content({ url = null, method = "get" }) {
@@ -1702,16 +1753,7 @@ export default {
         this.authors = (authorsData || []).map((a) => a.uid);
         this.co_authors = (coAuthorsData || []).map((a) => a.uid);
         this.rememberAuthorNames([...(authorsData || []), ...(coAuthorsData || [])]);
-
-        // Check if content type supports authors
-        try {
-          const { data: ctRes } = await GET_ContentTypes({ CDB_TYPE: "content" });
-          const cts = ctRes?.data || [];
-          const ct = cts.find((t) => t.slug === contentTypeSlug);
-          this.supportsAuthors = Boolean(ct && ct.supports_authors);
-        } catch {
-          this.supportsAuthors = false;
-        }
+        await this.loadAuthorSupport(contentTypeSlug);
       } catch (error) {
         console.log("error ", error);
       }
@@ -1861,6 +1903,8 @@ export default {
             method: "get",
             url: `/${content_type}/${type}/${uid}/`,
           });
+        } else {
+          await this.loadAuthorSupport(type);
         }
 
         // await this.GET_languages();
@@ -1969,14 +2013,6 @@ export default {
 <style lang="scss" scoped>
 @import "@/assets/scss/utils/media-query";
 
-// Below 1024 px the pinned page actions hold the top edge: the blog bar scrolls with the content there.
-.builder-blog-bar {
-  @include min-shell {
-    position: sticky;
-    top: 0;
-    z-index: 2;
-  }
-}
 // The document name is long and the crumb above already reads it in full: the H1 keeps one line beside the actions.
 .builder-wrap :deep(.page-header__title) {
   @include min-tablet {
@@ -1987,6 +2023,9 @@ export default {
 }
 .builder-advanced-row {
   flex-wrap: wrap;
+}
+.tile-excerpt {
+  white-space: pre-line;
 }
 .builder-author-panel {
   flex-shrink: 0;

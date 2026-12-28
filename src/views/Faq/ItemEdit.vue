@@ -49,8 +49,15 @@
               <BasicSelect
                 :options="groupOptions"
                 v-model="form.group_idx"
-                :placeholder="$t('faq.no_group')"
+                :placeholder="groupsLoading ? $t('common.loading') : $t('faq.no_group')"
+                :disabled="groupsLoading || groupsFailed"
               />
+              <div v-if="groupsFailed" class="flex ai-ct wrap gap-3 mt-2" role="alert">
+                <span class="fs-200 t-negative">{{ $t("faq.groups_load_error") }}</span>
+                <BasicButton variant="secondary" size="sm" :mutates="false" data-testid="faq-groups-retry" @click="fetchGroups">
+                  {{ $t("common.retry") }}
+                </BasicButton>
+              </div>
             </FormField>
           </div>
         </BasicCard>
@@ -293,6 +300,9 @@ export default {
       originalAssociations: "[]",
       translatingField: null,
       loading: false,
+      saving: false,
+      groupsLoading: false,
+      groupsFailed: false,
       showDeleteConfirm: false,
       form: {
         url_key: "",
@@ -320,7 +330,7 @@ export default {
           ? [{ key: "delete", role: "utility", icon: "delete", variant: "danger", label: this.$t("common.delete"),
               onClick: () => (this.showDeleteConfirm = true) }]
           : []),
-        { key: "save", role: "primary", label: this.$t("common.save"), onClick: this.saveItem },
+        { key: "save", role: "primary", label: this.$t("common.save"), onClick: this.saveItem, loading: this.saving },
       ];
     },
     groupOptions() {
@@ -392,17 +402,21 @@ export default {
   beforeRouteLeave(to, from) {
     return this.guardNavigation(to, from);
   },
+  // Another record under the same route; a query change keeps the form.
+  beforeRouteUpdate(to, from) {
+    return to.path === from.path || this.guardNavigation(to, from);
+  },
   async mounted() {
-    await Promise.all([this.fetchGroups(), this.fetchChannels()]);
+    const lists = [this.fetchGroups(), this.fetchChannels()];
     if (this.isEdit) {
-      await this.fetchItem();
-      await this.fetchTranslations();
-    } else {
-      const groupIdx = this.$route.query.group;
-      if (groupIdx) this.form.group_idx = groupIdx;
-      this.snapshot(this.form);
-      this.track(this.form);
+      await Promise.all([...lists, this.fetchItem(), this.fetchTranslations()]);
+      return;
     }
+    const groupIdx = this.$route.query.group;
+    if (groupIdx) this.form.group_idx = groupIdx;
+    this.snapshot(this.form);
+    this.track(this.form);
+    await Promise.all(lists);
   },
   methods: {
     translationsLabel(field) {
@@ -446,12 +460,17 @@ export default {
       }
     },
 
+    // The select is locked while the list loads and after a failure: an empty list would read as "no groups".
     async fetchGroups() {
+      this.groupsLoading = true;
+      this.groupsFailed = false;
       try {
         const { data } = await GET_FaqGroups(this.channel, { page_size: 100 });
         this.groups = data.results || [];
       } catch {
-        // Non-critical
+        this.groupsFailed = true;
+      } finally {
+        this.groupsLoading = false;
       }
     },
     async fetchChannels() {
@@ -520,11 +539,15 @@ export default {
       }
     },
 
+    // Leaves only once the data is saved: a refused save closes the dialog and stays on the form with its errors.
     async saveAndLeave() {
-      await this.saveItem();
-      this.confirmLeave();
+      if (this.saving) return;
+      if (await this.saveItem()) this.confirmLeave();
+      else this.cancelLeave();
     },
+    // Resolves true once saved. One save at a time: a second click before the answer would create a second record.
     async saveItem() {
+      if (this.saving) return false;
       // The rich-text editor emits `<p></p>` for an empty document: required means visible text.
       const answerText = (this.form.answer || "").replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim();
       const valid = this.formErrors.validateRequired({ ...this.form, answer: answerText && this.form.answer }, {
@@ -532,8 +555,9 @@ export default {
         question: this.$t("faq.question"),
         answer: this.$t("faq.answer"),
       });
-      if (!valid) return;
+      if (!valid) return false;
 
+      this.saving = true;
       this.loader.loaderStart();
       try {
         const payload = {
@@ -557,12 +581,17 @@ export default {
             type: "positive",
             msg: this.$t("faq.item_created"),
           });
-          this.$router.push(`/faq/items/${data.id}`);
+          this.snapshot(this.form);
+          // A navigation held by the unsaved-changes dialog goes on to its own page.
+          if (!this.pendingNav) await this.$router.push(`/faq/items/${data.id}`);
         }
+        return true;
       } catch (err) {
         this.formErrors.handleApiError(err);
         notifyApiError(this.notify, err, this.$t("notifications.save_error"));
+        return false;
       } finally {
+        this.saving = false;
         this.loader.loaderFinish();
       }
     },
