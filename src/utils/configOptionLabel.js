@@ -11,6 +11,13 @@ export function configOptionLabel(t, value, prop = null) {
   return "";
 }
 
+// The label a config file gives an option of `prop`, for a value the locales do not know (a deployment's own section
+// type). "" when the files do not list it.
+export function configFileLabel(configs, value, prop) {
+  const options = configs.filter((config) => config.prop === prop).flatMap(({ _for }) => Object.values(_for ?? {}).flat());
+  return options.find((option) => option?.value === value)?.label || "";
+}
+
 // One item of a section's settings summary: "Wyrównanie kafelka: Lewo", but an option that already names its prop
 // stands alone ("Szerokość treści", not "Szerokość: Szerokość treści"; "Z marginesem").
 export function configSummaryItem(propLabel, valueLabel) {

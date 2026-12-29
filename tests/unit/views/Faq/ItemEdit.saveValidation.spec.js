@@ -33,6 +33,7 @@ function state(form) {
     notify: { spawnNotification: vi.fn() },
     $t: (key) => key,
     $router: { push: vi.fn() },
+    snapshot: vi.fn(),
     $route: { params: {} },
   };
 }

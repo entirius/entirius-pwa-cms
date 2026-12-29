@@ -111,16 +111,54 @@ async function postInSession(url, body, generation) {
   }
 }
 
+const REFRESH_LOCK = 'cms-token-refresh'
+const REFRESH_LOCK_WAIT_MS = 10000
+
+// One refresh at a time across the browser's tabs: they share the cookies, and with rotation on the server a refresh
+// token sent twice is refused, which signed every tab out. Web Locks need https or localhost; without them, or when
+// the tab holding the lock stalls, the refresh runs unguarded.
+async function withRefreshLock(run) {
+  if (!navigator.locks) return run()
+  let entered = false
+  try {
+    return await navigator.locks.request(REFRESH_LOCK, { signal: AbortSignal.timeout(REFRESH_LOCK_WAIT_MS) }, () => {
+      entered = true
+      return run()
+    })
+  } catch (error) {
+    if (entered) throw error
+    return run()
+  }
+}
+
+// Another tab refreshed the shared session while this one waited or slept: its pair is taken over, not refreshed again.
+function adoptStoredSession(store) {
+  const refresh = cookies.get('refresh')
+  const expiryDate = cookies.get('expiryDate')
+  if (!store.refresh || !refresh || store.refresh === refresh || expiresSoon(expiryDate)) return null
+  const token = cookies.get('token')
+  if (token) store.setAuth({ token, refresh, customer_id: cookies.get('customer_id'), expiryDate })
+  return token
+}
+
 // Every refresh lands in the store's `setAuth`, which stores the pair and re-arms the one refresh timer — unless
 // the user logged out while the request was in flight: then the answer is dropped and nothing is written.
 async function postRefresh() {
   const generation = sessionGeneration
+  const store = await userStore()
+  return withRefreshLock(() => refreshSession(store, generation))
+}
+
+async function refreshSession(store, generation) {
+  assertSameSession(generation)
+  const adopted = adoptStoredSession(store)
+  if (adopted) return adopted
+
   const refreshCookie = cookies.get('refresh')
   if (!refreshCookie) throw new Error('No refresh token')
 
   const url = `${process.env.VUE_APP_API_URL}/api/accounts/v1/${_CHANNEL ?? ''}/customer/tokens/refresh/`
   const { data } = await postInSession(url, { refresh: refreshCookie }, generation)
-  const store = await userStore()
   assertSameSession(generation)
   const { access, refresh } = data.data || data
 

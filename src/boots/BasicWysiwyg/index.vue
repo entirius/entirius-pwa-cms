@@ -362,7 +362,16 @@ export default {
         alignments: ["left", "center", "right"],
         defaultAlignment: "left",
       }),
-      Link.configure({ openOnClick: false }),
+      // A link is made only with the Link button: an abbreviation with dots ("e.g.") must not turn into one while
+      // typing or pasting (the paste rule asks `shouldAutoLink`, whatever `linkOnPaste` says). A new link carries no
+      // target or rel; a stored one keeps its own.
+      Link.configure({
+        openOnClick: false,
+        autolink: false,
+        linkOnPaste: false,
+        shouldAutoLink: () => false,
+        HTMLAttributes: { target: null, rel: null },
+      }),
       FaqTooltip,
     ];
 

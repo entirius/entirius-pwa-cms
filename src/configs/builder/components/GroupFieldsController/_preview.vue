@@ -2,7 +2,7 @@
   <div class="group-fields-preview">
     <BasicSelect
       :model-value="null"
-      :placeholder="`groups (${value.length})`"
+      :placeholder="`${$t('controllers.set_items')} (${value.length})`"
       :options="
         value.map((obj, index) => {
           const entries = Object.entries(obj);

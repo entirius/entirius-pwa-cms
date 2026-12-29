@@ -226,6 +226,7 @@ export default {
   data() {
     return {
       loading: false,
+      saving: false,
       showDeleteConfirm: false,
       reassignTo: null,
       reassignOptions: [],
@@ -257,7 +258,7 @@ export default {
           ? [{ key: "delete", role: "utility", icon: "delete", variant: "danger", label: this.$t("common.delete"),
               onClick: () => (this.showDeleteConfirm = true) }]
           : []),
-        { key: "save", role: "primary", label: this.$t("common.save"), onClick: this.save },
+        { key: "save", role: "primary", label: this.$t("common.save"), onClick: this.save, loading: this.saving },
       ];
     },
     isEdit() {
@@ -418,12 +419,15 @@ export default {
         social_profiles: social,
       };
     },
+    // One save at a time: a second click before the answer would create a second author.
     async save() {
+      if (this.saving) return;
       const valid = this.formErrors.validateRequired(this.form, {
         name: this.$t("authors.name"),
       });
       if (!valid) return;
 
+      this.saving = true;
       this.loader.loaderStart();
       try {
         if (this.isEdit) {
@@ -439,12 +443,14 @@ export default {
             type: "positive",
             msg: this.$t("authors.author_created"),
           });
-          this.$router.replace(`/pages/authors/${data.uid}`);
+          this.snapshotForm();
+          await this.$router.replace(`/pages/authors/${data.uid}`);
         }
       } catch (err) {
         this.formErrors.handleApiError(err);
         notifyApiError(this.notify, err, this.$t("notifications.save_error"));
       } finally {
+        this.saving = false;
         this.loader.loaderFinish();
       }
     },
