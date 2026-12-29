@@ -142,6 +142,8 @@ async function importCompany(page) {
   await goto(page, "/crm/import", { ready: tid("import-check") });
   await page.getByTestId("import-file").setInputFiles(writeCsv());
   await page.getByTestId("import-check").click();
+  await page.getByTestId("import-mode").click(); // the default, Personal, refuses the automated draft of step 4
+  await page.getByRole("option", { name: en.leads.contact_mode.ai_hint }).click();
   await page.getByTestId("import-upload").click();
   await expect(page.getByTestId("import-status")).toHaveText(en.leads.import.state.done, { timeout: READY_MS });
   await reveal(page, tid("import-report"));

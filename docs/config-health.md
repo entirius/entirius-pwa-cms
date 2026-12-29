@@ -4,8 +4,8 @@
 `munin` module is on and the user can read `munin.config` (django-access); "Check again" = `POST health/check/` (adds the live probes). State, not events: nothing is
 marked read, a fixed config clears on the next poll. The header triangle (`ConfigHealthButton.vue`, next to the bell)
 exists only while a check fails — plus ~10 s of green "fixed" after a bad → good flip; the user menu always opens the
-panel (green grid on demand). Text lives once in `config_health.checks.<code with _>.<state>` (`{scope}` = channel),
-read by panel and `ConfigBanner`; an unknown code falls back to the backend `title`. `fix_url` starting with `/` is a
+panel (green grid on demand). Text lives once in `config_health.checks.<code with _>.<state>` (`{scope}` = the
+channel, or what the check lists: product features for `pim.system_features` and `pim.system_feature_types`), read by panel and `ConfigBanner`; an unknown code falls back to the backend `title`. `fix_url` starting with `/` is a
 router link, anything else opens in a new tab. Probe failures (rows with `probe: true`, from "Check again") stay
 until the next "Check again" — a plain poll never repeats a probe. Needs django-munin with `health/` (the release
 after 2.1.0): against 2.1.0 the poll 404s quietly. The new munin still sends the deprecated

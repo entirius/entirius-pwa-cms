@@ -148,21 +148,18 @@ describe("BasicTooltip", () => {
     expect(bubble(wrapper).isVisible()).toBe(true);
     help.blur();
     await nextTick();
-    help.dispatchEvent(new MouseEvent("click", { detail: 0, bubbles: true }));
-    await nextTick();
+    // `trigger`, not `dispatchEvent`: Vue drops a nested handler's click in the millisecond its component mounted.
+    await wrapper.find("button").trigger("click", { detail: 0 });
     expect(bubble(wrapper).isVisible()).toBe(true);
-    help.dispatchEvent(new MouseEvent("click", { detail: 0, bubbles: true }));
-    await nextTick();
+    await wrapper.find("button").trigger("click", { detail: 0 });
     expect(bubble(wrapper).isVisible()).toBe(false);
   });
 
   it("help opened with Enter closes when Tab moves focus on", async () => {
     const wrapper = mountTip({ variant: "help" }, "");
     const next = document.body.appendChild(document.createElement("button"));
-    const help = wrapper.find("button").element;
-    help.focus();
-    help.dispatchEvent(new MouseEvent("click", { detail: 0, bubbles: true }));
-    await nextTick();
+    wrapper.find("button").element.focus();
+    await wrapper.find("button").trigger("click", { detail: 0 });
     expect(bubble(wrapper).isVisible()).toBe(true);
     next.focus();
     await nextTick();

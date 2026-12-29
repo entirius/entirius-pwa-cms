@@ -121,11 +121,26 @@ describe("WarehouseStockTable product names", () => {
   });
 
   it("an older PIM that ignores the filter gives no wrong names", async () => {
-    GET_Products.mockReset().mockResolvedValue({ data: { results: [product("OTHER-9", "Wrong")] } });
+    GET_Products.mockReset().mockResolvedValue({ data: { results: [product("OTHER-9", "Wrong"), product("SKU-1", "By chance")] } });
     const wrapper = mountTable();
     await flushPromises();
     expect(wrapper.vm.labels).toEqual({});
     expect(wrapper.text()).not.toContain("Wrong");
+  });
+
+  it("the picture and name columns show only with names; without them the SKU is the row's title", async () => {
+    const column = (wrapper, key) => wrapper.findComponent(DataTable).props("columns").find((col) => col.key === key);
+    GET_Products.mockReset().mockResolvedValue({ data: { results: [] } });
+    const bare = mountTable();
+    await flushPromises();
+    expect(column(bare, "thumbnail")).toBeUndefined();
+    expect(column(bare, "name")).toBeUndefined();
+    expect(column(bare, "sku").mobile).toBeUndefined();
+    GET_Products.mockResolvedValue({ data: { results: [product("SKU-1", "Jar")] } });
+    const named = mountTable();
+    await flushPromises();
+    expect(column(named, "name")).toBeDefined();
+    expect(column(named, "sku").mobile).toBe("sub");
   });
 
   it("a role without PIM products asks PIM nothing (no access-denied toast)", async () => {

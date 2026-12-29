@@ -147,7 +147,6 @@ _group-fields_
         "label": "group body"
     }
 }
-
 ```
 
 > group-fields są najbardziej uniwersalnym controllerem pozwalającym wyklikać "grupy zachowań" i skonfigurować wg potrzeb/makiet np.:
@@ -218,7 +217,6 @@ _group-fields_
     },
     "_dependent": ["core_config", ["core_type"]]
   }
-
 ```
 
 _Przykład obrazujący jak za pomocą group-fields utworzyć przykładowe pola do skonfigurowania formularza._
@@ -329,7 +327,6 @@ _date-picker_
     "noCalendar": false
 }
 
-
 ```
 
 _buttons_
@@ -343,7 +340,6 @@ _buttons_
     "decorators": ["arrow-righ"],
     "rtl": true
 }
-
 
 
 ```

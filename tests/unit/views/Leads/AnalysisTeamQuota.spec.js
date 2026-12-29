@@ -8,6 +8,7 @@ const leads = vi.hoisted(() => ({
   POST_AnalysisProfile: vi.fn(),
   PATCH_AnalysisProfile: vi.fn(),
   GET_Attributes: vi.fn(),
+  GET_Fields: vi.fn(),
   GET_TeamActivity: vi.fn(),
   GET_DraftsWaiting: vi.fn(),
 }));
@@ -24,6 +25,7 @@ import CompanyDetails from "@/views/Leads/CompanyDetails.vue";
 import DraftQuota from "@/components/DraftQuota/DraftQuota.vue";
 import SettingsDraftQuota from "@/views/Communicator/settings/SettingsDraftQuota.vue";
 import { loadDraftQuota, quotaText } from "@/components/DraftQuota/draftQuota";
+import { resetContactModeProbe } from "@/utils/contactMode";
 import { byTestid, mountOutbound } from "./outboundFrame";
 import { crmStubs } from "./crmFrame";
 
@@ -49,6 +51,30 @@ describe("CRM → Settings → Site analysis (sales funnel F8)", () => {
     vi.clearAllMocks();
     leads.GET_Attributes.mockResolvedValue({ data: { results: attributes } });
     comm.GET_Models.mockResolvedValue({ data: { results: [] } });
+    leads.GET_Fields.mockResolvedValue({ data: { results: [{ name: "contact_mode" }] } });
+    resetContactModeProbe();
+  });
+
+  // leads 0.5.1 answers no `fills_attributes` and refuses a body that names it (extra="forbid")
+  it("an older leads: no fields-to-fill card, and neither an edit nor a create sends the field", async () => {
+    const { fills_attributes, ...old } = profile;
+    const save = async () => {
+      const wrapper = mountOutbound(AnalysisProfile, { area: "leads.settings", stubs: crmStubs });
+      await flushPromises();
+      expect(byTestid(wrapper, "analysis-fills-card").exists()).toBe(false);
+      await wrapper.get("form").trigger("submit");
+      await flushPromises();
+    };
+    leads.GET_AnalysisProfiles.mockResolvedValue({ data: { results: [{ id: 2, key: "leads.analysis" }] } });
+    leads.GET_AnalysisProfile.mockResolvedValue({ data: old });
+    leads.PATCH_AnalysisProfile.mockResolvedValue({ data: old });
+    await save();
+    expect(leads.PATCH_AnalysisProfile.mock.calls[0][1]).not.toHaveProperty("fills_attributes");
+    leads.GET_AnalysisProfiles.mockResolvedValue({ data: { results: [] } });
+    leads.GET_Fields.mockResolvedValue({ data: { results: [{ name: "stage" }] } });
+    leads.POST_AnalysisProfile.mockResolvedValue({ data: old });
+    await save();
+    expect(leads.POST_AnalysisProfile.mock.calls[0][0]).not.toHaveProperty("fills_attributes");
   });
 
   it("edits the channel's analysis profile with the attributes the audit fills", async () => {

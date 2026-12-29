@@ -125,6 +125,26 @@ describe("Leads → task dialog", () => {
     expect(todo.POST_Task).toHaveBeenCalledWith(expect.objectContaining({ subject_ref: "leads.Company:5", subject_label: "Acme Ltd" }));
   });
 
+  // F15: the meeting a call booked, opened from the task list
+  it("a new task that follows a call starts on its company and contact; another company drops the contact", async () => {
+    const acme = { data: { contacts: company.contacts } };
+    leads.GET_Company.mockResolvedValue(acme);
+    const task = { kind: "meeting", title: "Meeting", subject_ref: "leads.Company:5", subject_label: "Acme Ltd", contact_ref: "leads.Contact:3" };
+    const submitted = async (wrapper) => {
+      await byTestid(wrapper, "task-submit").trigger("click");
+      await flushPromises();
+      return todo.POST_Task.mock.lastCall[0];
+    };
+    const same = await opened({ mode: "add", task });
+    expect(same.findComponent('[data-testid="task-company"]').props()).toMatchObject({ modelValue: "5", displayValue: "Acme Ltd" });
+    expect(same.findComponent('[data-testid="task-contact"]').props("modelValue")).toBe(3);
+    expect(await submitted(same)).toMatchObject({ subject_ref: "leads.Company:5", subject_label: "Acme Ltd", contact_ref: "leads.Contact:3" });
+    const other = await opened({ mode: "add", task });
+    other.findComponent('[data-testid="task-company"]').vm.$emit("update:modelValue", "6");
+    await flushPromises();
+    expect(await submitted(other)).toMatchObject({ subject_ref: "leads.Company:6", contact_ref: "" });
+  });
+
   it("edit from Today needs no company, emits the saved task and Cancel task is hidden for a done task", async () => {
     todo.PATCH_Task.mockResolvedValueOnce({ data: { id: 4, title: "Old" } });
     const task = { id: 4, title: "Old", kind: "mail", note: "", due_at: null, owner: { id: 7 }, contact_ref: "" };

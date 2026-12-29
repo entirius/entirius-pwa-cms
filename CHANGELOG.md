@@ -25,6 +25,41 @@ All notable changes to this project will be documented in this file.
   fall back to the client config labels instead of the raw key.
 - Gallery: edit the alt text of a library image. A django-contentdb that answers the save without the new alt (older
   versions do not store image `meta`) gets an error instead of a success message.
+- Email channel: "Reply-To Email" next to the sender, the address that receives customer replies. Needs django-email
+  4.5.0; with an older one the field is not shown.
+
+### Changed
+
+- Page builder, all clients: a stored or default `false` or `0` is saved and loaded as a value (a yes / no switch, a
+  number list); before, it was dropped and the field came back with its default. A field with a default of `false` or
+  `0` is now saved explicitly on the next save of its section or tile, so a storefront that reads a missing key as
+  "on" (`x ?? true`, `'x' in obj`) may change for such elements.
+- Page builder, all clients: keys of a section or tile that no config field describes (another editor's data, an older
+  config) are kept on save instead of dropped; the builder's own context keys (`doc_type`, `section_core_type`) are
+  never saved.
+- API clients: an error response whose body is not JSON (a server's HTML 404 page) rejects the axios error with its
+  status in `response.status`; a JSON body is rejected as before, with `httpStatus`.
+- `ImportChooseFile` moved to `src/components/Files/`, `VideoPreviewDialog` to `src/components/Videos/`.
+
+## [3.12.0] (2026-12-18)
+
+### Added
+
+- `VUE_APP_ENV_BANNER` (optional, default empty): a deployment that sets it shows the text in a warning bar at
+  the top of every screen, the login included (`src/components/Shell/EnvBanner.vue`), and starts the browser tab title
+  with `[<text>] `. Meant for test and staging CMS instances, so nobody edits one believing it is production. Unset or
+  blank, the CMS renders exactly as before (pinned by `tests/unit/components/Shell/EnvBanner.spec.js` and the
+  `ShellPageHeader` title test).
+
+### Security
+
+- The lock moves vite from 8.3.5 to 8.4.4 (GHSA-p4f5-76q4-ffq7, dev server only). It comes in through `vue-router`'s
+  dev tooling; the production build does not contain it.
+
+## [3.11.0] (2026-12-12)
+
+### Added
+
 - The panel on a phone (390 × 844): PageHeader pins its actions (Save) to the top of the scroll and takes a `controls`
   slot; DataTable `mobile` rows show picture, name and SKU, a tap opens the row; BasicTabs give an overflowing tab row an
   "All sections" sheet; Pagination keeps five slots; bottom bar labels wrap to two lines (`shortLabelKey` for a shorter
@@ -46,12 +81,13 @@ All notable changes to this project will be documented in this file.
   asked whom and why, the Inbox and Approvals say how many drafts wait for you, the thread shows escalations as a line,
   and a bulk approval names a draft escalated to somebody else.
 - Send now, ignore window and limits: a waiting hand-written mail leaves on the next send run after a confirmation that
-  it still counts toward today's limit (Inbox, scheduled mail, thread), offered to its author only; the thread shows
-  the forced send as a line.
+  it still counts toward today's limit (Inbox, scheduled mail, thread), offered to its author only (django-communicator
+  with forced sends); the thread shows the forced send as a line.
 - Companies: "Select all N matching" after the page is ticked; assign, Set attribute and the mode change then go by the
-  list's filter (a changed list is refused, read again and the new count shown). Bulk answers name the unchanged
-  companies, and the bar holds its actions with a status line while a call runs; companies a call could not change are
-  named with a Retry that sends just those. Select all matching sends the selection's token as well.
+  list's filter (django-leads with `contact_mode`; a changed list is refused, read again and the new count shown). Bulk
+  answers name the unchanged companies, and the bar holds its actions with a status line while a call runs; companies a
+  call could not change are named with a Retry that sends just those. Select all matching sends the selection's token as
+  well.
 - Log a call and Mark done of a phone task ask the call result (not answered, answered, call back, wrong number, not
   interested, meeting booked), whom it reached and, optionally, when to call again; a logged call is one request, and
   "Meeting booked" opens the meeting task next (django-todo 0.2.0; an older todo keeps the outcome-only dialog).
@@ -72,26 +108,21 @@ All notable changes to this project will be documented in this file.
   generates from a hand-written JSON context; company drafts need CRM settings access. Replaces the Test generate drawer.
 - Rules: A/B variants of a "Communicate" rule (django-leads with `arms`): 1–5 templates with weights, results per variant
   under the rule, the variant a company drew on its conversation ("A/B: <template> (rule #id)").
-- CRM → Settings → Site analysis: the prompt of the site-audit analysis and the company fields it fills; a value the
-  audit filled reads "from audit" on the company card.
+- CRM → Settings → Site analysis: the prompt of the site-audit analysis and the company fields it fills (django-leads
+  with `fills_attributes`); a value the audit filled reads "from audit" on the company card.
 - CRM → Reports → Team (CRM settings access): calls with their results, tasks, meetings, handovers to AI and draft
   reviews per person, each person's days on expand (last 7 days by default, at most 92; one card per person on a phone).
 - Daily draft quota (django-leads / django-communicator with the quota): "Drafts today: used / quota" with the companies
   waiting for a later day in Approvals' header (a link to Companies filtered by them), the percent of the sending cap in
   Outreach → Settings → Sending, and the rule run outcome "Waiting for the draft quota".
+- Product card, SEO tab: the Index switch the category page has; off asks search engines to leave the product out
+  (`noindex`, django-pim 3.12; with an older PIM the switch is not there). It is inherited and overridden like the other
+  SEO fields.
+- Configuration health: two checks of django-pim 3.12 in both languages: product features that are missing, and those
+  of another type than the product page writes.
 
 ### Changed
 
-- Page builder, all clients: a stored or default `false` or `0` is saved and loaded as a value (a yes / no switch, a
-  number list); before, it was dropped and the field came back with its default. A field with a default of `false` or
-  `0` is now saved explicitly on the next save of its section or tile, so a storefront that reads a missing key as
-  "on" (`x ?? true`, `'x' in obj`) may change for such elements.
-- Page builder, all clients: keys of a section or tile that no config field describes (another editor's data, an older
-  config) are kept on save instead of dropped; the builder's own context keys (`doc_type`, `section_core_type`) are
-  never saved.
-- API clients: an error response whose body is not JSON (a server's HTML 404 page) rejects the axios error with its
-  status in `response.status`; a JSON body is rejected as before, with `httpStatus`.
-- `ImportChooseFile` moved to `src/components/Files/`, `VideoPreviewDialog` to `src/components/Videos/`.
 - Toasts sit above the phone's bottom bar, and a new confirmation replaces the previous one (desktop too; errors and
   warnings stay). The tab row scrolls to the active tab.
 - A selectable DataTable that opens its rows (PIM products, Atlas products, Leads companies, promotions) ticks a row only
@@ -100,6 +131,21 @@ All notable changes to this project will be documented in this file.
 - Companies, Deals and the Pipeline open on the last owner chip the user picked there; a Mine nobody picked that comes
   back empty opens All instead, with a line saying so.
 - `/crm/companies/<not an id>` reads "Company not found" instead of a failed action.
+
+### Fixed
+
+- Product card: Save in the "unsaved changes" dialog stays on the card when the save is refused, instead of leaving
+  without the edits; switching an inheritance flag keeps the other unsaved edits.
+- Product card: a field handed back to inheritance shows the default channel's value at once, not the one typed before.
+- Polish: the product's supplier tab and the supplier column of the product list read "Dostawca".
+- Product card: the OG image URL was lost on save, and shown empty, in a shop whose `og_image` feature is translated (a
+  CSV import can create it so). The field now follows the feature's type: one URL, or one per language.
+- Enricher → Studio: the Enlarge button of a cover variant showed a raw key instead of its name.
+
+### Security
+
+- Dependency bumps for the open advisories of the build, test and dev-server tooling (cross-spawn, websocket-driver, ws,
+  http-proxy-middleware, terser, glob, minimatch). The built app does not change.
 
 ## [3.10.0] (2026-12-07)
 

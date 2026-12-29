@@ -170,6 +170,8 @@ describe("Leads → Companies", () => {
   // 00015 T2: a ticked page offers every matching company; the bulk calls then send the filter and the count seen
   it("Select all matching sends the list's filter and count; a 409 says the list changed and reads it again", async () => {
     route.query = { owner: "none", stage: "new" };
+    const modes = { contact_mode: "personal" }; // bulk by filter came to leads with the contact modes
+    leads.GET_Companies.mockResolvedValue({ data: { count: 45, results: [company(1, modes), company(2, modes)] } });
     const wrapper = await mounted();
     wrapper.findComponent('[data-testid="companies-table"]').vm.$emit("select", [company(1), company(2)]);
     await flushPromises();
@@ -191,6 +193,14 @@ describe("Leads → Companies", () => {
     expect(notify.spawnNotification).toHaveBeenCalledWith({ msg: t("leads.companies.bulk_changed", { count: 45 }), type: "warning" });
     // the list again, then the new selection's token (the next try is against them)
     expect(leads.GET_Companies.mock.calls.map(([query]) => Boolean(query.selection_token))).toEqual([false, true]);
+  });
+
+  // leads 0.5.1 takes `company_ids` only: a body with `filter` is a 400
+  it("an older leads (companies without a contact mode) gets no Select all matching", async () => {
+    const wrapper = await mounted();
+    wrapper.findComponent('[data-testid="companies-table"]').vm.$emit("select", [company(1), company(2)]);
+    await flushPromises();
+    expect(wrapper.findComponent('[data-testid="companies-bulk"]').props("total")).toBe(null);
   });
 
   it("a bulk answer names the unchanged companies, and the bar holds its actions while the call runs", async () => {

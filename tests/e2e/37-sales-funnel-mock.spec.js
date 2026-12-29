@@ -109,7 +109,7 @@ const CONVERSATION = {
   subject: 'Our offer',
   last_text: 'Hello Anna',
   draft: null,
-  waiting: { id: 77, status: 'approved', scheduled_at: null, next_slot: '2026-12-09T08:00:00Z', composed: true },
+  waiting: { id: 77, status: 'approved', scheduled_at: null, next_slot: '2026-12-09T08:00:00Z', composed: true, created_by_id: 1, forced_at: null },
   replied: false,
   thread_count: 1,
 };

@@ -154,7 +154,7 @@ screens show mode and phone only when the API returns `contact_mode`.
 screen and user (`useOwnerFilter.js`, `localStorage` `leads:owner:<screen>:<user id>`); with nothing picked a manager
 opens on Mine, and an empty Mine with no other filter opens All with a line saying so (`owner-fallback`). The company
 board has no owner filter. With the whole page ticked Companies offers "Select all N matching" (BulkActionBar
-`allMatching`): assign (`companies/assign/`), Set attribute (`companies/bulk-attribute/`) and Contact mode
+`allMatching`; only on a leads with contact modes, an older one takes ids alone): assign (`companies/assign/`), Set attribute (`companies/bulk-attribute/`) and Contact mode
 (`companies/bulk-contact-mode/`) then send `{filter, expected_count}` (the list's `GET companies/` query without sort
 and page, `owner=all` left out) instead of `company_ids`. All three answer `{updated, skipped}`; the toast names the
 skipped ones (selected, already so). A 409 `count_changed` changed nothing: the list is read again and the toast gives
@@ -171,7 +171,7 @@ card, Tasks tab) and Mark done of a phone task show the result (required), the c
 their phone), the note and "Next attempt on" (opens a "Call again" task). Log a call is one `POST tasks/` with
 `done: {outcome, result, next_attempt_at}`; Mark done sends `{outcome, result, next_attempt_at, contact_ref}`; a 400
 on `result` / `next_attempt_at` stays under its field. "Meeting booked" opens the add dialog as a meeting with the same
-contact (`offerMeeting` in `tasks.js`). Task rows (Tasks list and the company's Tasks tab) carry `TaskContactLine.vue`:
+company and contact (`offerMeeting` in `tasks.js`); picking another company there drops the contact. Task rows (Tasks list and the company's Tasks tab) carry `TaskContactLine.vue`:
 the result badge of a done call, the contact name and the phone as copyable text. The Tasks list has a kind filter
 (all, phone, meeting, mail, to-do; `kind=`); with a kind picked the Due chip reads `tasks/` (overdue + today), since
 `today/` has no kind. The company timeline's `task_done` line names the result when leads passes it.
@@ -201,9 +201,10 @@ Sales process — `settings/stages` (Company statuses), `settings/deal-stages` (
 `settings/analysis` (`LeadsAnalysisProfile`, F8: the `leads.analysis` profile — key, model, prompt, schema, active — and
 `fills_attributes`, the company fields the audit fills; a person's value is never overwritten, the audit's proposal
 goes to the timeline; the company card marks a value with `attribute_sources[key] === "audit"` as "from audit"; Save
-creates the profile when the channel has none).
+creates the profile when the channel has none; a leads whose profile has no `fills_attributes` gets neither the field nor
+its card).
 
-Rules with `arms` (F6, detected by any rule carrying the field): a "Communicate" rule edits 1–5 variants (`RuleArms.vue`:
+Rules with `arms` (F6, detected by any rule carrying the field, with no rule yet by the `contact_mode` fact): a "Communicate" rule edits 1–5 variants (`RuleArms.vue`:
 template, weight 1–1000, share), sent as `arms` with the first variant's template as `template_key`; two variants on one
 template are refused before the request. An open rule shows `GET rules/<id>/results/` per variant (`RuleArmResults.vue`,
 the shared results table; a removed variant is marked). The conversation names the variant a draft drew when the rule
@@ -257,7 +258,8 @@ ignore window and limits" beside Send now (`ForceSendButton.vue`, in the Inbox r
 settings and the thread bubble): a confirmation that it still counts toward today's limit, then
 `POST messages/<id>/send-now/ {"force": true}`. Automated drafts never offer it; 409 `FORCE_NOT_ALLOWED` and
 `NOT_WAITING` and `RETRY_WAIT` (a soft-bounce retry pending) are said in words and the screen reads the mail again.
-Where the message carries `created_by_id` only its author is offered the action (`canForce` in `leadsTime.js`). The thread draws `kind="forced"` as a line ("Sent
+Only the author is offered the action (`created_by_id`, `canForce` in `leadsTime.js`); a communicator that names no author
+on the waiting message predates forced sends (it answers 200 and ignores the force), so nothing is offered there. The thread draws `kind="forced"` as a line ("Sent
 outside the queue by X") and that mail offers no second force. The Inbox row and the waiting table show it only when the
 API returns `composed` on the waiting message.
 
@@ -271,7 +273,8 @@ PageHeader, `?tab=template|workbench|results`; a tab mounts on its first visit a
 - Workbench (`TemplateWorkbench.vue`, F9): drafts side by side on the unsaved prompt, never saved. With the CRM,
   `leads.settings` (draft previews are calibration) and `leads.companies` read (search and draw): pick up to 5 companies (search) or draw 2–5 (`GET companies/sample/?stage=&lead_type=&contact_mode=&n=`),
   then one `POST companies/<id>/draft-preview/ {template_id, version?}` per company in parallel; `version` carries only
-  the changed fields (an unchanged prompt sends none, so an older communicator still answers). A CRM without
+  the changed fields (an unchanged prompt sends none, so an older communicator still answers; one that refuses `version` itself makes the
+  card say to save first). A CRM without
   `draft-preview/` falls back to the six context values read from the company card through `test-generate/`. Without
   the CRM: `test-generate/` with a hand-written JSON context, prefilled with the template's placeholders. A card shows
   subject, body, model, tokens, cost and the rendered prompt (collapsed); a failed company says why on its card (the

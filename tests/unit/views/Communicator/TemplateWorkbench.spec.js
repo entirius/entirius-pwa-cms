@@ -99,6 +99,21 @@ describe("Template workbench (sales funnel F9)", () => {
     expect(wrapper.get('[data-testid="workbench-subject"]').text()).toBe("legacy");
   });
 
+  // communicator 0.5.1 refuses the `version` field itself (extra="forbid")
+  it("a communicator that drafts on the saved prompt only: the card says to save first", async () => {
+    const wrapper = mountBench({ companyMode: false, draft: { ...saved, body: "New" } });
+    const refused = (field) => ({ httpStatus: 400, message: "Request validation failed.", details: [{ field, description: "Extra inputs are not permitted" }] });
+    const error = async () => {
+      await wrapper.get('[data-testid="workbench-generate"]').trigger("click");
+      await flushPromises();
+      return wrapper.get('[data-testid="workbench-card-error"]').text();
+    };
+    api.POST_TestGenerate.mockRejectedValueOnce(refused("version"));
+    expect(await error()).toContain("This server drafts on the saved prompt only");
+    api.POST_TestGenerate.mockRejectedValueOnce(refused("version.body"));
+    expect(await error()).toContain("Extra inputs are not permitted");
+  });
+
   it("draws companies within the filters; a CRM without the sample says so", async () => {
     const wrapper = mountBench();
     await flushPromises();

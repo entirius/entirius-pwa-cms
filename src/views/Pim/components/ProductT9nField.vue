@@ -1,5 +1,5 @@
 <template>
-  <FormField :label="`${label} (${language.toUpperCase()})`">
+  <FormField :label="`${label} (${language.toUpperCase()})`" :hint="hint">
     <div class="flex ai-st gap-3">
       <div class="flex-1 min-w-0">
         <InheritanceField
@@ -48,6 +48,7 @@ import InheritanceField from "./InheritanceField.vue";
 defineProps({
   modelValue: { type: String, default: "" },
   label: { type: String, required: true },
+  hint: { type: String, default: "" },
   language: { type: String, required: true },
   control: { type: Object, required: true },
   inheritance: { type: Object, default: null },

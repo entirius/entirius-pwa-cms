@@ -29,7 +29,7 @@ test.describe('P5 Leads companies (desktop)', () => {
   });
 
   test('companies list opens the first company card with its tabs and header selects', async ({ page }) => {
-    const collector = createErrorCollector(page);
+    let collector = createErrorCollector(page);
     await openPage(page, '/crm/companies');
 
     await expect(page.getByTestId('companies-add')).toBeVisible();
@@ -63,7 +63,10 @@ test.describe('P5 Leads companies (desktop)', () => {
       await expect(page.getByTestId('company-intel')).toBeVisible();
 
       // An old `?tab=intel` link lands on Overview.
+      // Leaving aborts the requests of the tabs still on their way; the collector would count them, so a new one starts.
+      collector.assertNoErrors(expect, 'Company tabs');
       await page.goto(page.url().replace(/tab=overview/, 'tab=intel'));
+      collector = createErrorCollector(page);
       await expect(page.getByTestId('company-tab-overview')).toHaveAttribute('aria-selected', 'true');
       await expect(page.getByTestId('company-intel')).toBeVisible();
 

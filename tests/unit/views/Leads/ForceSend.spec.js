@@ -15,6 +15,7 @@ import StatusBadge from "@/boots/StatusBadge/index.vue";
 import ForceSendButton from "@/views/Leads/ForceSendButton.vue";
 import ThreadTimeline from "@/views/Leads/ThreadTimeline.vue";
 import { POST_SendNow } from "@/api/communicator/api";
+import { useAccessStore } from "@/stores/access";
 import { leadsFrame } from "./leadsFrame";
 
 const global = { components: { StatusBadge, ConfirmDialog: leadsFrame.stubs.ConfirmDialog }, stubs: { StatusBadge: false, BasicButton, ComposeDialog: true } };
@@ -57,12 +58,26 @@ describe("Send now, ignore window and limits", () => {
 describe("Forced sends in the thread", () => {
   const waitingMail = (extra) => ({ kind: "message", message_id: 7, at: "2026-12-08T09:00:00Z", direction: "out", status: "scheduled", subject: "Offer", body_text: "Hi", ...extra });
   const forced = { kind: "forced", message_id: 7, at: "2026-12-08T09:30:00Z", direction: "out", status: "", subject: "", body_text: "", forced_by: "Anna Mid" };
-  const mountTl = (messages) => mount(ThreadTimeline, { props: { messages }, global });
+  // the waiting list names the author; 7 is the logged-in user
+  const mine = { id: 7, next_slot: null, created_by_id: 7, forced_at: null };
+  const mountTl = (messages, waiting = [mine]) => {
+    useAccessStore().me = { user: { id: 7 } };
+    return mount(ThreadTimeline, { props: { messages, waiting }, global });
+  };
 
   it("a waiting hand-written mail offers the forced send; an automated one does not", () => {
     expect(mountTl([waitingMail({ composed: true })]).find('[data-testid="force-send"]').exists()).toBe(true);
     expect(mountTl([waitingMail({ composed: false })]).find('[data-testid="force-send"]').exists()).toBe(false);
     expect(mountTl([waitingMail({ composed: true, status: "sent" })]).find('[data-testid="force-send"]').exists()).toBe(false);
+  });
+
+  // communicator 0.5.1 names no author and answers 200 to a force it ignores: the toast would promise a send
+  it("an older communicator (no author on the waiting mail) and a colleague's mail offer no forced send", () => {
+    const { created_by_id, forced_at, ...old } = mine;
+    const composed = [waitingMail({ composed: true })];
+    expect(mountTl(composed, [old]).find('[data-testid="force-send"]').exists()).toBe(false);
+    expect(mountTl(composed, []).find('[data-testid="force-send"]').exists()).toBe(false);
+    expect(mountTl(composed, [{ ...mine, created_by_id: 8 }]).find('[data-testid="force-send"]').exists()).toBe(false);
   });
 
   it("a forced send is one line with who, never a bubble, and its mail offers no second force", () => {

@@ -127,7 +127,7 @@
         :all-matching="allMatching"
         @update:all-matching="pickAllMatching"
         :count="bulkCount"
-        :total="count"
+        :total="modeOn ? count : null"
         :page-count="companies.length"
         :busy="bulkBusy"
         selected-label-key="leads.approvals.selected"
@@ -358,7 +358,8 @@ function clearSelection() {
   allMatching.value = false;
 }
 
-// 00015 T2: a ticked page offers every company that matches the filters; the bulk calls then name the filter, the
+// 00015 T2: a ticked page offers every company that matches the filters (bulk by filter came to leads with the contact
+// modes: an older one takes ids only, so it gets no offer); the bulk calls then name the filter, the
 // count the user saw and the selection's token, and the API refuses (409 `count_changed` / `selection_changed`) when
 // the list no longer is that selection.
 const allMatching = ref(false);

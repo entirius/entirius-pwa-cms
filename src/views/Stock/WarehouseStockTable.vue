@@ -168,11 +168,17 @@ export default {
       ]
     },
     columns() {
+      const named = Object.keys(this.labels).length > 0
       return [
         // The product's picture and name come from PIM (fetchLabels); a phone reads the SKU and the status under the name.
-        { key: "thumbnail", label: "", width: "60px", mobile: "media" },
-        { key: "name", label: this.$t("stock.product"), width: "2fr", truncate: true },
-        { key: "sku", label: this.$t("stock.sku"), width: "1fr", truncate: true, mobile: "sub" },
+        // Without any name the SKU alone names the row.
+        ...(named
+          ? [
+              { key: "thumbnail", label: "", width: "60px", mobile: "media" },
+              { key: "name", label: this.$t("stock.product"), width: "2fr", truncate: true },
+            ]
+          : []),
+        { key: "sku", label: this.$t("stock.sku"), width: "1fr", truncate: true, ...(named && { mobile: "sub" }) },
         { key: "quantity", label: this.$t("stock.quantity"), width: "160px" },
         { key: "dispatch_resolved", label: this.$t("stock.dispatch_time"), width: "max-content", priority: 2 },
         { key: "status", label: this.$t("stock.status"), width: "max-content", align: "right", mobile: "sub" },
@@ -224,8 +230,8 @@ export default {
         this.loading = false
       }
     },
-    // One PIM request per page (`sku__in`, django-pim 3.12): names and pictures in the warehouse's channel. Only exact
-    // SKU matches count, so an older PIM that ignores the filter shows no names, never wrong ones. A failure is
+    // One PIM request per page (`sku__in`, django-pim 3.12): names and pictures in the warehouse's channel. An
+    // older PIM ignores the filter and answers other products: then no names at all, never a chance few. A failure is
     // silent: the SKUs alone still make the list. A role without PIM products asks nothing (a 403 would raise the
     // global "access denied" toast). The names of the last page stay until the new ones arrive (no "—" after a save).
     async fetchLabels(skus) {
@@ -241,11 +247,9 @@ export default {
         // A later page asked again meanwhile: its answer wins.
         if (request !== this.labelsRequest) return
         const wanted = new Set(skus)
-        this.labels = Object.fromEntries(
-          (data.results || [])
-            .filter((product) => wanted.has(product.sku))
-            .map(({ sku, name, thumbnail_url }) => [sku, { name, thumbnail_url }])
-        )
+        const found = data.results || []
+        const filtered = found.every((product) => wanted.has(product.sku))
+        this.labels = filtered ? Object.fromEntries(found.map(({ sku, name, thumbnail_url }) => [sku, { name, thumbnail_url }])) : {}
       } catch {
         if (request === this.labelsRequest) this.labels = {}
       }

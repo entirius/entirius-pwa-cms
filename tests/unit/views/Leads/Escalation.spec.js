@@ -31,7 +31,8 @@ vi.mock("@/api/communicator/api", () => api);
 vi.mock("@/stores/munin", () => ({ useMuninStore: () => ({ isModuleEnabled: () => false, isModuleAtLeast: () => false }) }));
 const spawnNotification = vi.fn();
 vi.mock("@/stores/notify", () => ({ useNotifyStore: () => ({ spawnNotification }) }));
-vi.mock("@/stores/access", () => ({ useAccessStore: () => ({ me: { user: { id: 5 } }, can: () => true }) }));
+const denied = vi.hoisted(() => ({ area: "" }));
+vi.mock("@/stores/access", () => ({ useAccessStore: () => ({ me: { user: { id: 5 } }, can: (area) => area !== denied.area }) }));
 const route = vi.hoisted(() => ({ current: null }));
 const replace = vi.fn();
 vi.mock("vue-router", async () => {
@@ -44,6 +45,7 @@ import { t } from "@/i18n";
 import BasicButton from "@/boots/BasicButton/index.vue";
 import BasicMenu from "@/boots/BasicMenu/index.vue";
 import StatusBadge from "@/boots/StatusBadge/index.vue";
+import EscalatedToMe from "@/views/Leads/EscalatedToMe.vue";
 import EscalateDialog from "@/views/Leads/EscalateDialog.vue";
 import Review from "@/views/Leads/Review.vue";
 import ThreadTimeline from "@/views/Leads/ThreadTimeline.vue";
@@ -86,6 +88,25 @@ beforeEach(() => {
   route.current.query = {};
   api.GET_EscalationTargets.mockResolvedValue({
     data: { results: [{ id: 5, username: "jan", name: "Jan Junior" }, { id: 7, username: "anna", name: "Anna Mid" }, { id: 9, username: "owner", name: "" }], default_id: 7 },
+  });
+});
+
+describe("Drafts escalated to me (Inbox, Approvals)", () => {
+  const mountLine = async () => {
+    const wrapper = mount(EscalatedToMe, { global: { stubs } });
+    await flushPromises();
+    return wrapper;
+  };
+  beforeEach(() => api.GET_ReviewList.mockResolvedValue({ data: { count: 2, results: [draft] } }));
+  afterEach(() => (denied.area = ""));
+
+  // a 403 raises the global "access denied" toast, whoever catches it
+  it("a role without drafts review asks nothing; one with it reads the count", async () => {
+    denied.area = "communicator.review";
+    expect((await mountLine()).find('[data-testid="escalated-to-me"]').exists()).toBe(false);
+    expect(api.GET_EscalationTargets).not.toHaveBeenCalled();
+    denied.area = "";
+    expect((await mountLine()).find('[data-testid="escalated-to-me"]').exists()).toBe(true);
   });
 });
 

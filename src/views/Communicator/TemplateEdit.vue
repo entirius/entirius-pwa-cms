@@ -19,6 +19,7 @@
       role="tabpanel"
       aria-labelledby="template-tab-template"
       @submit.prevent="save"
+      @invalid.capture="showRefusal"
     >
       <BasicCard :title="$t('communicator.template.title')" gap>
         <AiToolboxHint v-if="form.kind === 'ai_prompt'" />
@@ -68,7 +69,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { t } from "@/i18n";
 import { GET_Models, GET_Template, PUT_Template } from "@/api/communicator/api";
@@ -145,6 +146,13 @@ const router = useRouter();
 const tab = computed(() => (TABS.includes(route.query.tab) ? route.query.tab : "template"));
 const tabOptions = computed(() => TABS.map((value) => ({ value, label: t(`communicator.template.tabs.${value}`), testid: `template-tab-${value}` })));
 const openTab = (value) => router.replace({ query: { ...route.query, tab: value } });
+// Save from another tab that the form refuses (an empty required field, an API error): the form comes back to say why.
+async function showRefusal() {
+  if (tab.value === "template") return;
+  await openTab("template");
+  await nextTick();
+  if (tab.value === "template") document.getElementById(FORM_ID)?.reportValidity(); // a held navigation must not loop
+}
 // A tab mounts when first opened and then stays, so going back finds the picked companies and drafts as they were.
 const visited = reactive(new Set());
 watch(tab, (value) => visited.add(value), { immediate: true });
@@ -175,6 +183,7 @@ async function save() {
     notify.spawnNotification({ msg: t("communicator.template.saved") });
   } catch (err) {
     error.value = extractApiMessage(err, t("leads.review.error"));
+    showRefusal();
   } finally {
     saving.value = false;
   }

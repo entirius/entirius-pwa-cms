@@ -187,6 +187,25 @@ describe("Communicator TemplateEdit", () => {
     expect(api.PUT_Template).not.toHaveBeenCalled();
   });
 
+  // The form is hidden under the other tabs: a refused Save there would show nothing at all.
+  it("a Save refused from another tab (an empty field, an API error) opens the Template tab", async () => {
+    const wrapper = await mountEdit();
+    await openTab(wrapper, "workbench");
+    const saveThere = async () => {
+      router.replace.mockClear();
+      await wrapper.get('[data-testid="template-save"]').trigger("click");
+      await flushPromises();
+    };
+    await wrapper.get('[data-testid="template-body"] textarea').setValue("");
+    await saveThere();
+    expect(api.PUT_Template).not.toHaveBeenCalled();
+    expect(router.replace).toHaveBeenCalledWith({ query: { tab: "template" } });
+    await wrapper.get('[data-testid="template-body"] textarea').setValue("Hi");
+    api.PUT_Template.mockRejectedValue({ httpStatus: 400, message: "Unknown model" });
+    await saveThere();
+    expect(router.replace).toHaveBeenCalledWith({ query: { tab: "template" } });
+  });
+
   it("Enter in Language or Subject saves: the header Save is the form's submit button", async () => {
     api.PUT_Template.mockResolvedValue({ data: template });
     const wrapper = await mountEdit();

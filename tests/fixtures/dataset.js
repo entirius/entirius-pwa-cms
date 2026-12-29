@@ -53,7 +53,7 @@ const FEATURE_SET_LABEL = 'Chwila (chwila)';
 const DEMO_FEATURE_SETS = ['Akcesorium', 'Chwila', 'Chwila konfigurowalna', 'Chwila na zamówienie', 'Domyślny', 'Zestaw'];
 const DEMO_FEATURE_CODES = (
   'name description short_description url_key badge brand subname subname2 size_table extension meta_title ' +
-  'meta_description rich_content canonical_url og_image max_limit_bundle min_limit_bundle nastroj series rozmiar ' +
+  'meta_description rich_content canonical_url og_image noindex max_limit_bundle min_limit_bundle nastroj series rozmiar ' +
   'temperatura-chwili waga-wspomnienia wysokosc-sloika kod-partii zapach notatka-zbieracza sklad zebrano ' +
   'parametry-swiatla metryczka options pora-dnia kolor-swiatla czas-trwania z-dzwiekiem recznie-zebrana'
 ).split(' ');
